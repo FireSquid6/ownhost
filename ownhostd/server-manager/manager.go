@@ -9,17 +9,16 @@ import (
 
 	"github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/api/types/filters"
-	"github.com/docker/docker/client"
 	"github.com/docker/go-connections/nat"
 	"github.com/firesquid6/ownhost/ownhostd/runfile"
 )
 
 type ServerManager struct {
 	baseDir      string
-	dockerClient *client.Client
+	dockerClient DockerClient
 }
 
-func NewServerManager(baseDir string, dockerClient *client.Client) (*ServerManager, error) {
+func NewServerManager(baseDir string, dockerClient DockerClient) (*ServerManager, error) {
 	if err := os.MkdirAll(filepath.Join(baseDir, "servers"), 0755); err != nil {
 		return nil, fmt.Errorf("failed to create servers directory: %w", err)
 	}
