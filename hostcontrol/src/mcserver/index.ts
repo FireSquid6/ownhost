@@ -18,6 +18,9 @@ export function startServer(runfile: RunFile, directory: string) {
   // TODo - based on the id, forward to the correct reverse proxy port for each port
 
   docker.container.create({
+    // container: the container needed
+    // open all ports
+    // name server-{id}
 
   })
 }
