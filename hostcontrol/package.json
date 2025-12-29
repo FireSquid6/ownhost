@@ -10,9 +10,11 @@
   },
   "dependencies": {
     "bun-plugin-tailwind": "^0.1.2",
+    "node-docker-api": "^1.1.22",
     "react": "^19",
     "react-dom": "^19",
-    "tailwindcss": "^4.1.11"
+    "tailwindcss": "^4.1.11",
+    "zod": "^4.2.1"
   },
   "devDependencies": {
     "@types/react": "^19",
