@@ -1,0 +1,235 @@
+package servermanager
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+
+	"github.com/docker/docker/api/types/container"
+	"github.com/docker/docker/api/types/filters"
+	"github.com/docker/docker/client"
+	"github.com/docker/go-connections/nat"
+	"github.com/firesquid6/ownhost/ownhostd/runfile"
+)
+
+type ServerManager struct {
+	baseDir      string
+	dockerClient *client.Client
+}
+
+func NewServerManager(baseDir string, dockerClient *client.Client) (*ServerManager, error) {
+	if err := os.MkdirAll(filepath.Join(baseDir, "servers"), 0755); err != nil {
+		return nil, fmt.Errorf("failed to create servers directory: %w", err)
+	}
+	if err := os.MkdirAll(filepath.Join(baseDir, "templates"), 0755); err != nil {
+		return nil, fmt.Errorf("failed to create templates directory: %w", err)
+	}
+
+	return &ServerManager{
+		baseDir:      baseDir,
+		dockerClient: dockerClient,
+	}, nil
+}
+
+func (sm *ServerManager) MakeServer(name, template string) error {
+	templateDir := filepath.Join(sm.baseDir, "templates", template)
+	serverDir := filepath.Join(sm.baseDir, "servers", name)
+
+	if _, err := os.Stat(templateDir); os.IsNotExist(err) {
+		return fmt.Errorf("template %s does not exist", template)
+	}
+
+	if _, err := os.Stat(serverDir); err == nil {
+		return fmt.Errorf("server %s already exists", name)
+	}
+
+	if err := copyDir(templateDir, serverDir); err != nil {
+		return fmt.Errorf("failed to copy template: %w", err)
+	}
+
+	return nil
+}
+
+func (sm *ServerManager) StartServer(ctx context.Context, name string) error {
+	serverDir := filepath.Join(sm.baseDir, "servers", name)
+	runfilePath := filepath.Join(serverDir, "runfile.json")
+
+	if _, err := os.Stat(serverDir); os.IsNotExist(err) {
+		return fmt.Errorf("server %s does not exist", name)
+	}
+
+	rf, err := runfile.ReadFromFile(runfilePath)
+	if err != nil {
+		return fmt.Errorf("failed to read runfile: %w", err)
+	}
+
+	containerName := fmt.Sprintf("ownhost-server-%s", name)
+
+	containers, err := sm.dockerClient.ContainerList(ctx, container.ListOptions{
+		Filters: filters.NewArgs(filters.Arg("name", containerName)),
+		All:     true,
+	})
+	if err != nil {
+		return fmt.Errorf("failed to list containers: %w", err)
+	}
+
+	if len(containers) > 0 {
+		if containers[0].State == "running" {
+			return fmt.Errorf("server %s is already running", name)
+		}
+		if err := sm.dockerClient.ContainerStart(ctx, containers[0].ID, container.StartOptions{}); err != nil {
+			return fmt.Errorf("failed to start existing container: %w", err)
+		}
+		return nil
+	}
+
+	portBindings := nat.PortMap{}
+	exposedPorts := nat.PortSet{}
+	for _, port := range rf.Ports {
+		portStr := fmt.Sprintf("%d/tcp", port)
+		natPort := nat.Port(portStr)
+		exposedPorts[natPort] = struct{}{}
+		portBindings[natPort] = []nat.PortBinding{
+			{
+				HostIP:   "0.0.0.0",
+				HostPort: fmt.Sprintf("%d", port),
+			},
+		}
+	}
+
+	containerConfig := &container.Config{
+		Image: rf.Image,
+		Env: []string{
+			"DISABLE_FRP=true",
+			fmt.Sprintf("COMMAND=%s", rf.Command),
+		},
+		ExposedPorts: exposedPorts,
+	}
+
+	hostConfig := &container.HostConfig{
+		Binds:        []string{fmt.Sprintf("%s:/program", serverDir)},
+		PortBindings: portBindings,
+	}
+
+	resp, err := sm.dockerClient.ContainerCreate(ctx, containerConfig, hostConfig, nil, nil, containerName)
+	if err != nil {
+		return fmt.Errorf("failed to create container: %w", err)
+	}
+
+	if err := sm.dockerClient.ContainerStart(ctx, resp.ID, container.StartOptions{}); err != nil {
+		return fmt.Errorf("failed to start container: %w", err)
+	}
+
+	return nil
+}
+
+func (sm *ServerManager) DeleteServer(ctx context.Context, name string) error {
+	containerName := fmt.Sprintf("ownhost-server-%s", name)
+
+	containers, err := sm.dockerClient.ContainerList(ctx, container.ListOptions{
+		Filters: filters.NewArgs(filters.Arg("name", containerName)),
+		All:     true,
+	})
+	if err != nil {
+		return fmt.Errorf("failed to list containers: %w", err)
+	}
+
+	if len(containers) > 0 {
+		if containers[0].State == "running" {
+			timeout := 10
+			if err := sm.dockerClient.ContainerStop(ctx, containers[0].ID, container.StopOptions{Timeout: &timeout}); err != nil {
+				return fmt.Errorf("failed to stop container: %w", err)
+			}
+		}
+		if err := sm.dockerClient.ContainerRemove(ctx, containers[0].ID, container.RemoveOptions{}); err != nil {
+			return fmt.Errorf("failed to remove container: %w", err)
+		}
+	}
+
+	serverDir := filepath.Join(sm.baseDir, "servers", name)
+	if _, err := os.Stat(serverDir); err == nil {
+		if err := os.RemoveAll(serverDir); err != nil {
+			return fmt.Errorf("failed to remove server directory: %w", err)
+		}
+	}
+
+	return nil
+}
+
+func (sm *ServerManager) ListRunning(ctx context.Context) ([]string, error) {
+	containers, err := sm.dockerClient.ContainerList(ctx, container.ListOptions{
+		Filters: filters.NewArgs(filters.Arg("name", "ownhost-server-")),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("failed to list containers: %w", err)
+	}
+
+	running := make([]string, 0, len(containers))
+	for _, c := range containers {
+		for _, name := range c.Names {
+			if len(name) > len("/ownhost-server-") {
+				serverName := name[len("/ownhost-server-"):]
+				running = append(running, serverName)
+			}
+		}
+	}
+
+	return running, nil
+}
+
+func (sm *ServerManager) ListAll() ([]string, error) {
+	serversDir := filepath.Join(sm.baseDir, "servers")
+
+	entries, err := os.ReadDir(serversDir)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read servers directory: %w", err)
+	}
+
+	servers := make([]string, 0, len(entries))
+	for _, entry := range entries {
+		if entry.IsDir() {
+			servers = append(servers, entry.Name())
+		}
+	}
+
+	return servers, nil
+}
+
+func copyDir(src, dst string) error {
+	return filepath.Walk(src, func(path string, info os.FileInfo, err error) error {
+		if err != nil {
+			return err
+		}
+
+		relPath, err := filepath.Rel(src, path)
+		if err != nil {
+			return err
+		}
+
+		dstPath := filepath.Join(dst, relPath)
+
+		if info.IsDir() {
+			return os.MkdirAll(dstPath, info.Mode())
+		}
+
+		srcFile, err := os.Open(path)
+		if err != nil {
+			return err
+		}
+		defer srcFile.Close()
+
+		dstFile, err := os.Create(dstPath)
+		if err != nil {
+			return err
+		}
+		defer dstFile.Close()
+
+		if _, err := io.Copy(dstFile, srcFile); err != nil {
+			return err
+		}
+
+		return os.Chmod(dstPath, info.Mode())
+	})
+}

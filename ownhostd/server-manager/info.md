@@ -26,8 +26,6 @@ The following operations should be permitted:
 - `startServer(name: string)`: starts the server of specified name (if not running) 
 - `deleteServer(name: string)`: stops the server (if running)
 - `listRunning()`: lists all running servers
-- ``
-
 
 
 # Starting Servers
