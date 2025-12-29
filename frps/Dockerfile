@@ -1,24 +1,21 @@
-# frps.ini
-[common]
-bind_port = 7000
-vhost_http_port = 8080
-vhost_https_port = 8443
+# Dockerfile
+FROM alpine:3.19
 
-subdomain_host = mydomain.com
+ARG FRP_VERSION=0.61.1
+ARG REGION_ID=us-east
+ARG AUTH_SERVER_URL=http://control.mydomain.com:8000
 
-log_file = /var/log/frps.log
-log_level = info
-log_max_days = 3
+RUN apk add --no-cache curl tar
 
-max_pool_count = 5
-max_ports_per_client = 0
+RUN curl -L https://github.com/fatedier/frp/releases/download/v${FRP_VERSION}/frp_${FRP_VERSION}_linux_amd64.tar.gz \
+    | tar -xz -C /tmp && \
+    mv /tmp/frp_${FRP_VERSION}_linux_amd64/frps /usr/local/bin/frps && \
+    rm -rf /tmp/frp_${FRP_VERSION}_linux_amd64
 
-authentication_method = token
+COPY frps.ini /etc/frp/frps.ini
 
-[plugin.http_auth]
-type = http
-addr = {{AUTH_SERVER_URL}}
-path = /frp/auth
-ops = NewProxy,NewWorkConn,Ping
+RUN sed -i "s|{{AUTH_SERVER_URL}}|${AUTH_SERVER_URL}|g" /etc/frp/frps.ini
 
-timeout_ms = 5000
+EXPOSE 7000 7001 8080 8443
+
+CMD ["/usr/local/bin/frps", "-c", "/etc/frp/frps.ini"]
