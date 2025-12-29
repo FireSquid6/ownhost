@@ -3,7 +3,7 @@
 import { Command } from "commander";
 import { OwnHostClient } from "./ownhostd";
 
-const DEFAULT_API_URL = "http://localhost:8080";
+const DEFAULT_API_URL = "http://localhost:9898";
 
 // Get API URL from environment variable or use default
 const apiUrl = process.env.OWNHOST_API_URL || DEFAULT_API_URL;
