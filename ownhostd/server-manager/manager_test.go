@@ -1,7 +1,9 @@
 package servermanager
 
 import (
+	"bytes"
 	"context"
+	"io"
 	"net"
 	"os"
 	"path/filepath"
@@ -25,6 +27,7 @@ type mockDockerClient struct {
 	attachContainerFunc   func(context.Context, string, container.AttachOptions) (types.HijackedResponse, error)
 	execCreateFunc        func(context.Context, string, container.ExecOptions) (types.IDResponse, error)
 	execAttachFunc        func(context.Context, string, container.ExecStartOptions) (types.HijackedResponse, error)
+	containerLogsFunc     func(context.Context, string, container.LogsOptions) (io.ReadCloser, error)
 }
 
 func (m *mockDockerClient) ContainerList(ctx context.Context, opts container.ListOptions) ([]types.Container, error) {
@@ -81,6 +84,13 @@ func (m *mockDockerClient) ContainerExecAttach(ctx context.Context, execID strin
 		return m.execAttachFunc(ctx, execID, config)
 	}
 	return types.HijackedResponse{}, nil
+}
+
+func (m *mockDockerClient) ContainerLogs(ctx context.Context, containerID string, options container.LogsOptions) (io.ReadCloser, error) {
+	if m.containerLogsFunc != nil {
+		return m.containerLogsFunc(ctx, containerID, options)
+	}
+	return &mockLogsReader{}, nil
 }
 
 // Test helpers
@@ -731,6 +741,176 @@ func (m *mockConn) SetReadDeadline(t time.Time) error {
 
 func (m *mockConn) SetWriteDeadline(t time.Time) error {
 	return nil
+}
+
+// mockLogsReader is a mock implementation of io.ReadCloser for testing log streaming
+type mockLogsReader struct {
+	data   []byte
+	offset int
+	closed bool
+}
+
+func newMockLogsReader(data string) *mockLogsReader {
+	return &mockLogsReader{
+		data: []byte(data),
+	}
+}
+
+func (m *mockLogsReader) Read(p []byte) (n int, err error) {
+	if m.closed {
+		return 0, io.EOF
+	}
+	if m.offset >= len(m.data) {
+		return 0, io.EOF
+	}
+	n = copy(p, m.data[m.offset:])
+	m.offset += n
+	return n, nil
+}
+
+func (m *mockLogsReader) Close() error {
+	m.closed = true
+	return nil
+}
+
+// Tests for StreamLogs
+func TestStreamLogs(t *testing.T) {
+	tests := []struct {
+		name        string
+		serverName  string
+		follow      bool
+		setupFunc   func(t *testing.T, mock *mockDockerClient)
+		wantErr     bool
+		errContains string
+		expectData  string
+	}{
+		{
+			name:       "stream logs successfully with follow",
+			serverName: "test-server",
+			follow:     true,
+			setupFunc: func(t *testing.T, mock *mockDockerClient) {
+				mock.listContainersFunc = func(ctx context.Context, opts container.ListOptions) ([]types.Container, error) {
+					return []types.Container{
+						{
+							ID:    "container-id",
+							State: "running",
+							Names: []string{"/ownhost-server-test-server"},
+						},
+					}, nil
+				}
+				mock.containerLogsFunc = func(ctx context.Context, containerID string, opts container.LogsOptions) (io.ReadCloser, error) {
+					if !opts.ShowStdout || !opts.ShowStderr {
+						t.Error("Expected both stdout and stderr to be enabled")
+					}
+					if !opts.Follow {
+						t.Error("Expected follow to be true")
+					}
+					return newMockLogsReader("test log output\n"), nil
+				}
+			},
+			wantErr:    false,
+			expectData: "test log output\n",
+		},
+		{
+			name:       "stream logs successfully without follow",
+			serverName: "test-server",
+			follow:     false,
+			setupFunc: func(t *testing.T, mock *mockDockerClient) {
+				mock.listContainersFunc = func(ctx context.Context, opts container.ListOptions) ([]types.Container, error) {
+					return []types.Container{
+						{
+							ID:    "container-id",
+							State: "running",
+							Names: []string{"/ownhost-server-test-server"},
+						},
+					}, nil
+				}
+				mock.containerLogsFunc = func(ctx context.Context, containerID string, opts container.LogsOptions) (io.ReadCloser, error) {
+					if opts.Follow {
+						t.Error("Expected follow to be false")
+					}
+					return newMockLogsReader("historical logs\n"), nil
+				}
+			},
+			wantErr:    false,
+			expectData: "historical logs\n",
+		},
+		{
+			name:       "error when server not running",
+			serverName: "test-server",
+			follow:     true,
+			setupFunc: func(t *testing.T, mock *mockDockerClient) {
+				mock.listContainersFunc = func(ctx context.Context, opts container.ListOptions) ([]types.Container, error) {
+					return []types.Container{}, nil
+				}
+			},
+			wantErr:     true,
+			errContains: "not running",
+		},
+		{
+			name:       "error when server is stopped",
+			serverName: "test-server",
+			follow:     true,
+			setupFunc: func(t *testing.T, mock *mockDockerClient) {
+				mock.listContainersFunc = func(ctx context.Context, opts container.ListOptions) ([]types.Container, error) {
+					return []types.Container{
+						{
+							ID:    "container-id",
+							State: "stopped",
+							Names: []string{"/ownhost-server-test-server"},
+						},
+					}, nil
+				}
+			},
+			wantErr:     true,
+			errContains: "not running",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			baseDir := t.TempDir()
+			mockClient := &mockDockerClient{}
+
+			if tt.setupFunc != nil {
+				tt.setupFunc(t, mockClient)
+			}
+
+			sm, err := NewServerManager(baseDir, mockClient)
+			if err != nil {
+				t.Fatalf("Failed to create server manager: %v", err)
+			}
+
+			reader, err := sm.StreamLogs(context.Background(), tt.serverName, tt.follow)
+
+			if tt.wantErr {
+				if err == nil {
+					t.Error("Expected error but got none")
+				} else if tt.errContains != "" && !contains(err.Error(), tt.errContains) {
+					t.Errorf("Expected error containing %q, got %q", tt.errContains, err.Error())
+				}
+			} else {
+				if err != nil {
+					t.Errorf("Unexpected error: %v", err)
+				}
+				if reader == nil {
+					t.Fatal("Expected reader but got nil")
+				}
+				defer reader.Close()
+
+				// Read the data from the reader
+				buf := new(bytes.Buffer)
+				_, err := io.Copy(buf, reader)
+				if err != nil {
+					t.Errorf("Failed to read from logs: %v", err)
+				}
+
+				if buf.String() != tt.expectData {
+					t.Errorf("Expected data %q, got %q", tt.expectData, buf.String())
+				}
+			}
+		})
+	}
 }
 
 // Helper functions

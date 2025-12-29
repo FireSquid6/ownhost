@@ -91,6 +91,29 @@ Response (200):
 }
 ```
 
+### Stream Server Logs
+**GET** `/servers/logs?name=<server-name>&follow=<true|false>`
+
+Stream logs from a running server in real-time. The response is streamed as plain text.
+
+Query parameters:
+- `name` (required): The name of the server
+- `follow` (optional): If `true` (default), stream logs continuously. If `false`, return existing logs and close the connection.
+
+Response (200):
+```
+[streaming plain text logs]
+```
+
+Example usage:
+```bash
+# Stream logs continuously
+curl "http://localhost:8080/servers/logs?name=my-server&follow=true"
+
+# Get historical logs only
+curl "http://localhost:8080/servers/logs?name=my-server&follow=false"
+```
+
 ## Error Responses
 
 All endpoints return error responses in the format:

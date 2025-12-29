@@ -235,6 +235,39 @@ func (sm *ServerManager) SendCommand(ctx context.Context, name, command string) 
 	return nil
 }
 
+func (sm *ServerManager) StreamLogs(ctx context.Context, name string, follow bool) (io.ReadCloser, error) {
+	containerName := fmt.Sprintf("ownhost-server-%s", name)
+
+	containers, err := sm.dockerClient.ContainerList(ctx, container.ListOptions{
+		Filters: filters.NewArgs(filters.Arg("name", containerName)),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("failed to list containers: %w", err)
+	}
+
+	if len(containers) == 0 {
+		return nil, fmt.Errorf("server %s is not running", name)
+	}
+
+	if containers[0].State != "running" {
+		return nil, fmt.Errorf("server %s is not running (state: %s)", name, containers[0].State)
+	}
+
+	logOptions := container.LogsOptions{
+		ShowStdout: true,
+		ShowStderr: true,
+		Follow:     follow,
+		Timestamps: false,
+	}
+
+	logs, err := sm.dockerClient.ContainerLogs(ctx, containers[0].ID, logOptions)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get container logs: %w", err)
+	}
+
+	return logs, nil
+}
+
 func copyDir(src, dst string) error {
 	return filepath.Walk(src, func(path string, info os.FileInfo, err error) error {
 		if err != nil {

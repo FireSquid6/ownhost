@@ -164,6 +164,60 @@ func (a *API) HandleSendCommand(w http.ResponseWriter, r *http.Request) {
 	respondJSON(w, http.StatusOK, SuccessResponse{Message: "Command sent successfully"})
 }
 
+func (a *API) HandleStreamLogs(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	serverName := r.URL.Query().Get("name")
+	if serverName == "" {
+		respondJSON(w, http.StatusBadRequest, ErrorResponse{Error: "name parameter is required"})
+		return
+	}
+
+	// Check if client wants to follow logs (default: true)
+	follow := true
+	if followParam := r.URL.Query().Get("follow"); followParam == "false" {
+		follow = false
+	}
+
+	logs, err := a.serverManager.StreamLogs(r.Context(), serverName, follow)
+	if err != nil {
+		respondJSON(w, http.StatusInternalServerError, ErrorResponse{Error: err.Error()})
+		return
+	}
+	defer logs.Close()
+
+	// Set headers for streaming
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("Connection", "keep-alive")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+
+	// Flush headers
+	if flusher, ok := w.(http.Flusher); ok {
+		flusher.Flush()
+	}
+
+	// Stream logs to client
+	buf := make([]byte, 4096)
+	for {
+		n, err := logs.Read(buf)
+		if n > 0 {
+			if _, writeErr := w.Write(buf[:n]); writeErr != nil {
+				return
+			}
+			if flusher, ok := w.(http.Flusher); ok {
+				flusher.Flush()
+			}
+		}
+		if err != nil {
+			break
+		}
+	}
+}
+
 func respondJSON(w http.ResponseWriter, status int, data interface{}) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
