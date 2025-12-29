@@ -82,33 +82,27 @@ EOF
     sleep 2
 fi
 
-echo "Starting application command: $COMMAND"
-eval "$COMMAND" &
-APP_PID=$!
-
 # Function to handle shutdown
 shutdown() {
     echo "Shutting down..."
     if [ "$FRP_ENABLED" = "true" ]; then
-        kill $FRP_PID $APP_PID 2>/dev/null
-        wait $FRP_PID $APP_PID 2>/dev/null
-    else
-        kill $APP_PID 2>/dev/null
-        wait $APP_PID 2>/dev/null
+        kill $FRP_PID 2>/dev/null
+        wait $FRP_PID 2>/dev/null
     fi
     exit 0
 }
 
-trap shutdown SIGTERM SIGINT
+trap shutdown SIGTERM SIGINT EXIT
 
-# Wait for either process to exit
+echo "Starting application command: $COMMAND"
+# Run the application in foreground - it gets all stdin/stdout
+eval "$COMMAND"
+EXIT_CODE=$?
+
+# Application has exited, clean up frpc if running
 if [ "$FRP_ENABLED" = "true" ]; then
-    wait -n $FRP_PID $APP_PID
-    # If one exits, kill the other and exit
-    kill $FRP_PID $APP_PID 2>/dev/null
-    wait $FRP_PID $APP_PID 2>/dev/null
-else
-    wait $APP_PID
+    kill $FRP_PID 2>/dev/null
+    wait $FRP_PID 2>/dev/null
 fi
 
-exit 0
+exit $EXIT_CODE

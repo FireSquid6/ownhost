@@ -43,7 +43,7 @@ All configuration is done via environment variables at runtime:
 ### Using environment variables:
 
 ```bash
-docker run \
+docker run -it \
   -e FRP_SERVER="example.com" \
   -e FRP_PORT="7000" \
   -e FRP_TOKEN="your_token" \
@@ -56,7 +56,7 @@ docker run \
 ### Using command arguments:
 
 ```bash
-docker run \
+docker run -it \
   -e FRP_SERVER="example.com" \
   -e FRP_PORT="7000" \
   -e PORTS="25565:25565" \
@@ -64,6 +64,8 @@ docker run \
   mcserver \
   java -Xmx2G -Xms2G -jar server.jar nogui
 ```
+
+**Note:** Use `-it` flags to enable interactive stdin/stdout for your application.
 
 ### Using docker-compose:
 
@@ -84,7 +86,7 @@ services:
 ### Running without FRP (local development):
 
 ```bash
-docker run \
+docker run -it \
   -e DISABLE_FRP="true" \
   -e COMMAND="java -Xmx2G -Xms2G -jar server.jar nogui" \
   -v /path/to/your/app:/program \
@@ -95,8 +97,8 @@ docker run \
 ## How It Works
 
 1. The container reads configuration from environment variables
-2. Generates an frpc configuration file based on the settings
-3. Starts the frp client to forward specified ports
-4. Starts your application command
-5. Both processes run simultaneously
-6. If either process exits, both are terminated gracefully
+2. Generates an frpc configuration file based on the settings (if enabled)
+3. Starts the frp client in the background to forward specified ports
+4. Starts your application command in the foreground with full stdin/stdout access
+5. When the application exits or receives a signal (SIGTERM/SIGINT), frpc is terminated gracefully
+6. The container exits with the same exit code as the application
