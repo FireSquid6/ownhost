@@ -515,6 +515,177 @@ func TestDeleteServer(t *testing.T) {
 	}
 }
 
+// Tests for StopServer
+func TestStopServer(t *testing.T) {
+	tests := []struct {
+		name        string
+		serverName  string
+		setupFunc   func(t *testing.T, mock *mockDockerClient)
+		wantErr     bool
+		errContains string
+	}{
+		{
+			name:       "stop running server successfully",
+			serverName: "test-server",
+			setupFunc: func(t *testing.T, mock *mockDockerClient) {
+				mock.listContainersFunc = func(ctx context.Context, opts container.ListOptions) ([]types.Container, error) {
+					return []types.Container{
+						{
+							ID:    "container-id",
+							State: "running",
+							Names: []string{"/ownhost-server-test-server"},
+						},
+					}, nil
+				}
+			},
+			wantErr: false,
+		},
+		{
+			name:       "error when server not found",
+			serverName: "test-server",
+			setupFunc: func(t *testing.T, mock *mockDockerClient) {
+				mock.listContainersFunc = func(ctx context.Context, opts container.ListOptions) ([]types.Container, error) {
+					return []types.Container{}, nil
+				}
+			},
+			wantErr:     true,
+			errContains: "not running",
+		},
+		{
+			name:       "error when server already stopped",
+			serverName: "test-server",
+			setupFunc: func(t *testing.T, mock *mockDockerClient) {
+				mock.listContainersFunc = func(ctx context.Context, opts container.ListOptions) ([]types.Container, error) {
+					return []types.Container{
+						{
+							ID:    "container-id",
+							State: "stopped",
+							Names: []string{"/ownhost-server-test-server"},
+						},
+					}, nil
+				}
+			},
+			wantErr:     true,
+			errContains: "not running",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			baseDir := t.TempDir()
+			mockClient := &mockDockerClient{}
+
+			if tt.setupFunc != nil {
+				tt.setupFunc(t, mockClient)
+			}
+
+			sm, err := NewServerManager(baseDir, mockClient)
+			if err != nil {
+				t.Fatalf("Failed to create server manager: %v", err)
+			}
+
+			err = sm.StopServer(context.Background(), tt.serverName)
+
+			if tt.wantErr {
+				if err == nil {
+					t.Error("Expected error but got none")
+				} else if tt.errContains != "" && !contains(err.Error(), tt.errContains) {
+					t.Errorf("Expected error containing %q, got %q", tt.errContains, err.Error())
+				}
+			} else {
+				if err != nil {
+					t.Errorf("Unexpected error: %v", err)
+				}
+			}
+		})
+	}
+}
+
+// Tests for RestartServer
+func TestRestartServer(t *testing.T) {
+	tests := []struct {
+		name        string
+		serverName  string
+		setupFunc   func(t *testing.T, mock *mockDockerClient)
+		wantErr     bool
+		errContains string
+	}{
+		{
+			name:       "restart running server successfully",
+			serverName: "test-server",
+			setupFunc: func(t *testing.T, mock *mockDockerClient) {
+				mock.listContainersFunc = func(ctx context.Context, opts container.ListOptions) ([]types.Container, error) {
+					return []types.Container{
+						{
+							ID:    "container-id",
+							State: "running",
+							Names: []string{"/ownhost-server-test-server"},
+						},
+					}, nil
+				}
+			},
+			wantErr: false,
+		},
+		{
+			name:       "restart stopped server successfully",
+			serverName: "test-server",
+			setupFunc: func(t *testing.T, mock *mockDockerClient) {
+				mock.listContainersFunc = func(ctx context.Context, opts container.ListOptions) ([]types.Container, error) {
+					return []types.Container{
+						{
+							ID:    "container-id",
+							State: "stopped",
+							Names: []string{"/ownhost-server-test-server"},
+						},
+					}, nil
+				}
+			},
+			wantErr: false,
+		},
+		{
+			name:       "error when server does not exist",
+			serverName: "test-server",
+			setupFunc: func(t *testing.T, mock *mockDockerClient) {
+				mock.listContainersFunc = func(ctx context.Context, opts container.ListOptions) ([]types.Container, error) {
+					return []types.Container{}, nil
+				}
+			},
+			wantErr:     true,
+			errContains: "does not exist",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			baseDir := t.TempDir()
+			mockClient := &mockDockerClient{}
+
+			if tt.setupFunc != nil {
+				tt.setupFunc(t, mockClient)
+			}
+
+			sm, err := NewServerManager(baseDir, mockClient)
+			if err != nil {
+				t.Fatalf("Failed to create server manager: %v", err)
+			}
+
+			err = sm.RestartServer(context.Background(), tt.serverName)
+
+			if tt.wantErr {
+				if err == nil {
+					t.Error("Expected error but got none")
+				} else if tt.errContains != "" && !contains(err.Error(), tt.errContains) {
+					t.Errorf("Expected error containing %q, got %q", tt.errContains, err.Error())
+				}
+			} else {
+				if err != nil {
+					t.Errorf("Unexpected error: %v", err)
+				}
+			}
+		})
+	}
+}
+
 // Tests for ListRunning
 func TestListRunning(t *testing.T) {
 	tests := []struct {

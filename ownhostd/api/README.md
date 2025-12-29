@@ -36,10 +36,34 @@ Response (200):
 }
 ```
 
+### Stop Server
+**POST** `/servers/stop?name=<server-name>`
+
+Stop a running server.
+
+Response (200):
+```json
+{
+  "message": "Server stopped successfully"
+}
+```
+
+### Restart Server
+**POST** `/servers/restart?name=<server-name>`
+
+Restart a server (stops and starts it).
+
+Response (200):
+```json
+{
+  "message": "Server restarted successfully"
+}
+```
+
 ### Delete Server
 **DELETE** `/servers/delete?name=<server-name>`
 
-Stop and delete a server.
+Stop and delete a server permanently.
 
 Response (200):
 ```json

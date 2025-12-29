@@ -130,6 +130,63 @@ func (sm *ServerManager) StartServer(ctx context.Context, name string) error {
 	return nil
 }
 
+func (sm *ServerManager) StopServer(ctx context.Context, name string) error {
+	containerName := fmt.Sprintf("ownhost-server-%s", name)
+
+	containers, err := sm.dockerClient.ContainerList(ctx, container.ListOptions{
+		Filters: filters.NewArgs(filters.Arg("name", containerName)),
+	})
+	if err != nil {
+		return fmt.Errorf("failed to list containers: %w", err)
+	}
+
+	if len(containers) == 0 {
+		return fmt.Errorf("server %s is not running", name)
+	}
+
+	if containers[0].State != "running" {
+		return fmt.Errorf("server %s is not running (state: %s)", name, containers[0].State)
+	}
+
+	timeout := 10
+	if err := sm.dockerClient.ContainerStop(ctx, containers[0].ID, container.StopOptions{Timeout: &timeout}); err != nil {
+		return fmt.Errorf("failed to stop container: %w", err)
+	}
+
+	return nil
+}
+
+func (sm *ServerManager) RestartServer(ctx context.Context, name string) error {
+	containerName := fmt.Sprintf("ownhost-server-%s", name)
+
+	containers, err := sm.dockerClient.ContainerList(ctx, container.ListOptions{
+		Filters: filters.NewArgs(filters.Arg("name", containerName)),
+		All:     true,
+	})
+	if err != nil {
+		return fmt.Errorf("failed to list containers: %w", err)
+	}
+
+	if len(containers) == 0 {
+		return fmt.Errorf("server %s does not exist", name)
+	}
+
+	// Stop the container if it's running
+	if containers[0].State == "running" {
+		timeout := 10
+		if err := sm.dockerClient.ContainerStop(ctx, containers[0].ID, container.StopOptions{Timeout: &timeout}); err != nil {
+			return fmt.Errorf("failed to stop container: %w", err)
+		}
+	}
+
+	// Start the container
+	if err := sm.dockerClient.ContainerStart(ctx, containers[0].ID, container.StartOptions{}); err != nil {
+		return fmt.Errorf("failed to start container: %w", err)
+	}
+
+	return nil
+}
+
 func (sm *ServerManager) DeleteServer(ctx context.Context, name string) error {
 	containerName := fmt.Sprintf("ownhost-server-%s", name)
 

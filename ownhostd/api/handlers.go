@@ -89,6 +89,54 @@ func (a *API) HandleStartServer(w http.ResponseWriter, r *http.Request) {
 	respondJSON(w, http.StatusOK, SuccessResponse{Message: "Server started successfully"})
 }
 
+func (a *API) HandleStopServer(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	serverName := r.URL.Query().Get("name")
+	if serverName == "" {
+		log.Printf("[API] Stop server request missing name parameter")
+		respondJSON(w, http.StatusBadRequest, ErrorResponse{Error: "name parameter is required"})
+		return
+	}
+
+	log.Printf("[API] Stopping server '%s'", serverName)
+	if err := a.serverManager.StopServer(r.Context(), serverName); err != nil {
+		log.Printf("[API] Failed to stop server '%s': %v", serverName, err)
+		respondJSON(w, http.StatusInternalServerError, ErrorResponse{Error: err.Error()})
+		return
+	}
+
+	log.Printf("[API] Successfully stopped server '%s'", serverName)
+	respondJSON(w, http.StatusOK, SuccessResponse{Message: "Server stopped successfully"})
+}
+
+func (a *API) HandleRestartServer(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	serverName := r.URL.Query().Get("name")
+	if serverName == "" {
+		log.Printf("[API] Restart server request missing name parameter")
+		respondJSON(w, http.StatusBadRequest, ErrorResponse{Error: "name parameter is required"})
+		return
+	}
+
+	log.Printf("[API] Restarting server '%s'", serverName)
+	if err := a.serverManager.RestartServer(r.Context(), serverName); err != nil {
+		log.Printf("[API] Failed to restart server '%s': %v", serverName, err)
+		respondJSON(w, http.StatusInternalServerError, ErrorResponse{Error: err.Error()})
+		return
+	}
+
+	log.Printf("[API] Successfully restarted server '%s'", serverName)
+	respondJSON(w, http.StatusOK, SuccessResponse{Message: "Server restarted successfully"})
+}
+
 func (a *API) HandleDeleteServer(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodDelete {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
