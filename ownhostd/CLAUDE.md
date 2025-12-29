@@ -281,7 +281,177 @@ func (s *Server) Start() error {
 }
 ```
 
-### 5. Update Documentation
+### 5. Update TypeScript Client
+
+When you add or modify HTTP API endpoints, you must update the TypeScript client in `client/index.ts` to maintain type safety and provide a convenient API for frontend applications.
+
+#### 5.1. Add Request/Response Types
+
+Add TypeScript interfaces that match the Go structs in `api/handlers.go`:
+
+```typescript
+// Request types
+export interface YourFeatureRequest {
+  field1: string;
+  field2: number;
+}
+
+// Response types (if custom response needed beyond SuccessResponse)
+export interface YourFeatureResponse {
+  result: string;
+}
+```
+
+#### 5.2. Add Client Method
+
+Add a method to the `OwnHostClient` class that calls your new endpoint:
+
+```typescript
+/**
+ * Brief description of what this method does
+ */
+async yourFeature(name: string, field1: string, field2: number): Promise<SuccessResponse> {
+  const response = await fetch(
+    `${this.baseUrl}/servers/your-feature?name=${encodeURIComponent(name)}`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ field1, field2 } as YourFeatureRequest),
+    }
+  );
+
+  if (!response.ok) {
+    const error = await response.json() as ErrorResponse;
+    throw new Error(error.error);
+  }
+
+  return await response.json() as SuccessResponse;
+}
+```
+
+#### 5.3. Method Patterns
+
+Follow these patterns based on the endpoint type:
+
+**GET endpoint (no body):**
+```typescript
+async getMethod(name: string): Promise<CustomResponse> {
+  const response = await fetch(
+    `${this.baseUrl}/servers/endpoint?name=${encodeURIComponent(name)}`
+  );
+
+  if (!response.ok) {
+    const error = await response.json() as ErrorResponse;
+    throw new Error(error.error);
+  }
+
+  return await response.json() as CustomResponse;
+}
+```
+
+**POST endpoint with body:**
+```typescript
+async postMethod(name: string, data: RequestType): Promise<SuccessResponse> {
+  const response = await fetch(
+    `${this.baseUrl}/servers/endpoint?name=${encodeURIComponent(name)}`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(data as RequestType),
+    }
+  );
+
+  if (!response.ok) {
+    const error = await response.json() as ErrorResponse;
+    throw new Error(error.error);
+  }
+
+  return await response.json() as SuccessResponse;
+}
+```
+
+**DELETE endpoint:**
+```typescript
+async deleteMethod(name: string): Promise<SuccessResponse> {
+  const response = await fetch(
+    `${this.baseUrl}/servers/endpoint?name=${encodeURIComponent(name)}`,
+    {
+      method: "DELETE",
+    }
+  );
+
+  if (!response.ok) {
+    const error = await response.json() as ErrorResponse;
+    throw new Error(error.error);
+  }
+
+  return await response.json() as SuccessResponse;
+}
+```
+
+**Streaming endpoint:**
+```typescript
+async streamMethod(
+  name: string,
+  follow: boolean,
+  onData: (chunk: string) => void
+): Promise<void> {
+  const response = await fetch(
+    `${this.baseUrl}/servers/endpoint?name=${encodeURIComponent(name)}&follow=${follow}`
+  );
+
+  if (!response.ok) {
+    const error = await response.json() as ErrorResponse;
+    throw new Error(error.error);
+  }
+
+  if (!response.body) {
+    throw new Error("Response body is null");
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+
+      if (done) {
+        break;
+      }
+
+      const chunk = decoder.decode(value, { stream: true });
+      const lines = chunk.split("\n");
+
+      for (const line of lines) {
+        if (line.trim()) {
+          onData(line);
+        }
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}
+```
+
+#### 5.4. Client Update Checklist
+
+When adding or modifying API endpoints, always:
+- ✓ Add matching TypeScript types for request/response
+- ✓ Add method to `OwnHostClient` class
+- ✓ Use proper HTTP method (GET, POST, DELETE)
+- ✓ Encode URL parameters with `encodeURIComponent()`
+- ✓ Include error handling (check `response.ok`)
+- ✓ Add JSDoc comment describing the method
+- ✓ Follow existing naming conventions (camelCase for TypeScript)
+- ✓ Match parameter order to Go implementation where possible
+
+### 6. Update Documentation
 
 Update `api/README.md` with the new endpoint:
 
@@ -307,7 +477,7 @@ Response (200):
 \`\`\`
 ```
 
-### 6. Build and Verify
+### 7. Build and Verify
 
 **Final verification checklist:**
 
