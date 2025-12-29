@@ -1,6 +1,8 @@
-FROM debian:bookworm-slim
-
 ARG JAVA_VERSION=21
+
+FROM eclipse-temurin:${JAVA_VERSION}-jdk
+
+ENV DEBIAN_FRONTEND=noninteractive
 
 RUN apt-get update && \
     apt-get install -y \
@@ -8,7 +10,6 @@ RUN apt-get update && \
     curl \
     ca-certificates \
     unzip \
-    openjdk-${JAVA_VERSION}-jre-headless \
     && rm -rf /var/lib/apt/lists/*
 
 # Install frp client

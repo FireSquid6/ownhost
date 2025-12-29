@@ -3,15 +3,14 @@
 set -e
 
 VERSIONS=(8 16 17 21)
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-cd "$SCRIPT_DIR"
+cd "$(dirname "$0")"
 
 for VERSION in "${VERSIONS[@]}"; do
     echo "Building Docker image for Java $VERSION..."
-    docker build \
-        --build-arg JAVA_VERSION=$VERSION \
-        -t firesquid/mcserver-java-$VERSION \
+    sudo docker build \
+        --build-arg JAVA_VERSION="$VERSION" \
+        -t firesquid/mcserver-java-"$VERSION" \
         .
 
     if [ $? -eq 0 ]; then
