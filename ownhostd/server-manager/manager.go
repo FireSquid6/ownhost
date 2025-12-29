@@ -196,6 +196,45 @@ func (sm *ServerManager) ListAll() ([]string, error) {
 	return servers, nil
 }
 
+func (sm *ServerManager) SendCommand(ctx context.Context, name, command string) error {
+	containerName := fmt.Sprintf("ownhost-server-%s", name)
+
+	containers, err := sm.dockerClient.ContainerList(ctx, container.ListOptions{
+		Filters: filters.NewArgs(filters.Arg("name", containerName)),
+	})
+	if err != nil {
+		return fmt.Errorf("failed to list containers: %w", err)
+	}
+
+	if len(containers) == 0 {
+		return fmt.Errorf("server %s is not running", name)
+	}
+
+	if containers[0].State != "running" {
+		return fmt.Errorf("server %s is not running (state: %s)", name, containers[0].State)
+	}
+
+	// Attach to the container's stdin
+	attachOptions := container.AttachOptions{
+		Stream: true,
+		Stdin:  true,
+	}
+
+	resp, err := sm.dockerClient.ContainerAttach(ctx, containers[0].ID, attachOptions)
+	if err != nil {
+		return fmt.Errorf("failed to attach to container: %w", err)
+	}
+	defer resp.Close()
+
+	// Send the command followed by a newline
+	commandLine := command + "\n"
+	if _, err := resp.Conn.Write([]byte(commandLine)); err != nil {
+		return fmt.Errorf("failed to write command: %w", err)
+	}
+
+	return nil
+}
+
 func copyDir(src, dst string) error {
 	return filepath.Walk(src, func(path string, info os.FileInfo, err error) error {
 		if err != nil {

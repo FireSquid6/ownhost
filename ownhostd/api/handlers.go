@@ -129,6 +129,41 @@ func (a *API) HandleListAll(w http.ResponseWriter, r *http.Request) {
 	respondJSON(w, http.StatusOK, ListServersResponse{Servers: servers})
 }
 
+type SendCommandRequest struct {
+	Command string `json:"command"`
+}
+
+func (a *API) HandleSendCommand(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	serverName := r.URL.Query().Get("name")
+	if serverName == "" {
+		respondJSON(w, http.StatusBadRequest, ErrorResponse{Error: "name parameter is required"})
+		return
+	}
+
+	var req SendCommandRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		respondJSON(w, http.StatusBadRequest, ErrorResponse{Error: "Invalid request body"})
+		return
+	}
+
+	if req.Command == "" {
+		respondJSON(w, http.StatusBadRequest, ErrorResponse{Error: "command is required"})
+		return
+	}
+
+	if err := a.serverManager.SendCommand(r.Context(), serverName, req.Command); err != nil {
+		respondJSON(w, http.StatusInternalServerError, ErrorResponse{Error: err.Error()})
+		return
+	}
+
+	respondJSON(w, http.StatusOK, SuccessResponse{Message: "Command sent successfully"})
+}
+
 func respondJSON(w http.ResponseWriter, status int, data interface{}) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)

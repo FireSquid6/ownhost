@@ -2,9 +2,11 @@ package servermanager
 
 import (
 	"context"
+	"net"
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/docker/docker/api/types"
 	"github.com/docker/docker/api/types/container"
@@ -15,11 +17,14 @@ import (
 
 // mockDockerClient implements a mock Docker client for testing
 type mockDockerClient struct {
-	listContainersFunc  func(context.Context, container.ListOptions) ([]types.Container, error)
-	createContainerFunc func(context.Context, *container.Config, *container.HostConfig, *network.NetworkingConfig, *specs.Platform, string) (container.CreateResponse, error)
-	startContainerFunc  func(context.Context, string, container.StartOptions) error
-	stopContainerFunc   func(context.Context, string, container.StopOptions) error
-	removeContainerFunc func(context.Context, string, container.RemoveOptions) error
+	listContainersFunc    func(context.Context, container.ListOptions) ([]types.Container, error)
+	createContainerFunc   func(context.Context, *container.Config, *container.HostConfig, *network.NetworkingConfig, *specs.Platform, string) (container.CreateResponse, error)
+	startContainerFunc    func(context.Context, string, container.StartOptions) error
+	stopContainerFunc     func(context.Context, string, container.StopOptions) error
+	removeContainerFunc   func(context.Context, string, container.RemoveOptions) error
+	attachContainerFunc   func(context.Context, string, container.AttachOptions) (types.HijackedResponse, error)
+	execCreateFunc        func(context.Context, string, container.ExecOptions) (types.IDResponse, error)
+	execAttachFunc        func(context.Context, string, container.ExecStartOptions) (types.HijackedResponse, error)
 }
 
 func (m *mockDockerClient) ContainerList(ctx context.Context, opts container.ListOptions) ([]types.Container, error) {
@@ -55,6 +60,27 @@ func (m *mockDockerClient) ContainerRemove(ctx context.Context, containerID stri
 		return m.removeContainerFunc(ctx, containerID, opts)
 	}
 	return nil
+}
+
+func (m *mockDockerClient) ContainerAttach(ctx context.Context, containerID string, opts container.AttachOptions) (types.HijackedResponse, error) {
+	if m.attachContainerFunc != nil {
+		return m.attachContainerFunc(ctx, containerID, opts)
+	}
+	return types.HijackedResponse{}, nil
+}
+
+func (m *mockDockerClient) ContainerExecCreate(ctx context.Context, containerID string, config container.ExecOptions) (types.IDResponse, error) {
+	if m.execCreateFunc != nil {
+		return m.execCreateFunc(ctx, containerID, config)
+	}
+	return types.IDResponse{ID: "mock-exec-id"}, nil
+}
+
+func (m *mockDockerClient) ContainerExecAttach(ctx context.Context, execID string, config container.ExecStartOptions) (types.HijackedResponse, error) {
+	if m.execAttachFunc != nil {
+		return m.execAttachFunc(ctx, execID, config)
+	}
+	return types.HijackedResponse{}, nil
 }
 
 // Test helpers
@@ -571,6 +597,140 @@ func TestListRunning(t *testing.T) {
 			}
 		})
 	}
+}
+
+// Tests for SendCommand
+func TestSendCommand(t *testing.T) {
+	tests := []struct {
+		name        string
+		serverName  string
+		command     string
+		setupFunc   func(t *testing.T, mock *mockDockerClient)
+		wantErr     bool
+		errContains string
+	}{
+		{
+			name:       "send command successfully",
+			serverName: "test-server",
+			command:    "say Hello World",
+			setupFunc: func(t *testing.T, mock *mockDockerClient) {
+				mock.listContainersFunc = func(ctx context.Context, opts container.ListOptions) ([]types.Container, error) {
+					return []types.Container{
+						{
+							ID:    "container-id",
+							State: "running",
+							Names: []string{"/ownhost-server-test-server"},
+						},
+					}, nil
+				}
+				mock.attachContainerFunc = func(ctx context.Context, containerID string, opts container.AttachOptions) (types.HijackedResponse, error) {
+					// Create a mock connection
+					return types.HijackedResponse{
+						Conn: &mockConn{},
+					}, nil
+				}
+			},
+			wantErr: false,
+		},
+		{
+			name:        "error when server not running",
+			serverName:  "test-server",
+			command:     "say Hello",
+			setupFunc: func(t *testing.T, mock *mockDockerClient) {
+				mock.listContainersFunc = func(ctx context.Context, opts container.ListOptions) ([]types.Container, error) {
+					return []types.Container{}, nil
+				}
+			},
+			wantErr:     true,
+			errContains: "not running",
+		},
+		{
+			name:       "error when server is stopped",
+			serverName: "test-server",
+			command:    "say Hello",
+			setupFunc: func(t *testing.T, mock *mockDockerClient) {
+				mock.listContainersFunc = func(ctx context.Context, opts container.ListOptions) ([]types.Container, error) {
+					return []types.Container{
+						{
+							ID:    "container-id",
+							State: "stopped",
+							Names: []string{"/ownhost-server-test-server"},
+						},
+					}, nil
+				}
+			},
+			wantErr:     true,
+			errContains: "not running",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			baseDir := t.TempDir()
+			mockClient := &mockDockerClient{}
+
+			if tt.setupFunc != nil {
+				tt.setupFunc(t, mockClient)
+			}
+
+			sm, err := NewServerManager(baseDir, mockClient)
+			if err != nil {
+				t.Fatalf("Failed to create server manager: %v", err)
+			}
+
+			err = sm.SendCommand(context.Background(), tt.serverName, tt.command)
+
+			if tt.wantErr {
+				if err == nil {
+					t.Error("Expected error but got none")
+				} else if tt.errContains != "" && !contains(err.Error(), tt.errContains) {
+					t.Errorf("Expected error containing %q, got %q", tt.errContains, err.Error())
+				}
+			} else {
+				if err != nil {
+					t.Errorf("Unexpected error: %v", err)
+				}
+			}
+		})
+	}
+}
+
+// mockConn is a mock implementation of net.Conn for testing
+type mockConn struct {
+	writtenData []byte
+}
+
+func (m *mockConn) Read(b []byte) (n int, err error) {
+	return 0, nil
+}
+
+func (m *mockConn) Write(b []byte) (n int, err error) {
+	m.writtenData = append(m.writtenData, b...)
+	return len(b), nil
+}
+
+func (m *mockConn) Close() error {
+	return nil
+}
+
+func (m *mockConn) LocalAddr() net.Addr {
+	return &net.TCPAddr{}
+}
+
+func (m *mockConn) RemoteAddr() net.Addr {
+	return &net.TCPAddr{}
+}
+
+func (m *mockConn) SetDeadline(t time.Time) error {
+	return nil
+}
+
+func (m *mockConn) SetReadDeadline(t time.Time) error {
+	return nil
+}
+
+func (m *mockConn) SetWriteDeadline(t time.Time) error {
+	return nil
 }
 
 // Helper functions

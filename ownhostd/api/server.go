@@ -28,6 +28,7 @@ func (s *Server) Start() error {
 	mux.HandleFunc("/servers/create", s.api.HandleCreateServer)
 	mux.HandleFunc("/servers/start", s.api.HandleStartServer)
 	mux.HandleFunc("/servers/delete", s.api.HandleDeleteServer)
+	mux.HandleFunc("/servers/command", s.api.HandleSendCommand)
 
 	addr := fmt.Sprintf(":%d", s.port)
 	log.Printf("Starting API server on %s", addr)

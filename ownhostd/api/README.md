@@ -72,6 +72,25 @@ Response (200):
 }
 ```
 
+### Send Command to Server
+**POST** `/servers/command?name=<server-name>`
+
+Send a command to a running server's stdin.
+
+Request body:
+```json
+{
+  "command": "say Hello World"
+}
+```
+
+Response (200):
+```json
+{
+  "message": "Command sent successfully"
+}
+```
+
 ## Error Responses
 
 All endpoints return error responses in the format:
