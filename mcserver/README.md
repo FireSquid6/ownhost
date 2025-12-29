@@ -28,13 +28,15 @@ All configuration is done via environment variables at runtime:
 
 | Variable | Required | Description | Example |
 |----------|----------|-------------|---------|
-| `FRP_SERVER` | Yes | FRP server address | `example.com` |
-| `FRP_PORT` | Yes | FRP server port | `7000` |
+| `FRP_SERVER` | Yes** | FRP server address | `example.com` |
+| `FRP_PORT` | Yes** | FRP server port | `7000` |
 | `FRP_TOKEN` | No | Authentication token | `your_token_here` |
-| `PORTS` | Yes | Space-separated port mappings | `25565:25565 8080:8080` |
+| `PORTS` | Yes** | Space-separated port mappings | `25565:25565 8080:8080` |
+| `DISABLE_FRP` | No | Disable FRP client (set to `true` or `1`) | `true` |
 | `COMMAND` | Yes* | Command to execute | `java -Xmx2G -jar server.jar nogui` |
 
 *Can be provided as environment variable or as arguments to the container
+**Required only if `DISABLE_FRP` is not set
 
 ## Running
 
@@ -77,6 +79,17 @@ services:
       COMMAND: "java -Xmx2G -Xms2G -jar server.jar nogui"
     volumes:
       - ./app:/program
+```
+
+### Running without FRP (local development):
+
+```bash
+docker run \
+  -e DISABLE_FRP="true" \
+  -e COMMAND="java -Xmx2G -Xms2G -jar server.jar nogui" \
+  -v /path/to/your/app:/program \
+  -p 25565:25565 \
+  mcserver
 ```
 
 ## How It Works
