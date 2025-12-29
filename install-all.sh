@@ -12,9 +12,9 @@ cd ..
 echo "Built and installed ownhostd"
 
 
-cd mcserver || exit
-./build-all-versions.sh
-cd ..
+# cd mcserver || exit
+# ./build-all-versions.sh
+# cd ..
 
 cd cli || exit
 ./build.sh
