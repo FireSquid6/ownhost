@@ -98,6 +98,12 @@ func (sm *ServerManager) StartServer(ctx context.Context, name string) error {
 		}
 	}
 
+	// Docker requires absolute paths for volume mounts
+	absServerDir, err := filepath.Abs(serverDir)
+	if err != nil {
+		return fmt.Errorf("failed to get absolute path: %w", err)
+	}
+
 	containerConfig := &container.Config{
 		Image: rf.Image,
 		Env: []string{
@@ -108,7 +114,7 @@ func (sm *ServerManager) StartServer(ctx context.Context, name string) error {
 	}
 
 	hostConfig := &container.HostConfig{
-		Binds:        []string{fmt.Sprintf("%s:/program", serverDir)},
+		Binds:        []string{fmt.Sprintf("%s:/program", absServerDir)},
 		PortBindings: portBindings,
 	}
 

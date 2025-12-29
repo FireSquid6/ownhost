@@ -16,7 +16,7 @@ func main() {
 		baseDir = "./ownhost-data"
 	}
 
-	port := 8080
+	port := 9898
 	if portEnv := os.Getenv("OWNHOST_PORT"); portEnv != "" {
 		if p, err := strconv.Atoi(portEnv); err == nil {
 			port = p

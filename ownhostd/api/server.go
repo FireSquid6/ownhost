@@ -31,7 +31,19 @@ func (s *Server) Start() error {
 	mux.HandleFunc("/servers/command", s.api.HandleSendCommand)
 	mux.HandleFunc("/servers/logs", s.api.HandleStreamLogs)
 
+	// Wrap with logging middleware
+	handler := LoggingMiddleware(mux)
+
 	addr := fmt.Sprintf(":%d", s.port)
-	log.Printf("Starting API server on %s", addr)
-	return http.ListenAndServe(addr, mux)
+	log.Printf("[API] Starting server on %s", addr)
+	log.Printf("[API] Available endpoints:")
+	log.Printf("[API]   GET    /servers - List all servers")
+	log.Printf("[API]   GET    /servers/running - List running servers")
+	log.Printf("[API]   POST   /servers/create - Create a new server")
+	log.Printf("[API]   POST   /servers/start - Start a server")
+	log.Printf("[API]   DELETE /servers/delete - Delete a server")
+	log.Printf("[API]   POST   /servers/command - Send command to server")
+	log.Printf("[API]   GET    /servers/logs - Stream server logs")
+
+	return http.ListenAndServe(addr, handler)
 }
