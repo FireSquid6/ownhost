@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 
 import { Command } from "commander";
-import { OwnHostClient } from "./ownhostd";
+import { OwnHostClient } from "../../ownhostd/client";
 
 const DEFAULT_API_URL = "http://localhost:9898";
 
