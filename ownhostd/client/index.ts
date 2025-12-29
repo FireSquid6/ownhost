@@ -77,6 +77,38 @@ export class OwnHostClient {
   }
 
   /**
+   * Stop a server
+   */
+  async stopServer(name: string): Promise<SuccessResponse> {
+    const response = await fetch(`${this.baseUrl}/servers/stop?name=${encodeURIComponent(name)}`, {
+      method: "POST",
+    });
+
+    if (!response.ok) {
+      const error = await response.json() as ErrorResponse;
+      throw new Error(error.error);
+    }
+
+    return await response.json() as SuccessResponse;
+  }
+
+  /**
+   * Restart a server
+   */
+  async restartServer(name: string): Promise<SuccessResponse> {
+    const response = await fetch(`${this.baseUrl}/servers/restart?name=${encodeURIComponent(name)}`, {
+      method: "POST",
+    });
+
+    if (!response.ok) {
+      const error = await response.json() as ErrorResponse;
+      throw new Error(error.error);
+    }
+
+    return await response.json() as SuccessResponse;
+  }
+
+  /**
    * Stop and delete a server
    */
   async deleteServer(name: string): Promise<SuccessResponse> {
