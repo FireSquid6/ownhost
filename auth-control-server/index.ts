@@ -191,4 +191,4 @@ const app = Bun.serve({
   },
 });
 
-console.log(`Auth server listening on port ${app.port}`);onsole.log("Hello via Bun!");
+console.log(`Auth server listening on port ${app.port}`);
