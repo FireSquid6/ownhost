@@ -2,8 +2,7 @@
 FROM alpine:3.19
 
 ARG FRP_VERSION=0.61.1
-ARG REGION_ID=us-east
-ARG AUTH_SERVER_URL=http://control.mydomain.com:8000
+ENV AUTH_SERVER_URL=http://control.mydomain.com:8000
 
 RUN apk add --no-cache curl tar
 

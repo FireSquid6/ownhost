@@ -1,18 +1,4 @@
-# auth-control-server
 
-To install dependencies:
+# Proxyctrl
 
-```bash
-bun install
-```
-
-To run:
-
-```bash
-bun run index.ts
-```
-
-This project was created using `bun init` in bun v1.3.3. [Bun](https://bun.com) is a fast all-in-one JavaScript runtime.
-
-
-
+Proxyctrl is the central control server for ownhost. It manages a fleet of docker containers that run the `frps` process seen in `../frps` (this is an instance of a fast reverse proxy server). Each `frps` container should be
