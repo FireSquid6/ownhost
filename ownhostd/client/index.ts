@@ -177,7 +177,7 @@ export class OwnHostClient {
   /**
    * Stream logs from a server
    * @param name Server name
-   * @param follow If true, stream logs continuously. If false, return existing logs and close.
+   * @param follow If true, stream logs continuously and indefinitely (like docker logs -f). If false, return existing logs and close.
    * @param onLog Callback function that receives each log line
    */
   async streamLogs(

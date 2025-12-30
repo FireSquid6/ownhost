@@ -9,6 +9,7 @@ import (
 
 	"github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/api/types/filters"
+	"github.com/docker/docker/pkg/stdcopy"
 	"github.com/docker/go-connections/nat"
 	"github.com/firesquid6/ownhost/ownhostd/runfile"
 )
@@ -111,6 +112,12 @@ func (sm *ServerManager) StartServer(ctx context.Context, name string) error {
 			fmt.Sprintf("COMMAND=%s", rf.Command),
 		},
 		ExposedPorts: exposedPorts,
+		// Enable stdin/stdout/stderr for interactive commands
+		AttachStdin:  true,
+		AttachStdout: true,
+		AttachStderr: true,
+		OpenStdin:    true,
+		Tty:          true,
 	}
 
 	hostConfig := &container.HostConfig{
@@ -328,7 +335,23 @@ func (sm *ServerManager) StreamLogs(ctx context.Context, name string, follow boo
 		return nil, fmt.Errorf("failed to get container logs: %w", err)
 	}
 
-	return logs, nil
+	// Docker multiplexes stdout and stderr with 8-byte headers
+	// We need to demultiplex this into a single clean stream
+	pipeReader, pipeWriter := io.Pipe()
+
+	go func() {
+		defer logs.Close()
+		defer pipeWriter.Close()
+
+		// Demultiplex Docker's stdout/stderr stream into a single output
+		// Both stdout and stderr go to the same pipe writer
+		_, err := stdcopy.StdCopy(pipeWriter, pipeWriter, logs)
+		if err != nil && err != io.EOF {
+			pipeWriter.CloseWithError(fmt.Errorf("failed to demultiplex logs: %w", err))
+		}
+	}()
+
+	return pipeReader, nil
 }
 
 func copyDir(src, dst string) error {

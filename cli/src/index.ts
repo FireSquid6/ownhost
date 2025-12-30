@@ -161,5 +161,19 @@ program
     }
   });
 
+program
+  .command("stop")
+  .description("Stops a server")
+  .argument("<name>", "Server name")
+  .action(async (name: string) => {
+    try {
+      const result = await client.stopServer(name);
+      console.log(`✓ ${result.message}`);
+    } catch (error) {
+      console.error(`✗ Error: ${error instanceof Error ? error.message : String(error)}`);
+      process.exit(1);
+    }
+  })
+
 // Parse command line arguments
 program.parse();

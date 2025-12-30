@@ -922,8 +922,27 @@ type mockLogsReader struct {
 }
 
 func newMockLogsReader(data string) *mockLogsReader {
+	// Docker multiplexes stdout/stderr with 8-byte headers:
+	// Byte 0: Stream type (1=stdout, 2=stderr)
+	// Bytes 1-3: Reserved (zeros)
+	// Bytes 4-7: Frame size (uint32, big endian)
+	// Following bytes: The actual data
+	payload := []byte(data)
+	header := make([]byte, 8)
+	header[0] = 1 // stdout
+	// Bytes 1-3 are already zero
+	// Bytes 4-7: frame size (big endian)
+	frameSize := uint32(len(payload))
+	header[4] = byte(frameSize >> 24)
+	header[5] = byte(frameSize >> 16)
+	header[6] = byte(frameSize >> 8)
+	header[7] = byte(frameSize)
+
+	// Combine header and payload
+	multiplexedData := append(header, payload...)
+
 	return &mockLogsReader{
-		data: []byte(data),
+		data: multiplexedData,
 	}
 }
 

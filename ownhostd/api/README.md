@@ -122,7 +122,7 @@ Stream logs from a running server in real-time. The response is streamed as plai
 
 Query parameters:
 - `name` (required): The name of the server
-- `follow` (optional): If `true` (default), stream logs continuously. If `false`, return existing logs and close the connection.
+- `follow` (optional): If `true` (default), stream logs continuously and indefinitely (like `docker logs -f`). If `false`, return existing logs and close the connection.
 
 Response (200):
 ```
