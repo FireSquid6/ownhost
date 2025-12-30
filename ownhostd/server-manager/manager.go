@@ -113,11 +113,12 @@ func (sm *ServerManager) StartServer(ctx context.Context, name string) error {
 		},
 		ExposedPorts: exposedPorts,
 		// Enable stdin/stdout/stderr for interactive commands
+		// Note: We don't use Tty because it would disable log multiplexing
+		// and break our log streaming (stdcopy.StdCopy expects multiplexed logs)
 		AttachStdin:  true,
 		AttachStdout: true,
 		AttachStderr: true,
 		OpenStdin:    true,
-		Tty:          true,
 	}
 
 	hostConfig := &container.HostConfig{
@@ -327,7 +328,8 @@ func (sm *ServerManager) StreamLogs(ctx context.Context, name string, follow boo
 		ShowStdout: true,
 		ShowStderr: true,
 		Follow:     follow,
-		Timestamps: false,
+		Timestamps: true,
+		Tail:       "50", // Get all historical logs
 	}
 
 	logs, err := sm.dockerClient.ContainerLogs(ctx, containers[0].ID, logOptions)

@@ -5,4 +5,3 @@ We need to:
 - [ ] write the frps manager system
 
 
-The frps manager should be able to automatically 
