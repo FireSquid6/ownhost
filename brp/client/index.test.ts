@@ -28,9 +28,12 @@ describe("ReverseProxyClient", () => {
         reject(new Error("Test timeout"));
       }, 3000);
 
-      client = new ReverseProxyClient("localhost", CONTROL_PORT, [
-        { remotePort: PROXY_PORT, localPort: LOCAL_PORT },
-      ]);
+      client = new ReverseProxyClient(
+        "localhost",
+        CONTROL_PORT,
+        [{ remotePort: PROXY_PORT, localPort: LOCAL_PORT }],
+        { autoReconnect: false }
+      );
 
       await client.start();
 
@@ -180,9 +183,12 @@ describe("ReverseProxyClient", () => {
       }
 
       // Create a new client
-      client = new ReverseProxyClient("localhost", CONTROL_PORT, [
-        { remotePort: PROXY_PORT, localPort: LOCAL_PORT },
-      ]);
+      client = new ReverseProxyClient(
+        "localhost",
+        CONTROL_PORT,
+        [{ remotePort: PROXY_PORT, localPort: LOCAL_PORT }],
+        { autoReconnect: false }
+      );
 
       await client.start();
       await new Promise((r) => setTimeout(r, 200));

@@ -1,10 +1,10 @@
-import { test, expect, describe, beforeAll, afterAll } from "bun:test";
+import { test, expect, describe, beforeAll, afterAll, afterEach } from "bun:test";
 import { ReverseProxyServer } from "./server/index";
 import { ReverseProxyClient } from "./client/index";
 
 describe("Integration Tests", () => {
   let server: ReverseProxyServer;
-  let client: ReverseProxyClient;
+  let client: ReverseProxyClient | null = null;
   let testHttpServer: any;
 
   const CONTROL_PORT = 9000;
@@ -20,8 +20,6 @@ describe("Integration Tests", () => {
       },
     });
 
-    console.log(`Test HTTP server started on port ${LOCAL_HTTP_PORT}`);
-
     // Start the reverse proxy server
     server = new ReverseProxyServer(CONTROL_PORT, [PROXY_PORT]);
     await server.start();
@@ -30,10 +28,14 @@ describe("Integration Tests", () => {
     await new Promise((resolve) => setTimeout(resolve, 100));
   });
 
-  afterAll(() => {
+  afterEach(() => {
     if (client) {
       client.stop();
+      client = null;
     }
+  });
+
+  afterAll(() => {
     if (testHttpServer) {
       testHttpServer.stop();
     }
@@ -45,9 +47,12 @@ describe("Integration Tests", () => {
         reject(new Error("Test timeout"));
       }, 5000);
 
-      client = new ReverseProxyClient("localhost", CONTROL_PORT, [
-        { remotePort: PROXY_PORT, localPort: LOCAL_HTTP_PORT },
-      ]);
+      client = new ReverseProxyClient(
+        "localhost",
+        CONTROL_PORT,
+        [{ remotePort: PROXY_PORT, localPort: LOCAL_HTTP_PORT }],
+        { autoReconnect: false }
+      );
 
       await client.start();
 
@@ -135,6 +140,14 @@ describe("Integration Tests", () => {
               echoServer.stop();
               clearTimeout(timeout);
 
+              // Restart the HTTP server for other tests
+              testHttpServer = Bun.serve({
+                port: LOCAL_HTTP_PORT,
+                fetch(req) {
+                  return new Response("Hello from local server!");
+                },
+              });
+
               // Verify the echoed data matches
               expect(receivedData.slice(0, testData.length)).toEqual(testData);
               resolve(true);
@@ -142,6 +155,15 @@ describe("Integration Tests", () => {
             error(socket, error) {
               echoServer.stop();
               clearTimeout(timeout);
+
+              // Restart the HTTP server even on error
+              testHttpServer = Bun.serve({
+                port: LOCAL_HTTP_PORT,
+                fetch(req) {
+                  return new Response("Hello from local server!");
+                },
+              });
+
               reject(error);
             },
           },
@@ -149,6 +171,15 @@ describe("Integration Tests", () => {
       } catch (error) {
         echoServer.stop();
         clearTimeout(timeout);
+
+        // Restart the HTTP server even on error
+        testHttpServer = Bun.serve({
+          port: LOCAL_HTTP_PORT,
+          fetch(req) {
+            return new Response("Hello from local server!");
+          },
+        });
+
         reject(error);
       }
     });

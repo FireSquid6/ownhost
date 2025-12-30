@@ -19,34 +19,35 @@ if (args.length < 3) {
   process.exit(1);
 }
 
-const serverHost = args[0];
-const serverPort = parseInt(args[1], 10);
+const serverHost = args[0]!;
+const serverPort = parseInt(args[1]!, 10);
 
 if (isNaN(serverPort) || serverPort < 1 || serverPort > 65535) {
-  console.error(`Error: Invalid server port: ${args[1]}`);
+  console.error(`Error: Invalid server port: ${args[1]!}`);
   process.exit(1);
 }
 
 const portMappings = [];
 
 for (let i = 2; i < args.length; i++) {
-  const parts = args[i].split(":");
+  const arg = args[i]!;
+  const parts = arg.split(":");
   if (parts.length !== 2) {
-    console.error(`Error: Invalid port mapping format: ${args[i]}`);
+    console.error(`Error: Invalid port mapping format: ${arg}`);
     console.error("Expected format: <remote-port>:<local-port>");
     process.exit(1);
   }
 
-  const remotePort = parseInt(parts[0], 10);
-  const localPort = parseInt(parts[1], 10);
+  const remotePort = parseInt(parts[0]!, 10);
+  const localPort = parseInt(parts[1]!, 10);
 
   if (isNaN(remotePort) || remotePort < 1 || remotePort > 65535) {
-    console.error(`Error: Invalid remote port: ${parts[0]}`);
+    console.error(`Error: Invalid remote port: ${parts[0]!}`);
     process.exit(1);
   }
 
   if (isNaN(localPort) || localPort < 1 || localPort > 65535) {
-    console.error(`Error: Invalid local port: ${parts[1]}`);
+    console.error(`Error: Invalid local port: ${parts[1]!}`);
     process.exit(1);
   }
 

@@ -32,11 +32,14 @@ export class ReverseProxyClient {
   private buffer: Uint8Array = new Uint8Array(0);
   private reconnectInterval: number = 5000;
   private reconnectTimer: Timer | null = null;
+  private autoReconnect: boolean = true;
 
-  constructor(serverHost: string, serverPort: number, portMappings: PortMapping[]) {
+  constructor(serverHost: string, serverPort: number, portMappings: PortMapping[], options?: { autoReconnect?: boolean; reconnectInterval?: number }) {
     this.serverHost = serverHost;
     this.serverPort = serverPort;
     this.portMappings = portMappings;
+    this.autoReconnect = options?.autoReconnect ?? true;
+    this.reconnectInterval = options?.reconnectInterval ?? 5000;
   }
 
   async start() {
@@ -72,6 +75,7 @@ export class ReverseProxyClient {
   }
 
   private scheduleReconnect() {
+    if (!this.autoReconnect) return;
     if (this.reconnectTimer) return;
 
     console.log(`Reconnecting in ${this.reconnectInterval / 1000} seconds...`);

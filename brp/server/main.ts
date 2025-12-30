@@ -17,17 +17,18 @@ if (args.length < 2) {
   process.exit(1);
 }
 
-const controlPort = parseInt(args[0], 10);
+const controlPort = parseInt(args[0]!, 10);
 if (isNaN(controlPort) || controlPort < 1 || controlPort > 65535) {
-  console.error(`Error: Invalid control port: ${args[0]}`);
+  console.error(`Error: Invalid control port: ${args[0]!}`);
   process.exit(1);
 }
 
 const allowedPorts: number[] = [];
 for (let i = 1; i < args.length; i++) {
-  const port = parseInt(args[i], 10);
+  const arg = args[i]!;
+  const port = parseInt(arg, 10);
   if (isNaN(port) || port < 1 || port > 65535) {
-    console.error(`Error: Invalid port: ${args[i]}`);
+    console.error(`Error: Invalid port: ${arg}`);
     process.exit(1);
   }
   allowedPorts.push(port);

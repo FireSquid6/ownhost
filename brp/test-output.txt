@@ -1,0 +1,126 @@
+[0m[1mbun test [0m[2mv1.3.3 (274e01c7)[0m
+Test HTTP server started on port 9002
+Starting reverse proxy server on control port 9000
+Allowed ports: 9001
+Control server listening on port 9000
+Connecting to server at localhost:9000
+Port mappings:
+  Remote port 9001 -> Local port 9002
+New client connected
+Connected to server
+Allocating port 9001 to client
+Proxy server listening on port 9001
+Port 9001 allocated
+New connection on port 9001, ID: cfaa79e8-cf95-45b2-933d-c5eecb2c5051
+New connection cfaa79e8-cf95-45b2-933d-c5eecb2c5051 for port 9001, forwarding to localhost:9002
+Connected to local service for cfaa79e8-cf95-45b2-933d-c5eecb2c5051
+New connection on port 9001, ID: b0587e6f-7617-4c1d-a44a-b084cd897b21
+New connection on port 9001, ID: e9ec3e6a-978a-4c7f-9c37-dac7d5370cf4
+New connection on port 9001, ID: 99b58c76-536c-46f2-b98e-02fbf037e639
+New connection on port 9001, ID: 88bf6b7a-1659-4d4e-af5d-7d7653f91de1
+New connection on port 9001, ID: a57e37b6-d8c2-4985-9bf7-c6617c5d847e
+New connection on port 9001, ID: 55f3ce3b-50d1-4473-b8ce-360989e57161
+New connection on port 9001, ID: 765cfbf7-0ffd-49a8-8282-e8e2eeea960f
+New connection on port 9001, ID: 6de583c1-2b06-4cbc-af08-5ad0e609fecd
+New connection on port 9001, ID: a4733cc3-2a4a-44b5-a2a8-5e2feec2cd11
+New connection on port 9001, ID: 24ff8c5d-be89-487b-b802-ac089bf3ff55
+New connection b0587e6f-7617-4c1d-a44a-b084cd897b21 for port 9001, forwarding to localhost:9002
+New connection e9ec3e6a-978a-4c7f-9c37-dac7d5370cf4 for port 9001, forwarding to localhost:9002
+New connection 99b58c76-536c-46f2-b98e-02fbf037e639 for port 9001, forwarding to localhost:9002
+New connection 88bf6b7a-1659-4d4e-af5d-7d7653f91de1 for port 9001, forwarding to localhost:9002
+New connection a57e37b6-d8c2-4985-9bf7-c6617c5d847e for port 9001, forwarding to localhost:9002
+New connection 55f3ce3b-50d1-4473-b8ce-360989e57161 for port 9001, forwarding to localhost:9002
+New connection 765cfbf7-0ffd-49a8-8282-e8e2eeea960f for port 9001, forwarding to localhost:9002
+New connection 6de583c1-2b06-4cbc-af08-5ad0e609fecd for port 9001, forwarding to localhost:9002
+New connection a4733cc3-2a4a-44b5-a2a8-5e2feec2cd11 for port 9001, forwarding to localhost:9002
+New connection 24ff8c5d-be89-487b-b802-ac089bf3ff55 for port 9001, forwarding to localhost:9002
+Connected to local service for 24ff8c5d-be89-487b-b802-ac089bf3ff55
+Connected to local service for a4733cc3-2a4a-44b5-a2a8-5e2feec2cd11
+Connected to local service for 6de583c1-2b06-4cbc-af08-5ad0e609fecd
+Connected to local service for 765cfbf7-0ffd-49a8-8282-e8e2eeea960f
+Connected to local service for 55f3ce3b-50d1-4473-b8ce-360989e57161
+Connected to local service for a57e37b6-d8c2-4985-9bf7-c6617c5d847e
+Connected to local service for 88bf6b7a-1659-4d4e-af5d-7d7653f91de1
+Connected to local service for 99b58c76-536c-46f2-b98e-02fbf037e639
+Connected to local service for e9ec3e6a-978a-4c7f-9c37-dac7d5370cf4
+Connected to local service for b0587e6f-7617-4c1d-a44a-b084cd897b21
+New connection on port 9001, ID: f5459df4-40f0-4fc9-a716-19cdf7b739c8
+New connection f5459df4-40f0-4fc9-a716-19cdf7b739c8 for port 9001, forwarding to localhost:9002
+Connected to local service for f5459df4-40f0-4fc9-a716-19cdf7b739c8
+Local connection closed: cfaa79e8-cf95-45b2-933d-c5eecb2c5051
+Client requested close for connection cfaa79e8-cf95-45b2-933d-c5eecb2c5051
+Connection closed: cfaa79e8-cf95-45b2-933d-c5eecb2c5051 on port 9001
+Disconnected from server
+Local connection closed: 24ff8c5d-be89-487b-b802-ac089bf3ff55
+Local connection closed: a4733cc3-2a4a-44b5-a2a8-5e2feec2cd11
+Local connection closed: 6de583c1-2b06-4cbc-af08-5ad0e609fecd
+Local connection closed: 765cfbf7-0ffd-49a8-8282-e8e2eeea960f
+Local connection closed: 55f3ce3b-50d1-4473-b8ce-360989e57161
+Local connection closed: a57e37b6-d8c2-4985-9bf7-c6617c5d847e
+Local connection closed: 88bf6b7a-1659-4d4e-af5d-7d7653f91de1
+Local connection closed: 99b58c76-536c-46f2-b98e-02fbf037e639
+Local connection closed: e9ec3e6a-978a-4c7f-9c37-dac7d5370cf4
+Local connection closed: b0587e6f-7617-4c1d-a44a-b084cd897b21
+Local connection closed: f5459df4-40f0-4fc9-a716-19cdf7b739c8
+Reconnecting in 5 seconds...
+Client disconnected
+Deallocating port 9001
+Starting reverse proxy server on control port 9100
+Allowed ports: 9101, 9102, 9103
+Control server listening on port 9100
+New client connected
+New client connected
+Client disconnected
+Allocating port 9101 to client
+Proxy server listening on port 9101
+Client disconnected
+Deallocating port 9101
+New client connected
+Port 9999 not in allowed list
+Client disconnected
+New client connected
+Allocating port 9102 to client
+Proxy server listening on port 9102
+New client connected
+Port 9102 already allocated
+Client disconnected
+Client disconnected
+Deallocating port 9102
+Starting reverse proxy server on control port 9200
+Allowed ports: 9201
+Control server listening on port 9200
+Connecting to server at localhost:9200
+Port mappings:
+  Remote port 9201 -> Local port 9202
+New client connected
+Connected to server
+Allocating port 9201 to client
+Proxy server listening on port 9201
+Port 9201 allocated
+New connection on port 9201, ID: 3caf7c34-e114-4125-9cfb-ed8bba33e2c3
+New connection 3caf7c34-e114-4125-9cfb-ed8bba33e2c3 for port 9201, forwarding to localhost:9202
+Connected to local service for 3caf7c34-e114-4125-9cfb-ed8bba33e2c3
+New connection on port 9201, ID: cf090cdf-e504-4e19-932f-ad1292b4e5dc
+New connection cf090cdf-e504-4e19-932f-ad1292b4e5dc for port 9201, forwarding to localhost:9202
+Connected to local service for cf090cdf-e504-4e19-932f-ad1292b4e5dc
+New client connected
+Connected to server
+Allocating port 9001 to client
+Proxy server listening on port 9001
+Port 9001 allocated
+Disconnected from server
+Local connection closed: 3caf7c34-e114-4125-9cfb-ed8bba33e2c3
+Local connection closed: cf090cdf-e504-4e19-932f-ad1292b4e5dc
+Reconnecting in 5 seconds...
+Connecting to server at localhost:9200
+Port mappings:
+  Remote port 9201 -> Local port 9202
+Client disconnected
+Deallocating port 9201
+New client connected
+Connected to server
+Allocating port 9201 to client
+Proxy server listening on port 9201
+Port 9201 allocated
+Disconnected from server
+Reconnecting in 5 seconds...
