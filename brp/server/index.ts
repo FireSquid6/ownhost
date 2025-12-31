@@ -11,6 +11,7 @@ import {
   encodeMessage,
   decodeMessage,
 } from "../shared/protocol";
+import { Logger } from "../shared/logger";
 
 interface ClientConnection {
   socket: Socket;
@@ -32,17 +33,21 @@ export class ReverseProxyServer {
   private portAllocations: Map<number, Socket> = new Map();
   private proxyConnections: Map<string, ProxyConnection> = new Map();
   private proxyServers: Map<number, any> = new Map();
+  //@ts-expect-error we do explicitly define it in the constructor
+  private tcpSocket: Bun.TCPSocketListener<undefined>;
+  private logger: Logger;
 
   constructor(controlPort: number, allowedPorts: number[]) {
     this.controlPort = controlPort;
     this.allowedPorts = new Set(allowedPorts);
+    this.logger = new Logger("[SERVER] ");
   }
 
   async start() {
-    console.log(`Starting reverse proxy server on control port ${this.controlPort}`);
-    console.log(`Allowed ports: ${Array.from(this.allowedPorts).join(", ")}`);
+    this.logger.log(`Starting reverse proxy server on control port ${this.controlPort}`);
+    this.logger.log(`Allowed ports: ${Array.from(this.allowedPorts).join(", ")}`);
 
-    Bun.listen({
+    this.tcpSocket = Bun.listen({
       hostname: "0.0.0.0",
       port: this.controlPort,
       socket: {
@@ -50,16 +55,21 @@ export class ReverseProxyServer {
         open: (socket) => this.handleClientConnect(socket),
         close: (socket) => this.handleClientDisconnect(socket),
         error: (socket, error) => {
-          console.error("Client socket error:", error);
+          this.logger.error(`Client socket error: ${error}`);
         },
       },
     });
 
-    console.log(`Control server listening on port ${this.controlPort}`);
+    this.logger.log(`Control server listening on port ${this.controlPort}`);
+  }
+
+  stop() {
+    this.tcpSocket.stop();
+    this.logger.log("Stopped reverse proxy server");
   }
 
   private handleClientConnect(socket: Socket) {
-    console.log("New client connected");
+    this.logger.log("New client connected");
     this.clients.set(socket, {
       socket,
       allocatedPorts: new Set(),
@@ -68,12 +78,12 @@ export class ReverseProxyServer {
   }
 
   private handleClientDisconnect(socket: Socket) {
-    console.log("Client disconnected");
+    this.logger.log("Client disconnected");
     const client = this.clients.get(socket);
     if (!client) return;
 
     for (const port of client.allocatedPorts) {
-      console.log(`Deallocating port ${port}`);
+      this.logger.log(`Deallocating port ${port}`);
       this.portAllocations.delete(port);
       const server = this.proxyServers.get(port);
       if (server) {
@@ -108,7 +118,7 @@ export class ReverseProxyServer {
         const message = decodeMessage(messageBytes);
         this.handleMessage(socket, message);
       } catch (error) {
-        console.error("Error decoding message:", error);
+        this.logger.error(`Error decoding message: ${error}`);
       }
     }
   }
@@ -133,7 +143,7 @@ export class ReverseProxyServer {
 
     for (const port of message.ports) {
       if (!this.allowedPorts.has(port)) {
-        console.log(`Port ${port} not in allowed list`);
+        this.logger.log(`Port ${port} not in allowed list`);
         socket.write(
           encodeMessage({
             type: MessageType.PORT_DENIED,
@@ -145,7 +155,7 @@ export class ReverseProxyServer {
       }
 
       if (this.portAllocations.has(port)) {
-        console.log(`Port ${port} already allocated`);
+        this.logger.log(`Port ${port} already allocated`);
         socket.write(
           encodeMessage({
             type: MessageType.PORT_DENIED,
@@ -164,7 +174,7 @@ export class ReverseProxyServer {
     const client = this.clients.get(clientSocket);
     if (!client) return;
 
-    console.log(`Allocating port ${port} to client`);
+    this.logger.log(`Allocating port ${port} to client`);
     this.portAllocations.set(port, clientSocket);
     client.allocatedPorts.add(port);
 
@@ -176,7 +186,7 @@ export class ReverseProxyServer {
         open: (socket) => this.handleProxyConnect(socket, port, clientSocket),
         close: (socket) => this.handleProxyDisconnect(socket, port),
         error: (socket, error) => {
-          console.error(`Proxy socket error on port ${port}:`, error);
+          this.logger.error(`Proxy socket error on port ${port}: ${error}`);
         },
       },
     });
@@ -190,12 +200,12 @@ export class ReverseProxyServer {
       })
     );
 
-    console.log(`Proxy server listening on port ${port}`);
+    this.logger.log(`Proxy server listening on port ${port}`);
   }
 
   private handleProxyConnect(socket: Socket, port: number, clientSocket: Socket) {
     const connectionId = crypto.randomUUID();
-    console.log(`New connection on port ${port}, ID: ${connectionId}`);
+    this.logger.log(`New connection on port ${port}, ID: ${connectionId}`);
 
     this.proxyConnections.set(connectionId, {
       socket,
@@ -225,7 +235,7 @@ export class ReverseProxyServer {
 
     if (!connectionId) return;
 
-    console.log(`Connection closed: ${connectionId} on port ${port}`);
+    this.logger.log(`Connection closed: ${connectionId} on port ${port}`);
     const conn = this.proxyConnections.get(connectionId);
 
     if (conn) {
@@ -251,7 +261,7 @@ export class ReverseProxyServer {
     }
 
     if (!connectionId) {
-      console.error("Received data for unknown connection");
+      this.logger.error("Received data for unknown connection");
       return;
     }
 
@@ -271,7 +281,7 @@ export class ReverseProxyServer {
   private handleDataFromClient(socket: Socket, message: DataMessage) {
     const conn = this.proxyConnections.get(message.connectionId);
     if (!conn) {
-      console.error(`Connection ${message.connectionId} not found`);
+      this.logger.error(`Connection ${message.connectionId} not found`);
       return;
     }
 
@@ -282,7 +292,7 @@ export class ReverseProxyServer {
     const conn = this.proxyConnections.get(message.connectionId);
     if (!conn) return;
 
-    console.log(`Client requested close for connection ${message.connectionId}`);
+    this.logger.log(`Client requested close for connection ${message.connectionId}`);
     conn.socket.end();
     this.proxyConnections.delete(message.connectionId);
   }

@@ -10,6 +10,7 @@ import {
   encodeMessage,
   decodeMessage,
 } from "../shared/protocol";
+import { Logger } from "../shared/logger";
 
 interface PortMapping {
   remotePort: number;
@@ -33,6 +34,7 @@ export class ReverseProxyClient {
   private reconnectInterval: number = 5000;
   private reconnectTimer: Timer | null = null;
   private autoReconnect: boolean = true;
+  private logger: Logger;
 
   constructor(serverHost: string, serverPort: number, portMappings: PortMapping[], options?: { autoReconnect?: boolean; reconnectInterval?: number }) {
     this.serverHost = serverHost;
@@ -40,13 +42,14 @@ export class ReverseProxyClient {
     this.portMappings = portMappings;
     this.autoReconnect = options?.autoReconnect ?? true;
     this.reconnectInterval = options?.reconnectInterval ?? 5000;
+    this.logger = new Logger("[CLIENT] ");
   }
 
   async start() {
-    console.log(`Connecting to server at ${this.serverHost}:${this.serverPort}`);
-    console.log("Port mappings:");
+    this.logger.log(`Connecting to server at ${this.serverHost}:${this.serverPort}`);
+    this.logger.log("Port mappings:");
     for (const mapping of this.portMappings) {
-      console.log(`  Remote port ${mapping.remotePort} -> Local port ${mapping.localPort}`);
+      this.logger.log(`  Remote port ${mapping.remotePort} -> Local port ${mapping.localPort}`);
     }
 
     this.connect();
@@ -62,14 +65,14 @@ export class ReverseProxyClient {
           open: (socket) => this.handleServerConnect(socket),
           close: (socket) => this.handleServerDisconnect(socket),
           error: (socket, error) => {
-            console.error("Server connection error:", error);
+            this.logger.error(`Server connection error: ${error}`);
           },
         },
       });
 
       this.serverSocket = socket;
     } catch (error) {
-      console.error("Failed to connect to server:", error);
+      this.logger.error(`Failed to connect to server: ${error}`);
       this.scheduleReconnect();
     }
   }
@@ -78,7 +81,7 @@ export class ReverseProxyClient {
     if (!this.autoReconnect) return;
     if (this.reconnectTimer) return;
 
-    console.log(`Reconnecting in ${this.reconnectInterval / 1000} seconds...`);
+    this.logger.log(`Reconnecting in ${this.reconnectInterval / 1000} seconds...`);
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = null;
       this.connect();
@@ -86,7 +89,7 @@ export class ReverseProxyClient {
   }
 
   private handleServerConnect(socket: Socket) {
-    console.log("Connected to server");
+    this.logger.log("Connected to server");
 
     const remotePorts = this.portMappings.map((m) => m.remotePort);
     socket.write(
@@ -98,7 +101,7 @@ export class ReverseProxyClient {
   }
 
   private handleServerDisconnect(socket: Socket) {
-    console.log("Disconnected from server");
+    this.logger.log("Disconnected from server");
     this.serverSocket = null;
 
     for (const [connectionId, conn] of this.localConnections.entries()) {
@@ -129,7 +132,7 @@ export class ReverseProxyClient {
         const message = decodeMessage(messageBytes);
         this.handleMessage(message);
       } catch (error) {
-        console.error("Error decoding message:", error);
+        this.logger.error(`Error decoding message: ${error}`);
       }
     }
   }
@@ -137,10 +140,10 @@ export class ReverseProxyClient {
   private handleMessage(message: Message) {
     switch (message.type) {
       case MessageType.PORT_ALLOCATED:
-        console.log(`Port ${message.port} allocated`);
+        this.logger.log(`Port ${message.port} allocated`);
         break;
       case MessageType.PORT_DENIED:
-        console.error(`Port ${message.port} denied: ${message.reason}`);
+        this.logger.error(`Port ${message.port} denied: ${message.reason}`);
         break;
       case MessageType.NEW_CONNECTION:
         this.handleNewConnection(message);
@@ -157,11 +160,11 @@ export class ReverseProxyClient {
   private async handleNewConnection(message: NewConnectionMessage) {
     const mapping = this.portMappings.find((m) => m.remotePort === message.port);
     if (!mapping) {
-      console.error(`No mapping found for port ${message.port}`);
+      this.logger.error(`No mapping found for port ${message.port}`);
       return;
     }
 
-    console.log(
+    this.logger.log(
       `New connection ${message.connectionId} for port ${message.port}, forwarding to localhost:${mapping.localPort}`
     );
 
@@ -174,7 +177,7 @@ export class ReverseProxyClient {
           open: (socket) => this.handleLocalConnect(socket, message.connectionId),
           close: (socket) => this.handleLocalDisconnect(socket, message.connectionId),
           error: (socket, error) => {
-            console.error(`Local connection error for ${message.connectionId}:`, error);
+            this.logger.error(`Local connection error for ${message.connectionId}: ${error}`);
           },
         },
       });
@@ -186,7 +189,7 @@ export class ReverseProxyClient {
         buffer: new Uint8Array(0),
       });
     } catch (error) {
-      console.error(`Failed to connect to localhost:${mapping.localPort}:`, error);
+      this.logger.error(`Failed to connect to localhost:${mapping.localPort}: ${error}`);
 
       if (this.serverSocket) {
         this.serverSocket.write(
@@ -201,14 +204,14 @@ export class ReverseProxyClient {
   }
 
   private handleLocalConnect(socket: Socket, connectionId: string) {
-    console.log(`Connected to local service for ${connectionId}`);
+    this.logger.log(`Connected to local service for ${connectionId}`);
   }
 
   private handleLocalDisconnect(socket: Socket, connectionId: string) {
     const conn = this.localConnections.get(connectionId);
     if (!conn) return;
 
-    console.log(`Local connection closed: ${connectionId}`);
+    this.logger.log(`Local connection closed: ${connectionId}`);
     this.localConnections.delete(connectionId);
 
     if (this.serverSocket) {
@@ -227,7 +230,7 @@ export class ReverseProxyClient {
     if (!conn) return;
 
     if (!this.serverSocket) {
-      console.error("Server socket not available");
+      this.logger.error("Server socket not available");
       return;
     }
 
@@ -244,7 +247,7 @@ export class ReverseProxyClient {
   private handleDataFromServer(message: DataMessage) {
     const conn = this.localConnections.get(message.connectionId);
     if (!conn) {
-      console.error(`Connection ${message.connectionId} not found`);
+      this.logger.error(`Connection ${message.connectionId} not found`);
       return;
     }
 
@@ -255,7 +258,7 @@ export class ReverseProxyClient {
     const conn = this.localConnections.get(message.connectionId);
     if (!conn) return;
 
-    console.log(`Server requested close for connection ${message.connectionId}`);
+    this.logger.log(`Server requested close for connection ${message.connectionId}`);
     conn.socket.end();
     this.localConnections.delete(message.connectionId);
   }
