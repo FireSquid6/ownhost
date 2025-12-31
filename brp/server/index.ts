@@ -107,7 +107,7 @@ export function startServer(options: ServerOptions) {
             connectionId,
             data: new Uint8Array(data),
           });
-          console.log(`[Server] Forwarding ${msg.data?.length} bytes to client`);
+          console.log(`[Server] Forwarding ${msg.length} bytes to client`);
           controlSocket.write(msg);
         }
       },
