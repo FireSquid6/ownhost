@@ -32,8 +32,10 @@ test("hello world", () => {
 
 # Instructions
 
-This is reverse proxy server. It should be able to be run in two modes--`client` and `server`. In server mode, the server should accept TCP connections on one port, `p`, from clients. The client should specify a list of ports, and all traffic coming through the server on those ports should be forwarded back to the client. Only one client should be able to be have a port at a time. Additionally, the server should be started with a list of ports `p`
+This is a reverse proxy service that allows a server to be run on a public IP and a client to be run behind a firewall. 
 
-In client mode, the client connects to another server as detailed above. When connecting, the client should keep a map of ports, and forward all traffic to local processes to expose them through the reverse proxy.
+The server code should be written in the `server` directory and should be started with two options: `proxyPort` and `controlPort`. All TCP traffic that goes through the `proxyPort` should be forwarded to a client which connects to the `controlPort`
 
-Use the `server` directory for server mode code, the `client` directory for client mode code, and the `shared` directory for shared code. The server and client should each have different entrypoints as well. 
+The client code should be written in the `client` directory and take in three options: `localPort`, `remoteAddress`, and `removePort`. All TCP traffic that goes comes in through the connected proxy should be forwarded to the process that runs on the `localPort`. From the process running on the `localPort`'s view, it's simply exposed to the wider internet.
+
+You will likely need to develop some sort of intermediate protocol to support this. Make sure the protocol is efficient and fast. Put shared code for the protocol in the `protocol` directory.

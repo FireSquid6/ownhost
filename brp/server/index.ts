@@ -1,99 +1,150 @@
-import type { TCPSocketListener } from "bun";
-import { randomUUIDv7 } from "bun";
-import { Logger } from "../shared/logger";
+import { type Socket } from "bun";
+import { MessageType, encodeMessage, MessageDecoder, type Message } from "../protocol";
 
-
-export interface SocketData {
-  id: string;
+interface ServerOptions {
+  proxyPort: number;
+  controlPort: number;
 }
 
-const logger = new Logger("SERVER: ")
+export function startServer(options: ServerOptions) {
+  const { proxyPort, controlPort } = options;
 
+  let nextConnectionId = 1;
+  const proxyConnections = new Map<number, Socket>();
+  let controlSocket: Socket | null = null;
+  const decoder = new MessageDecoder();
 
-export class TCPReverseProxyServer {
-  private controlPort: number;
-  private controlSocket: TCPSocketListener<SocketData>;
-  // maps the ports to the socket that should use it
-  private socketMap: Map<number, Bun.Socket> = new Map();
-  private claimsMap: Map<number, string> = new Map();
+  // Control port - accepts connection from the client
+  const controlServer = Bun.listen({
+    hostname: "0.0.0.0",
+    port: controlPort,
+    socket: {
+      open(socket) {
+        if (controlSocket) {
+          console.log("Control connection already exists, closing new connection");
+          socket.end();
+          return;
+        }
+        controlSocket = socket;
+        console.log(`Client connected to control port ${controlPort}`);
+      },
 
-  // the map of port -> the listener for that port
-  private listenersMap: Map<number, TCPSocketListener<undefined>> = new Map();
+      data(socket, data) {
+        // Decode messages from client
+        const messages = decoder.decode(new Uint8Array(data));
 
+        for (const msg of messages) {
+          if (msg.type === MessageType.DATA) {
+            // Forward data to the appropriate proxy connection
+            const proxySocket = proxyConnections.get(msg.connectionId);
+            if (proxySocket && msg.data) {
+              proxySocket.write(msg.data);
+            }
+          } else if (msg.type === MessageType.CLOSE) {
+            // Close the proxy connection
+            const proxySocket = proxyConnections.get(msg.connectionId);
+            if (proxySocket) {
+              proxySocket.end();
+              proxyConnections.delete(msg.connectionId);
+            }
+          }
+        }
+      },
 
-  constructor(controlPort: number, availablePorts: number[]) {
-    this.controlPort = controlPort;
-    
-    this.controlSocket = Bun.listen<SocketData>({
-      hostname: "localhost",
-      port: this.controlPort,
-      socket: {
-        data: this.handleClientMessage,
-        open: this.handleClientOpen,
-        close: this.handleClientClose,
-        error: this.handleClientError,
-      }
-    });
+      close(socket) {
+        console.log("Control connection closed");
+        controlSocket = null;
+        decoder.reset();
 
-    for (const port of availablePorts) {
-      this.openProxyPort(port);
-    }
+        // Close all proxy connections
+        for (const [id, proxySocket] of proxyConnections) {
+          proxySocket.end();
+        }
+        proxyConnections.clear();
+      },
 
-  }
+      error(socket, error) {
+        console.error("Control socket error:", error);
+      },
+    },
+  });
 
-  private openProxyPort(port: number) {
-    const listener = Bun.listen({
-      hostname: "localhost",
-      port: port,
+  // Proxy port - accepts connections from end users
+  const proxyServer = Bun.listen({
+    hostname: "0.0.0.0",
+    port: proxyPort,
+    socket: {
+      open(socket) {
+        const connectionId = nextConnectionId++;
+        proxyConnections.set(connectionId, socket);
+        (socket as any).connectionId = connectionId;
 
-      socket: {
-        data: this.handleProxyMessage,
-        error: this.handleProxyError,
-        open: this.handleProxyOpen,
-        close: this.handleProxyClose,
-      }
-    });
-    this.listenersMap.set(port, listener);
-  }
+        console.log(`New proxy connection ${connectionId}`);
 
-  handleProxyMessage(socket: Bun.Socket<undefined>, data: Buffer<ArrayBufferLike>) {
-    const clientSocket = this.socketMap.get(socket.localPort);
+        // Notify client about new connection
+        if (controlSocket) {
+          const msg = encodeMessage({
+            type: MessageType.NEW_CONNECTION,
+            connectionId,
+          });
+          controlSocket.write(msg);
+        } else {
+          // No client connected, close the proxy connection
+          console.log(`No client connected, closing proxy connection ${connectionId}`);
+          socket.end();
+          proxyConnections.delete(connectionId);
+        }
+      },
 
-    if (!clientSocket) {
-      logger.error(`No listener found for port ${socket.localPort}`);
-    }
+      data(socket, data) {
+        const connectionId = (socket as any).connectionId;
+        console.log(`[Server] Proxy ${connectionId} received ${data.byteLength} bytes`);
 
-  }
+        // Forward data to client
+        if (controlSocket) {
+          const msg = encodeMessage({
+            type: MessageType.DATA,
+            connectionId,
+            data: new Uint8Array(data),
+          });
+          console.log(`[Server] Forwarding ${msg.data?.length} bytes to client`);
+          controlSocket.write(msg);
+        }
+      },
 
-  handleProxyOpen(socket: Bun.Socket<undefined>) {
+      close(socket) {
+        const connectionId = (socket as any).connectionId;
+        console.log(`Proxy connection ${connectionId} closed`);
 
-  }
+        proxyConnections.delete(connectionId);
 
-  handleProxyClose(socket: Bun.Socket<undefined>) {
+        // Notify client about connection closure
+        if (controlSocket) {
+          const msg = encodeMessage({
+            type: MessageType.CLOSE,
+            connectionId,
+          });
+          controlSocket.write(msg);
+        }
+      },
 
-  }
-  handleProxyError(socket: Bun.Socket<undefined>, error: Error) {
+      error(socket, error) {
+        const connectionId = (socket as any).connectionId;
+        console.error(`Proxy connection ${connectionId} error:`, error);
+      },
+    },
+  });
 
-  }
+  console.log(`Server started`);
+  console.log(`  Proxy port: ${proxyPort}`);
+  console.log(`  Control port: ${controlPort}`);
 
-  handleClientMessage(socket: Bun.Socket<SocketData>, data: Buffer<ArrayBufferLike>) {
-    // parse the message into one of:
-    // - OPEN PORT (port)
-    // - CLOSE PORT (port)
-
-  }
-
-  handleClientOpen(socket: Bun.Socket<SocketData>) {
-    socket.data.id = randomUUIDv7();
-    // TODO - check authentication
-  }
-
-  handleClientError(socket: Bun.Socket<SocketData>, error: Error) {
-    // TODO - clear out all assigned ports 
-
-  }
-  handleClientClose(socket: Bun.Socket<SocketData>) {
-
-  }
-
+  return {
+    controlServer,
+    proxyServer,
+    stop() {
+      controlServer.stop();
+      proxyServer.stop();
+    },
+  };
 }
