@@ -1,11 +1,13 @@
 import type { TCPSocketListener } from "bun";
 import { randomUUIDv7 } from "bun";
+import { Logger } from "../shared/logger";
 
 
 export interface SocketData {
   id: string;
 }
 
+const logger = new Logger("SERVER: ")
 
 
 export class TCPReverseProxyServer {
@@ -55,6 +57,11 @@ export class TCPReverseProxyServer {
   }
 
   handleProxyMessage(socket: Bun.Socket<undefined>, data: Buffer<ArrayBufferLike>) {
+    const clientSocket = this.socketMap.get(socket.localPort);
+
+    if (!clientSocket) {
+      logger.error(`No listener found for port ${socket.localPort}`);
+    }
 
   }
 
