@@ -1,4 +1,4 @@
-import { startClient } from "./index";
+import { ReverseProxyClient } from "./index";
 
 // Parse command line arguments
 const args = process.argv.slice(2);
@@ -22,4 +22,5 @@ for (let i = 0; i < args.length; i++) {
 }
 
 console.log("Starting client with options:", options);
-startClient(options);
+const client = new ReverseProxyClient(options);
+await client.start();
