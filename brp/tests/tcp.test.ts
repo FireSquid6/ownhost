@@ -1,6 +1,6 @@
 import { test, expect } from "bun:test";
-import { ReverseProxyServer } from "./server";
-import { ReverseProxyClient } from "./client";
+import { TCPReverseProxyServer } from "../server/tcp";
+import { TCPReverseProxyClient } from "../client/tcp";
 
 test("reverse proxy forwards data correctly", async () => {
   const LOCAL_PORT = 9001;
@@ -25,7 +25,7 @@ test("reverse proxy forwards data correctly", async () => {
   });
 
   // Step 2: Start the reverse proxy server
-  const server = new ReverseProxyServer({
+  const server = new TCPReverseProxyServer({
     proxyPort: PROXY_PORT,
     controlPort: CONTROL_PORT,
   });
@@ -35,7 +35,7 @@ test("reverse proxy forwards data correctly", async () => {
   await Bun.sleep(100);
 
   // Step 3: Start the client
-  const client = new ReverseProxyClient({
+  const client = new TCPReverseProxyClient({
     localPort: LOCAL_PORT,
     remoteAddress: "localhost",
     remotePort: CONTROL_PORT,
@@ -114,7 +114,7 @@ test("reverse proxy handles multiple connections", async () => {
   });
 
   // Start reverse proxy server
-  const server = new ReverseProxyServer({
+  const server = new TCPReverseProxyServer({
     proxyPort: PROXY_PORT,
     controlPort: CONTROL_PORT,
   });
@@ -123,7 +123,7 @@ test("reverse proxy handles multiple connections", async () => {
   await Bun.sleep(100);
 
   // Start client
-  const client = new ReverseProxyClient({
+  const client = new TCPReverseProxyClient({
     localPort: LOCAL_PORT,
     remoteAddress: "localhost",
     remotePort: CONTROL_PORT,
@@ -208,7 +208,7 @@ test("reverse proxy works with HTTP server", async () => {
   });
 
   // Step 2: Start the reverse proxy server
-  const server = new ReverseProxyServer({
+  const server = new TCPReverseProxyServer({
     proxyPort: PROXY_PORT,
     controlPort: CONTROL_PORT,
   });
@@ -217,7 +217,7 @@ test("reverse proxy works with HTTP server", async () => {
   await Bun.sleep(100);
 
   // Step 3: Start the client
-  const client = new ReverseProxyClient({
+  const client = new TCPReverseProxyClient({
     localPort: LOCAL_PORT,
     remoteAddress: "localhost",
     remotePort: CONTROL_PORT,

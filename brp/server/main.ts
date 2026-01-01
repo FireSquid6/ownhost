@@ -1,4 +1,4 @@
-import { ReverseProxyServer } from "./index";
+import { TCPReverseProxyServer } from "./tcp";
 
 // Parse command line arguments
 const args = process.argv.slice(2);
@@ -20,5 +20,5 @@ for (let i = 0; i < args.length; i++) {
 }
 
 console.log("Starting server with options:", options);
-const server = new ReverseProxyServer(options);
+const server = new TCPReverseProxyServer(options);
 server.start();

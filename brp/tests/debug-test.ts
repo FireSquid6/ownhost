@@ -1,5 +1,5 @@
-import { ReverseProxyServer } from "./server";
-import { ReverseProxyClient } from "./client";
+import { TCPReverseProxyServer } from "../server/tcp";
+import { TCPReverseProxyClient } from "../client/tcp";
 
 const LOCAL_PORT = 9001;
 const PROXY_PORT = 9002;
@@ -31,7 +31,7 @@ const echoServer = Bun.listen({
 
 // Start reverse proxy server
 console.log("Starting reverse proxy server...");
-const server = new ReverseProxyServer({
+const server = new TCPReverseProxyServer({
   proxyPort: PROXY_PORT,
   controlPort: CONTROL_PORT,
 });
@@ -41,7 +41,7 @@ await Bun.sleep(100);
 
 // Start client
 console.log("Starting client...");
-const client = new ReverseProxyClient({
+const client = new TCPReverseProxyClient({
   localPort: LOCAL_PORT,
   remoteAddress: "localhost",
   remotePort: CONTROL_PORT,
