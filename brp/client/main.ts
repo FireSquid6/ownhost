@@ -10,13 +10,16 @@ const options = {
 
 for (let i = 0; i < args.length; i++) {
   if (args[i] === "--localPort" || args[i] === "-l") {
-    options.localPort = parseInt(args[i + 1]);
+    const value = args[i + 1];
+    if (value) options.localPort = parseInt(value);
     i++;
   } else if (args[i] === "--remoteAddress" || args[i] === "-a") {
-    options.remoteAddress = args[i + 1];
+    const value = args[i + 1];
+    if (value) options.remoteAddress = value;
     i++;
   } else if (args[i] === "--remotePort" || args[i] === "-r") {
-    options.remotePort = parseInt(args[i + 1]);
+    const value = args[i + 1];
+    if (value) options.remotePort = parseInt(value);
     i++;
   }
 }

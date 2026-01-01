@@ -202,9 +202,3 @@ export class ReverseProxyClient {
     });
   }
 }
-
-// Legacy function for backwards compatibility
-export async function startClient(options: ClientOptions) {
-  const client = new ReverseProxyClient(options);
-  await client.start();
-}

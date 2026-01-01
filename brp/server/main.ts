@@ -9,10 +9,12 @@ const options = {
 
 for (let i = 0; i < args.length; i++) {
   if (args[i] === "--proxyPort" || args[i] === "-p") {
-    options.proxyPort = parseInt(args[i + 1]);
+    const value = args[i + 1];
+    if (value) options.proxyPort = parseInt(value);
     i++;
   } else if (args[i] === "--controlPort" || args[i] === "-c") {
-    options.controlPort = parseInt(args[i + 1]);
+    const value = args[i + 1];
+    if (value) options.controlPort = parseInt(value);
     i++;
   }
 }

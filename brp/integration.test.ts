@@ -1,6 +1,6 @@
 import { test, expect } from "bun:test";
-import { startServer } from "./server";
-import { startClient } from "./client";
+import { ReverseProxyServer } from "./server";
+import { ReverseProxyClient } from "./client";
 
 test("reverse proxy forwards data correctly", async () => {
   const LOCAL_PORT = 9001;
@@ -25,20 +25,22 @@ test("reverse proxy forwards data correctly", async () => {
   });
 
   // Step 2: Start the reverse proxy server
-  const server = startServer({
+  const server = new ReverseProxyServer({
     proxyPort: PROXY_PORT,
     controlPort: CONTROL_PORT,
   });
+  server.start();
 
   // Give server time to start
   await Bun.sleep(100);
 
   // Step 3: Start the client
-  await startClient({
+  const client = new ReverseProxyClient({
     localPort: LOCAL_PORT,
     remoteAddress: "localhost",
     remotePort: CONTROL_PORT,
   });
+  await client.start();
 
   // Give client time to connect
   await Bun.sleep(100);
@@ -112,19 +114,21 @@ test("reverse proxy handles multiple connections", async () => {
   });
 
   // Start reverse proxy server
-  const server = startServer({
+  const server = new ReverseProxyServer({
     proxyPort: PROXY_PORT,
     controlPort: CONTROL_PORT,
   });
+  server.start();
 
   await Bun.sleep(100);
 
   // Start client
-  await startClient({
+  const client = new ReverseProxyClient({
     localPort: LOCAL_PORT,
     remoteAddress: "localhost",
     remotePort: CONTROL_PORT,
   });
+  await client.start();
 
   await Bun.sleep(100);
 
@@ -204,19 +208,21 @@ test("reverse proxy works with HTTP server", async () => {
   });
 
   // Step 2: Start the reverse proxy server
-  const server = startServer({
+  const server = new ReverseProxyServer({
     proxyPort: PROXY_PORT,
     controlPort: CONTROL_PORT,
   });
+  server.start();
 
   await Bun.sleep(100);
 
   // Step 3: Start the client
-  await startClient({
+  const client = new ReverseProxyClient({
     localPort: LOCAL_PORT,
     remoteAddress: "localhost",
     remotePort: CONTROL_PORT,
   });
+  await client.start();
 
   await Bun.sleep(100);
 
@@ -231,7 +237,7 @@ test("reverse proxy works with HTTP server", async () => {
   // Test 2: JSON response
   const response2 = await fetch(`http://localhost:${PROXY_PORT}/json`);
   expect(response2.status).toBe(200);
-  const json2 = await response2.json();
+  const json2 = await response2.json() as { message: string; status: string };
   expect(json2.message).toBe("JSON response");
   expect(json2.status).toBe("ok");
 
@@ -243,7 +249,7 @@ test("reverse proxy works with HTTP server", async () => {
     body: JSON.stringify(postData),
   });
   expect(response3.status).toBe(200);
-  const json3 = await response3.json();
+  const json3 = await response3.json() as { test: string; number: number };
   expect(json3.test).toBe("data");
   expect(json3.number).toBe(42);
 

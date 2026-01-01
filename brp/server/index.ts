@@ -1,4 +1,4 @@
-import { type Socket, type SocketHandler } from "bun";
+import { type Socket, type SocketHandler, type TCPSocketListener } from "bun";
 import { MessageType, encodeMessage, MessageDecoder, type Message } from "../protocol";
 
 interface ServerOptions {
@@ -13,8 +13,8 @@ export class ReverseProxyServer {
   private proxyConnections = new Map<number, Socket>();
   private controlSocket: Socket | null = null;
   private decoder = new MessageDecoder();
-  private controlServer: ReturnType<typeof Bun.listen> | null = null;
-  private proxyServer: ReturnType<typeof Bun.listen> | null = null;
+  private controlServer: TCPSocketListener<undefined> | null = null;
+  private proxyServer: TCPSocketListener<undefined> | null = null;
 
   constructor(options: ServerOptions) {
     this.proxyPort = options.proxyPort;
@@ -164,13 +164,4 @@ export class ReverseProxyServer {
     const connectionId = (socket as any).connectionId;
     console.error(`Proxy connection ${connectionId} error:`, error);
   }
-}
-
-// Legacy function for backwards compatibility
-export function startServer(options: ServerOptions) {
-  const server = new ReverseProxyServer(options);
-  server.start();
-  return {
-    stop: () => server.stop(),
-  };
 }
