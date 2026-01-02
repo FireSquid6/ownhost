@@ -22,6 +22,14 @@ export class PortRange {
     }
     return false;
   }
+
+  forEach(callback: (port: number) => void): void {
+    for (const [start, end] of this.ranges) {
+      for (let port = start; port <= end; port++) {
+        callback(port);
+      }
+    }
+  }
 }
 
 // a string in the form: {number}-{number},{number}-{number},...

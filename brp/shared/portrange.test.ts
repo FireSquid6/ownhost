@@ -113,6 +113,117 @@ describe("PortRange", () => {
       expect(pr.has(8151)).toBe(false);
     });
   });
+
+  describe("forEach", () => {
+    test("does nothing on empty range", () => {
+      const pr = new PortRange();
+      const ports: number[] = [];
+      pr.forEach((port) => ports.push(port));
+      expect(ports).toEqual([]);
+    });
+
+    test("iterates over single port", () => {
+      const pr = new PortRange();
+      pr.addRange(8080, 8080);
+      const ports: number[] = [];
+      pr.forEach((port) => ports.push(port));
+      expect(ports).toEqual([8080]);
+    });
+
+    test("iterates over single range", () => {
+      const pr = new PortRange();
+      pr.addRange(8080, 8085);
+      const ports: number[] = [];
+      pr.forEach((port) => ports.push(port));
+      expect(ports).toEqual([8080, 8081, 8082, 8083, 8084, 8085]);
+    });
+
+    test("iterates over multiple ranges in order", () => {
+      const pr = new PortRange();
+      pr.addRange(80, 81);
+      pr.addRange(443, 444);
+      pr.addRange(8080, 8082);
+
+      const ports: number[] = [];
+      pr.forEach((port) => ports.push(port));
+      expect(ports).toEqual([80, 81, 443, 444, 8080, 8081, 8082]);
+    });
+
+    test("calls callback with correct port values", () => {
+      const pr = new PortRange();
+      pr.addRange(100, 102);
+
+      const receivedPorts: number[] = [];
+      pr.forEach((port) => {
+        receivedPorts.push(port);
+        expect(typeof port).toBe("number");
+        expect(port >= 100 && port <= 102).toBe(true);
+      });
+
+      expect(receivedPorts.length).toBe(3);
+    });
+
+    test("allows callback to modify external state", () => {
+      const pr = new PortRange();
+      pr.addRange(1, 5);
+
+      let sum = 0;
+      pr.forEach((port) => {
+        sum += port;
+      });
+
+      expect(sum).toBe(1 + 2 + 3 + 4 + 5);
+    });
+
+    test("handles overlapping ranges (includes duplicates)", () => {
+      const pr = new PortRange();
+      pr.addRange(100, 103);
+      pr.addRange(102, 105);
+
+      const ports: number[] = [];
+      pr.forEach((port) => ports.push(port));
+
+      // Note: overlapping ranges will include duplicates
+      expect(ports).toEqual([100, 101, 102, 103, 102, 103, 104, 105]);
+    });
+
+    test("can be used to collect ports into array", () => {
+      const pr = new PortRange();
+      pr.addRange(8000, 8002);
+      pr.addRange(9000, 9001);
+
+      const ports: number[] = [];
+      pr.forEach((port) => ports.push(port));
+
+      expect(ports).toEqual([8000, 8001, 8002, 9000, 9001]);
+    });
+
+    test("can be used to filter ports", () => {
+      const pr = new PortRange();
+      pr.addRange(8000, 8010);
+
+      const evenPorts: number[] = [];
+      pr.forEach((port) => {
+        if (port % 2 === 0) {
+          evenPorts.push(port);
+        }
+      });
+
+      expect(evenPorts).toEqual([8000, 8002, 8004, 8006, 8008, 8010]);
+    });
+
+    test("handles large range efficiently", () => {
+      const pr = new PortRange();
+      pr.addRange(1000, 2000);
+
+      let count = 0;
+      pr.forEach(() => {
+        count++;
+      });
+
+      expect(count).toBe(1001); // 1000 to 2000 inclusive
+    });
+  });
 });
 
 describe("portRangeFromString", () => {
