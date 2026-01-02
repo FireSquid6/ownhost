@@ -1,4 +1,4 @@
-import { type Socket, type UDPSocket } from "bun";
+import { type Socket } from "bun";
 import { MessageType, encodeMessage, MessageDecoder, type Message } from "../protocol";
 
 interface ClientOptions {
@@ -8,7 +8,7 @@ interface ClientOptions {
 }
 
 interface LocalUDPConnection {
-  socket: UDPSocket;
+  socket: Awaited<ReturnType<typeof Bun.udpSocket>>;
   remotePort: number;
   remoteAddress: string;
 }
@@ -107,7 +107,7 @@ export class UDPReverseProxyClient {
     console.error("Control socket error:", error);
   }
 
-  private handleControlConnectError(socket: Error, error: Error) {
+  private handleControlConnectError(socket: Socket, error: Error) {
     console.error(`Failed to connect to server at ${this.remoteAddress}:${this.remotePort}:`, error);
     process.exit(1);
   }
@@ -134,7 +134,11 @@ export class UDPReverseProxyClient {
           port: this.localPort,
         },
         socket: {
-          data: (socket, buf, port, address) => this.handleLocalData(socket, buf, port, address, connectionId),
+          data: (socket, buf, port, address) => {
+            if (typeof port === 'number' && typeof address === 'string') {
+              this.handleLocalData(socket, buf, port, address, connectionId);
+            }
+          },
         },
       });
 
@@ -190,7 +194,7 @@ export class UDPReverseProxyClient {
     }
   }
 
-  private handleLocalData(socket: UDPSocket, buf: Buffer, port: number, address: string, connectionId: number) {
+  private handleLocalData(socket: Awaited<ReturnType<typeof Bun.udpSocket>>, buf: Buffer, port: number, address: string, connectionId: number) {
     console.log(`[Client] Local UDP received ${buf.byteLength} bytes for connection ${connectionId}`);
 
     this.sendToServer({

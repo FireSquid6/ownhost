@@ -44,7 +44,11 @@ export class UDPReverseProxyServer {
     this.proxyServer = await Bun.udpSocket({
       port: this.proxyPort,
       socket: {
-        data: (socket, buf, port, address) => this.handleProxyData(socket, buf, port, address),
+        data: (socket, buf, port, address) => {
+          if (typeof port === 'number' && typeof address === 'string') {
+            this.handleProxyData(socket, buf, port, address);
+          }
+        },
       },
     });
 
@@ -109,7 +113,7 @@ export class UDPReverseProxyServer {
     console.error("Control socket error:", error);
   }
 
-  private handleProxyData(socket: UDPSocket, buf: Buffer, port: number, address: string) {
+  private handleProxyData(socket: Awaited<ReturnType<typeof Bun.udpSocket>>, buf: Buffer, port: number, address: string) {
     const key = `${address}:${port}`;
     let connectionId = this.addressToConnectionId.get(key);
 
