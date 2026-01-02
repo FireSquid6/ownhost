@@ -79,7 +79,7 @@ export class TCPReverseProxyServer {
         if (proxySocket && msg.data) {
           proxySocket.write(msg.data);
         }
-      } else if (msg.type === MessageType.CLOSE) {
+      } else if (msg.type === MessageType.CLOSE_PORT) {
         // Close the proxy connection
         const proxySocket = this.proxyConnections.get(msg.connectionId);
         if (proxySocket) {
@@ -118,6 +118,7 @@ export class TCPReverseProxyServer {
       const msg = encodeMessage({
         type: MessageType.NEW_CONNECTION,
         connectionId,
+        port: this.proxyPort,
       });
       this.controlSocket.write(msg);
     } else {
@@ -138,6 +139,7 @@ export class TCPReverseProxyServer {
         type: MessageType.DATA,
         connectionId,
         data: new Uint8Array(data),
+        port: this.proxyPort,
       });
       console.log(`[Server] Forwarding ${msg.length} bytes to client`);
       this.controlSocket.write(msg);
@@ -153,8 +155,9 @@ export class TCPReverseProxyServer {
     // Notify client about connection closure
     if (this.controlSocket) {
       const msg = encodeMessage({
-        type: MessageType.CLOSE,
+        type: MessageType.CLOSE_PORT,
         connectionId,
+        port: this.proxyPort,
       });
       this.controlSocket.write(msg);
     }
