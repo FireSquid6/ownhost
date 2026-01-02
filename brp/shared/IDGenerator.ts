@@ -5,7 +5,7 @@ export class IDGenerator {
   get(): number {
     // Reuse relinquished IDs first for memory efficiency
     if (this.availableIds.size > 0) {
-      const id = this.availableIds.values().next().value;
+      const id = this.availableIds.values().next().value!;
       this.availableIds.delete(id);
       return id;
     }
