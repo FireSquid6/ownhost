@@ -7,17 +7,18 @@ export interface LocalConnection {
   removeConnection(connectionId: number, port: number): void;
 }
 
-export interface ControlConnection {
-  sendMessage(connectinId: number, message: Message): void;
+export interface ClientControlConnection {
+  sendMessage(message: Message): void;
 }
-
 
 export class ClientHandler {
   private local: LocalConnection;
-  private onError = (err: string) => {};
+  private ctrl: ClientControlConnection;
+  private onError = (_: string) => {};
 
-  constructor(local: LocalConnection, onError?: (err: string) => void) {
+  constructor(local: LocalConnection, ctrl: ClientControlConnection, onError?: (err: string) => void) {
     this.local = local;
+    this.ctrl = ctrl;
     if (onError) {
       this.onError = onError;
     }
@@ -36,19 +37,26 @@ export class ClientHandler {
         break;
       case MessageType.ERROR:
         console.error(`[CLIENT] ${message.reason}`);
+        this.onError(message.reason);
         break;
     }
   }
 
-  handleLocalData(port: number) {
-
+  handleLocalData(connectionId: number, port: number, data: Uint8Array) {
+    this.ctrl.sendMessage({
+      type: MessageType.DATA,
+      port,
+      connectionId,
+      data,
+    });
   }
 
-  handleLocalClose(port: number) {
-
-  }
-
-  handleLocalOpen(connectionId: string) {
+  handleLocalClose(connectionId: number, port: number) {
+    this.ctrl.sendMessage({
+      type: MessageType.CLOSED_CONNECTION,
+      port,
+      connectionId,
+    })
 
   }
 }
