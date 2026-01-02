@@ -1,4 +1,4 @@
-import { TCPReverseProxyServer } from "../server/tcp";
+import { TCPReverseProxyServer } from "../server/old-tcp";
 import { TCPReverseProxyClient } from "../client/tcp";
 
 const LOCAL_PORT = 9001;

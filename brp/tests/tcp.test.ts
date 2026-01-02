@@ -1,5 +1,5 @@
 import { test, expect } from "bun:test";
-import { TCPReverseProxyServer } from "../server/tcp";
+import { TCPReverseProxyServer } from "../server/old-tcp";
 import { TCPReverseProxyClient } from "../client/tcp";
 
 test("reverse proxy forwards data correctly", async () => {
