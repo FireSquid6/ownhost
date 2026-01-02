@@ -1,4 +1,4 @@
-import { TCPReverseProxyServer } from "./tcp";
+import { TCPReverseProxyServer } from "./old-tcp";
 
 // Parse command line arguments
 const args = process.argv.slice(2);

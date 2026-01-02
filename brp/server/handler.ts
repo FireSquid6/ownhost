@@ -1,5 +1,6 @@
-import { BidirectionalMap } from "../bidirectionalMap";
 import { MessageType, type Message } from "../protocol";
+import type { PortRange } from "../shared/portrange";
+import { BidirectionalMap } from "../shared/bidirectionalMap";
 
 
 
@@ -8,7 +9,7 @@ export interface ControlConnection {
 }
 
 export interface ProxyConnection {
-  sendData(connectionId: number, port: number, data: Uint8Array): void;
+  sendData(connectionId: number, data: Uint8Array): void;
   closeConnection(connectionId: number, port: number): void;
   openPort(port: number): void;
   closePort(port: number): void;
@@ -19,13 +20,13 @@ export class ServerHandler {
   private portOwners: BidirectionalMap<number, number> = new BidirectionalMap(); 
   private ctrl: ControlConnection;
   private proxy: ProxyConnection;
-  private allowedPorts: Set<number>;
+  private allowedPorts: PortRange;
 
 
-  constructor(ctrl: ControlConnection, proxy: ProxyConnection, allowedPorts: number[]) {
+  constructor(ctrl: ControlConnection, proxy: ProxyConnection, allowedPorts: PortRange) {
     this.ctrl = ctrl;
     this.proxy = proxy;
-    this.allowedPorts = new Set(allowedPorts);
+    this.allowedPorts = allowedPorts
   }
 
   handleProxyData(proxyId: number, port: number, data: Uint8Array) {
@@ -79,10 +80,18 @@ export class ServerHandler {
     });
   }
 
+  handleControlClose(ctrlId: number) {
+    const ports = this.portOwners.getKeys(ctrlId);
+    for (const p of ports) {
+      this.portOwners.delete(p);
+      this.proxy.closePort(p);
+    }
+  }
+
   async handleMessage(ctrlId: number, message: Message) {
     switch (message.type) {
       case MessageType.OPEN_PORT:
-        if (this.portOwners.valueExists(message.port)) {
+        if (this.portOwners.keyExists(message.port)) {
           this.ctrl.sendMessage(ctrlId, {
             type: MessageType.ERROR,
             reason: `Port ${message.port} is already in use`,
@@ -119,7 +128,7 @@ export class ServerHandler {
 
         break;
       case MessageType.DATA:
-        this.proxy.sendData(message.connectionId, message.port, message.data);
+        this.proxy.sendData(message.connectionId, message.data);
         break;
       case MessageType.CLOSED_CONNECTION:
         this.proxy.closeConnection(message.connectionId, message.port);
