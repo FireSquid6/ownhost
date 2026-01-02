@@ -24,4 +24,12 @@ export class BidirectionalMap<K, V> {
     this.kToV.set(k, v);
     this.vToK.set(v, k);
   }
+
+  delete(k: K) {
+    const v = this.kToV.get(k);
+    if (v) {
+      this.vToK.delete(v);
+    }
+    this.kToV.delete(k);
+  }
 }

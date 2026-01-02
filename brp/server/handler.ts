@@ -1,3 +1,4 @@
+import { BidirectionalMap } from "../bidirectionalMap";
 import { MessageType, type Message } from "../protocol";
 
 
@@ -9,22 +10,28 @@ export interface ControlConnection {
 export interface ProxyConnection {
   sendData(connectionId: number, port: number, data: Uint8Array): void;
   closeConnection(connectionId: number, port: number): void;
+  openPort(port: number): void;
+  closePort(port: number): void;
 }
 
 export class ServerHandler {
-  private portOwners: Map<number, number> = new Map(); // map of port -> the connectionId that owns it
-  private ctrl: ControlConnection
-  private proxy: ProxyConnection
+  // port -> connectionId (connid on the control)
+  private portOwners: BidirectionalMap<number, number> = new BidirectionalMap(); 
+  private ctrl: ControlConnection;
+  private proxy: ProxyConnection;
+  private allowedPorts: Set<number>;
 
-  constructor(ctrl: ControlConnection, proxy: ProxyConnection) {
+
+  constructor(ctrl: ControlConnection, proxy: ProxyConnection, allowedPorts: number[]) {
     this.ctrl = ctrl;
     this.proxy = proxy;
+    this.allowedPorts = new Set(allowedPorts);
   }
 
   handleProxyData(proxyId: number, port: number, data: Uint8Array) {
     // get the client connected to the port
     // send a message
-    const ownerId = this.portOwners.get(port);
+    const ownerId = this.portOwners.getValue(port);
 
     if (ownerId) {
       // send a message to the owner, specifying the id that it came from
@@ -41,25 +48,81 @@ export class ServerHandler {
     }
   }
 
+  handleProxyOpen(proxyId: number, port: number) {
+    const ownerId = this.portOwners.getValue(port);
+
+    if (!ownerId) {
+      this.proxy.closeConnection(proxyId, port);
+      return;
+    }
+
+    this.ctrl.sendMessage(ownerId, {
+      type: MessageType.NEW_CONNECTION,
+      connectionId: proxyId,
+      port: port,
+    });
+
+  }
+
+  handleProxyClose(proxyId: number, port: number) {
+    const ownerId = this.portOwners.getValue(port);
+
+    if (!ownerId) {
+      // nothing to do
+      return;
+    }
+
+    this.ctrl.sendMessage(ownerId, {
+      type: MessageType.CLOSED_CONNECTION,
+      connectionId: proxyId,
+      port: port,
+    });
+  }
+
   async handleMessage(ctrlId: number, message: Message) {
     switch (message.type) {
       case MessageType.OPEN_PORT:
-        if (this.portOwners.has())
+        if (this.portOwners.valueExists(message.port)) {
+          this.ctrl.sendMessage(ctrlId, {
+            type: MessageType.ERROR,
+            reason: `Port ${message.port} is already in use`,
+          })
+          return;
+        } 
+
+        if (!this.allowedPorts.has(message.port)) {
+          this.ctrl.sendMessage(ctrlId, {
+            type: MessageType.ERROR,
+            reason: `Port ${message.port} is not in the allowed range of ports`,
+          });
+        }
+
+        // TODO - send a request to the auth server and check if this port can be allocated
+
+        this.portOwners.set(message.port, ctrlId);
+        this.proxy.openPort(message.port);
 
         break;
       case MessageType.CLOSE_PORT:
+        const ownerId = this.portOwners.getValue(message.port);
+
+        if (ctrlId !== ownerId || ownerId === undefined) {
+          this.ctrl.sendMessage(ctrlId, {
+            type: MessageType.ERROR,
+            reason: `You are not the owner of port ${message.port}`,
+          });
+          return;
+        }
+
+        this.portOwners.delete(message.port);
+        this.proxy.closePort(message.port);
 
         break;
       case MessageType.DATA:
-        if (!message.data) {
-          // TOOD - error message because no data in message
-          return;
-        }
-        
         this.proxy.sendData(message.connectionId, message.port, message.data);
         break;
-      case MessageType.NEW_CONNECTION:
-        // TODO - error (client shouldn't send this message to the server)
+      case MessageType.CLOSED_CONNECTION:
+        this.proxy.closeConnection(message.connectionId, message.port);
         break;
     }
   }

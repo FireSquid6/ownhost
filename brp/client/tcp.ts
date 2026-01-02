@@ -73,7 +73,7 @@ export class TCPReverseProxyClient {
         this.handleNewConnection(msg.connectionId);
       } else if (msg.type === MessageType.DATA) {
         this.handleDataMessage(msg);
-      } else if (msg.type === MessageType.CLOSE) {
+      } else if (msg.type === MessageType.CLOSE_PORT) {
         this.handleCloseMessage(msg.connectionId);
       }
     }
