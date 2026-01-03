@@ -92,9 +92,7 @@ export class TCPReverseProxyClient {
   }
 
   private onControlOpen = (socket: Bun.Socket) => {
-    console.log(this);
     this.logger.log("Connection to control socket opened");
-    console.log(this.bufferedMessages);
     for (const message of this.bufferedMessages) {
       const msg = encodeMessage(message);
       socket.write(msg);
@@ -115,7 +113,6 @@ export class TCPReverseProxyClient {
   }
 
   async start() {
-    console.log(this);
     try {
       this.controlSocket = await Bun.connect({
         hostname: this.remoteAddress,

@@ -97,7 +97,7 @@ export class TCPReverseProxyServer {
     socket.write(data);
   }
 
-  private closeConnection = (proxyId: number) => {
+  private closeConnection = (proxyId: number, port: number) => {
     const socket = this.proxySockets.get(proxyId);
     if (!socket) {
       return;
@@ -176,8 +176,10 @@ export class TCPReverseProxyServer {
       proxyId: id,
     }
 
+    console.log("onProxyOpen: socket.localPort type:", typeof socket.localPort, "value:", socket.localPort);
     this.portToIds.push(socket.localPort, id);
     this.proxySockets.set(id, socket);
+    this.handler.handleProxyOpen(id, socket.localPort);
   }
 
   private onProxyClose = (socket: Bun.Socket<ProxySocketData>) => {

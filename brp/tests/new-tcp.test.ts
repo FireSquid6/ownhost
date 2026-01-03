@@ -58,6 +58,7 @@ test("reverse proxy forwards data correctly with one port", async () => {
       port: PROXY_PORT,
       socket: {
         open(socket) {
+          console.log("proxy connected!");
           socket.write(testData);
         },
         data(socket, data) {
@@ -67,7 +68,8 @@ test("reverse proxy forwards data correctly with one port", async () => {
             resolve();
           }
         },
-        close() {},
+        close() {
+        },
         error(_, error) {
           reject(error);
         }, 

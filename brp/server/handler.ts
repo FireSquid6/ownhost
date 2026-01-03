@@ -1,6 +1,7 @@
 import { MessageType, type Message } from "../protocol";
 import type { PortRange } from "../shared/portrange";
 import { BidirectionalMap } from "../shared/bidirectionalMap";
+import { Logger } from "../shared/logger";
 
 
 
@@ -21,6 +22,7 @@ export class ServerHandler {
   private ctrl: ControlConnection;
   private proxy: ProxyConnection;
   private allowedPorts: PortRange;
+  private logger = new Logger("[SERVER] ")
 
 
   constructor(ctrl: ControlConnection, proxy: ProxyConnection, allowedPorts: PortRange) {
@@ -50,9 +52,14 @@ export class ServerHandler {
   }
 
   handleProxyOpen(proxyId: number, port: number) {
+    this.logger.log(`New proxy connection: ${proxyId} on port: ${port}`);
+    console.log("port type:", typeof port, "port value:", port);
+    console.log("portOwners:", this.portOwners);
     const ownerId = this.portOwners.getValue(port);
+    console.log("ownerId:", ownerId);
 
     if (!ownerId) {
+      this.logger.error(`Connection closed, no port owner for port ${port}`);
       this.proxy.closeConnection(proxyId, port);
       return;
     }
@@ -66,6 +73,7 @@ export class ServerHandler {
   }
 
   handleProxyClose(proxyId: number, port: number) {
+    this.logger.log(`Closed proxy connection: ${proxyId}`);
     const ownerId = this.portOwners.getValue(port);
 
     if (!ownerId) {
@@ -109,7 +117,10 @@ export class ServerHandler {
         // TODO - send a request to the auth server and check if this port can be allocated
 
         this.portOwners.set(message.port, ctrlId);
+        console.log(`Set port owner: port=${message.port}, ctrlId=${ctrlId}`);
+        console.log("portOwners after set:", this.portOwners);
         this.proxy.openPort(message.port);
+        this.logger.log(`Port ${message.port} opened`);
 
         break;
       case MessageType.CLOSE_PORT:
