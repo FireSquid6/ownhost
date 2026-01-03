@@ -104,7 +104,7 @@ export class ClientHandler {
   }
 
   closePort(local: number) {
-    const remotePort = this.portMap.getValue(local);
+    const remotePort = this.portMap.getKey(local);
     if (remotePort === undefined) {
       return;
     }

@@ -25,4 +25,24 @@ export class Arraymap<K, V> {
     const arr = this.map.get(k);
     return arr ? arr.length : 0;
   }
+
+  // Remove a specific value from the array associated with key k
+  remove(k: K, v: V): boolean {
+    const arr = this.map.get(k);
+    if (!arr) return false;
+
+    const index = arr.indexOf(v);
+    if (index === -1) return false;
+
+    arr.splice(index, 1);
+    if (arr.length === 0) {
+      this.map.delete(k);
+    }
+    return true;
+  }
+
+  // Delete all values for a key
+  delete(k: K): boolean {
+    return this.map.delete(k);
+  }
 }
