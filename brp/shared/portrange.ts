@@ -61,8 +61,8 @@ export function portRangeFromString(s: string): PortRange {
     // Check if it's a range or single port
     if (trimmedPart.includes("-")) {
       const [startStr, endStr] = trimmedPart.split("-");
-      const start = parseInt(startStr.trim(), 10);
-      const end = parseInt(endStr.trim(), 10);
+      const start = parseInt(startStr!.trim(), 10);
+      const end = parseInt(endStr!.trim(), 10);
 
       if (isNaN(start) || isNaN(end)) {
         throw new Error(`Invalid port range: ${trimmedPart}`);

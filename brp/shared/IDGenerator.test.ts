@@ -141,11 +141,11 @@ describe("IDGenerator", () => {
       }
 
       // Relinquish 5 IDs
-      generator.relinquish(ids[2]);
-      generator.relinquish(ids[4]);
-      generator.relinquish(ids[6]);
-      generator.relinquish(ids[8]);
-      generator.relinquish(ids[9]);
+      generator.relinquish(ids[2]!);
+      generator.relinquish(ids[4]!);
+      generator.relinquish(ids[6]!);
+      generator.relinquish(ids[8]!);
+      generator.relinquish(ids[9]!);
 
       // Get 5 new IDs - should all be reused
       const newIds: number[] = [];
@@ -346,7 +346,7 @@ describe("IDGenerator", () => {
 
       // Relinquish 30 IDs
       for (let i = 0; i < 30; i++) {
-        generator.relinquish(ids[i]);
+        generator.relinquish(ids[i]!);
       }
 
       // Get 30 IDs - should all be reused
