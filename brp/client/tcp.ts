@@ -56,21 +56,27 @@ export class TCPReverseProxyClient {
   }
 
   private createConnection = async (connectionId: number, localPort: number): Promise<void> => {
-    const connection = await Bun.connect<LocalSocketData>({
-      hostname: "localhost",
-      port: localPort,
-      data: {
-        localId: connectionId,
-        localPort: localPort,
-      },
-      socket: {
-        data: this.onLocalData,
-        close: this.onLocalClose,
-        open: this.onLocalOpen,
-      },
-    });
+    try {
+      const connection = await Bun.connect<LocalSocketData>({
+        hostname: "localhost",
+        port: localPort,
+        data: {
+          localId: connectionId,
+          localPort: localPort,
+        },
+        socket: {
+          data: this.onLocalData,
+          close: this.onLocalClose,
+          open: this.onLocalOpen,
+        },
+      });
 
-    this.localSockets.set(connectionId, connection);
+      this.localSockets.set(connectionId, connection);
+    } catch (error) {
+      this.logger.error(`Failed to connect to local service on port ${localPort}: ${error}`);
+      // Notify server that connection failed
+      this.handler.handleLocalClose(connectionId, localPort);
+    }
   }
 
   private removeConnection = (connectionId: number): void => {
