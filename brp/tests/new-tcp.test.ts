@@ -78,6 +78,13 @@ test("reverse proxy forwards data correctly with one port", async () => {
     });
   });
 
+  await Promise.race([
+    testPromise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error("test timeout")), 5000))
+  ]);
+
+  expect(recievedData).toBe(testData);
 
   server.stop();
-})
+  echoServer.stop();
+});

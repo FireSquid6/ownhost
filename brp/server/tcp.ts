@@ -61,11 +61,13 @@ export class TCPReverseProxyServer {
       hostname: "0.0.0.0",
       port: this.controlPort,
       socket: {
-        open: (socket) => this.onControlOpen(socket),
-        close: (socket) => this.onControlClose(socket),
-        data: async (socket, data) => await this.onControlData(socket, data),
+        open: this.onControlOpen,
+        close: this.onControlClose,
+        data: this.onControlData,
       }
     });
+
+    this.logger.log(`Server listening on control port ${this.controlPort}`);
   }
 
   stop() {
@@ -74,7 +76,7 @@ export class TCPReverseProxyServer {
 
   }
 
-  private sendMessage(ctrlId: number, message: Message) {
+  private sendMessage = (ctrlId: number, message: Message) => {
     const msg = encodeMessage(message);
     const socket = this.controlSockets.get(ctrlId);
 
@@ -86,7 +88,7 @@ export class TCPReverseProxyServer {
     socket.write(msg);
   }
 
-  private sendData(proxyId: number, data: Uint8Array) {
+  private sendData = (proxyId: number, data: Uint8Array) => {
     const socket = this.proxySockets.get(proxyId);
     if (!socket) {
       this.logger.error(`[SERVER] Error: Tried to write data to proxyId ${proxyId} which does not exist`);
@@ -95,7 +97,7 @@ export class TCPReverseProxyServer {
     socket.write(data);
   }
 
-  private closeConnection(proxyId: number) {
+  private closeConnection = (proxyId: number) => {
     const socket = this.proxySockets.get(proxyId);
     if (!socket) {
       return;
@@ -105,7 +107,7 @@ export class TCPReverseProxyServer {
     this.generator.relinquish(socket.data.proxyId);
   }
 
-  private closePort(port: number) {
+  private closePort = (port: number) => {
     const ids = this.portToIds.get(port);
 
     for (const id of ids) {
@@ -124,22 +126,22 @@ export class TCPReverseProxyServer {
     }
   }
 
-  private openPort(port: number) {
+  private openPort = (port: number) => {
     // TODO - handle error
     const listener = Bun.listen<ProxySocketData>({
       hostname: "0.0.0.0",
       port,
       socket: {
-        open: (s) => this.onProxyOpen(s, port),
-        close: (s) => this.onProxyClose(s, port),
-        data: (s, d) => this.onProxyData(s, d, port),
+        open: this.onProxyOpen,
+        close: this.onProxyClose,
+        data:  this.onProxyData,
       }
     });
 
     this.proxyListeners.set(port, listener);
   }
 
-  private onControlOpen(socket: Bun.Socket<ControlSocketData>) {
+  private onControlOpen = (socket: Bun.Socket<ControlSocketData>) => {
     const id = this.generator.get();
     socket.data = {
       controlId: id,
@@ -147,12 +149,12 @@ export class TCPReverseProxyServer {
     this.controlSockets.set(id, socket);
   }
 
-  private onControlClose(socket: Bun.Socket<ControlSocketData>) {
+  private onControlClose = (socket: Bun.Socket<ControlSocketData>) => {
     this.handler.handleControlClose(socket.data.controlId);
     this.decoders.delete(socket.data.controlId);
   }
 
-  private async onControlData(socket: Bun.Socket<ControlSocketData>, data: Buffer) {
+  private onControlData = async (socket: Bun.Socket<ControlSocketData>, data: Buffer) => {
     if (!this.decoders.has(socket.data.controlId)) {
       this.decoders.set(socket.data.controlId, new MessageDecoder);
     }
@@ -164,21 +166,21 @@ export class TCPReverseProxyServer {
     }
   }
 
-  private onProxyData(socket: Bun.Socket<ProxySocketData>, data: Uint8Array, port: number) {
-    this.handler.handleProxyData(socket.data.proxyId, port, data);
+  private onProxyData = (socket: Bun.Socket<ProxySocketData>, data: Uint8Array) => {
+    this.handler.handleProxyData(socket.data.proxyId, socket.localPort, data);
   }
 
-  private onProxyOpen(socket: Bun.Socket<ProxySocketData>, port: number) {
+  private onProxyOpen = (socket: Bun.Socket<ProxySocketData>) => {
     const id = this.generator.get();
     socket.data = {
       proxyId: id,
     }
 
-    this.portToIds.push(port, id);
+    this.portToIds.push(socket.localPort, id);
     this.proxySockets.set(id, socket);
   }
 
-  private onProxyClose(socket: Bun.Socket<ProxySocketData>, port: number) {
-    this.handler.handleProxyClose(socket.data.proxyId, port);
+  private onProxyClose = (socket: Bun.Socket<ProxySocketData>) => {
+    this.handler.handleProxyClose(socket.data.proxyId, socket.localPort);
   }
 }

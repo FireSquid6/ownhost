@@ -19,6 +19,7 @@ export class TCPReverseProxyClient {
   private messageDecoder: MessageDecoder = new MessageDecoder();
   private controlSocket: Bun.Socket<undefined> | null = null;
   private logger = new Logger("[CLIENT] ");
+  private bufferedMessages: Message[] = [];
 
   // connectionid -> socket
   private localSockets: Map<number, Bun.Socket<LocalSocketData>> = new Map();
@@ -38,8 +39,8 @@ export class TCPReverseProxyClient {
     })
   }
 
-  
-  private sendData(connectionId: number, localPort: number, data: Uint8Array): void {
+
+  private sendData = (connectionId: number, localPort: number, data: Uint8Array): void => {
     const connection = this.localSockets.get(connectionId);
 
     if (!connection) {
@@ -50,7 +51,7 @@ export class TCPReverseProxyClient {
     connection.write(data);
   }
 
-  private async createConnection(connectionId: number, localPort: number): Promise<void> {
+  private createConnection = async (connectionId: number, localPort: number): Promise<void> => {
     const connection = await Bun.connect<LocalSocketData>({
       hostname: "localhost",
       port: localPort,
@@ -58,18 +59,18 @@ export class TCPReverseProxyClient {
         localId: connectionId,
       },
       socket: {
-        data: (s, d) => this.onLocalData(s, d),
-        close: (s) => this.onLocalClose(s),
-        open: (s) => this.onLocalOpen(s),
+        data: this.onLocalData,
+        close: this.onLocalClose,
+        open: this.onLocalOpen,
       },
     });
 
     this.localSockets.set(connectionId, connection);
   }
 
-  private removeConnection(connectionId: number): void {
+  private removeConnection = (connectionId: number): void => {
     const connection = this.localSockets.get(connectionId);
-    
+
     if (!connection) {
       this.logger.error(`Tried to close connection ${connectionId} which doesn't exist`);
       return;
@@ -79,42 +80,50 @@ export class TCPReverseProxyClient {
     this.localSockets.delete(connectionId);
   }
 
-  private sendMessage(message: Message): void {
+  private sendMessage = (message: Message): void => {
     if (!this.controlSocket) {
-      console.error(`Tried to send messages on the control socket which is closed`);
-      return;
+      console.log(message);
+      console.log(this.bufferedMessages);
+      this.bufferedMessages.push(message);
+    } else {
+      const msg = encodeMessage(message);
+      this.controlSocket.write(msg);
     }
-
-    const msg = encodeMessage(message);
-    this.controlSocket.write(msg);
   }
 
-  private onControlOpen(_: Bun.Socket) {
+  private onControlOpen = (socket: Bun.Socket) => {
+    console.log(this);
     this.logger.log("Connection to control socket opened");
+    console.log(this.bufferedMessages);
+    for (const message of this.bufferedMessages) {
+      const msg = encodeMessage(message);
+      socket.write(msg);
+    }
   }
 
-  private onControlClose(_: Bun.Socket) {
+  private onControlClose = (_: Bun.Socket) => {
     this.logger.log("Connection to control socket closed");
     this.controlSocket = null;
   }
 
-  private onControlData(_: Bun.Socket, data: Buffer) {
+  private onControlData = (_: Bun.Socket, data: Buffer) => {
     const messages = this.messageDecoder.decode(data);
-    
+
     for (const message of messages) {
       this.handler.handleMessage(message);
     }
   }
 
   async start() {
+    console.log(this);
     try {
       this.controlSocket = await Bun.connect({
         hostname: this.remoteAddress,
         port: this.remotePort,
         socket: {
-          open: (socket) => this.onControlOpen(socket),
-          close: (socket) => this.onControlClose(socket),
-          data: (socket, data) => this.onControlData(socket, data),
+          open: this.onControlOpen,
+          close: this.onControlClose,
+          data: this.onControlData,
         },
       });
     } catch (e) {
@@ -122,16 +131,16 @@ export class TCPReverseProxyClient {
     }
   }
 
-  private onLocalData(socket: Bun.Socket<LocalSocketData>, data: Buffer) {
+  private onLocalData = (socket: Bun.Socket<LocalSocketData>, data: Buffer) => {
     const array = new Uint8Array(data);
     this.handler.handleLocalData(socket.data.localId, socket.localPort, array);
   }
 
-  private onLocalOpen(socket: Bun.Socket<LocalSocketData>) {
+  private onLocalOpen = (socket: Bun.Socket<LocalSocketData>) => {
     this.logger.log(`Connection opened on port ${socket.localPort}`);
   }
 
-  private onLocalClose(socket: Bun.Socket<LocalSocketData>) {
+  private onLocalClose = (socket: Bun.Socket<LocalSocketData>) => {
     this.handler.handleLocalClose(socket.data.localId, socket.localPort);
     this.logger.log(`Local connection ended fore ${socket.localPort}`);
   }
