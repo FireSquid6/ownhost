@@ -182,14 +182,15 @@ describe("Protocol", () => {
       const messages = decoder.decode(encoded);
 
       expect(messages.length).toBe(1);
-      expect(messages[0].type).toBe(MessageType.NEW_CONNECTION);
+      expect(messages[0]!.type).toBe(MessageType.NEW_CONNECTION);
       if (
-        messages[0].type === MessageType.NEW_CONNECTION ||
-        messages[0].type === MessageType.CLOSED_CONNECTION
+        messages[0]!.type === MessageType.NEW_CONNECTION ||
+        messages[0]!.type === MessageType.CLOSED_CONNECTION
       ) {
-        expect(messages[0].connectionId).toBe(123);
+        expect(messages[0]!.connectionId).toBe(123);
       }
-      expect(messages[0].port).toBe(3000);
+      //@ts-ignore
+      expect(messages[0]!.port).toBe(3000);
     });
 
     test("decodes DATA message with payload", () => {
@@ -206,11 +207,12 @@ describe("Protocol", () => {
       const messages = decoder.decode(encoded);
 
       expect(messages.length).toBe(1);
-      expect(messages[0].type).toBe(MessageType.DATA);
-      expect(messages[0].port).toBe(5000);
-      if (messages[0].type === MessageType.DATA) {
-        expect(messages[0].connectionId).toBe(456);
-        expect(messages[0].data).toEqual(data);
+      expect(messages[0]!.type).toBe(MessageType.DATA);
+      //@ts-ignore
+      expect(messages[0]!.port).toBe(5000);
+      if (messages[0]!.type === MessageType.DATA) {
+        expect(messages[0]!.connectionId).toBe(456);
+        expect(messages[0]!.data).toEqual(data);
       }
     });
 
@@ -249,23 +251,26 @@ describe("Protocol", () => {
 
       expect(messages.length).toBe(3);
 
-      expect(messages[0].type).toBe(MessageType.OPEN_PORT);
-      expect(messages[0].port).toBe(8080);
+      expect(messages[0]!.type).toBe(MessageType.OPEN_PORT);
+      //@ts-ignore
+      expect(messages[0]!.port).toBe(8080);
 
-      expect(messages[1].type).toBe(MessageType.NEW_CONNECTION);
-      expect(messages[1].port).toBe(8080);
+      expect(messages[1]!.type).toBe(MessageType.NEW_CONNECTION);
+      //@ts-ignore
+      expect(messages[1]!.port).toBe(8080);
       if (
-        messages[1].type === MessageType.NEW_CONNECTION ||
-        messages[1].type === MessageType.CLOSED_CONNECTION
+        messages[1]!.type === MessageType.NEW_CONNECTION ||
+        messages[1]!.type === MessageType.CLOSED_CONNECTION
       ) {
-        expect(messages[1].connectionId).toBe(1);
+        expect(messages[1]!.connectionId).toBe(1);
       }
 
-      expect(messages[2].type).toBe(MessageType.DATA);
-      expect(messages[2].port).toBe(8080);
-      if (messages[2].type === MessageType.DATA) {
-        expect(messages[2].connectionId).toBe(1);
-        expect(messages[2].data).toEqual(new Uint8Array([1, 2, 3]));
+      expect(messages[2]!.type).toBe(MessageType.DATA);
+      //@ts-ignore
+      expect(messages[2]!.port).toBe(8080);
+      if (messages[2]!.type === MessageType.DATA) {
+        expect(messages[2]!.connectionId).toBe(1);
+        expect(messages[2]!.data).toEqual(new Uint8Array([1, 2, 3]));
       }
     });
 
@@ -292,11 +297,12 @@ describe("Protocol", () => {
       // Send remaining data
       messages = decoder.decode(encoded.slice(13));
       expect(messages.length).toBe(1);
-      expect(messages[0].type).toBe(MessageType.DATA);
-      expect(messages[0].port).toBe(4000);
-      if (messages[0].type === MessageType.DATA) {
-        expect(messages[0].connectionId).toBe(100);
-        expect(messages[0].data).toEqual(new Uint8Array([1, 2, 3, 4, 5]));
+      expect(messages[0]!.type).toBe(MessageType.DATA);
+      //@ts-ignore
+      expect(messages[0]!.port).toBe(4000);
+      if (messages[0]!.type === MessageType.DATA) {
+        expect(messages[0]!.connectionId).toBe(100);
+        expect(messages[0]!.data).toEqual(new Uint8Array([1, 2, 3, 4, 5]));
       }
     });
 
@@ -333,20 +339,22 @@ describe("Protocol", () => {
       messages = decoder.decode(combined);
       expect(messages.length).toBe(2);
 
-      expect(messages[0].type).toBe(MessageType.DATA);
-      expect(messages[0].port).toBe(3000);
-      if (messages[0].type === MessageType.DATA) {
-        expect(messages[0].connectionId).toBe(1);
-        expect(messages[0].data).toEqual(new Uint8Array([1, 2, 3, 4, 5]));
+      expect(messages[0]!.type).toBe(MessageType.DATA);
+      //@ts-ignore
+      expect(messages[0]!.port).toBe(3000);
+      if (messages[0]!.type === MessageType.DATA) {
+        expect(messages[0]!.connectionId).toBe(1);
+        expect(messages[0]!.data).toEqual(new Uint8Array([1, 2, 3, 4, 5]));
       }
 
-      expect(messages[1].type).toBe(MessageType.CLOSED_CONNECTION);
+      expect(messages[1]!.type).toBe(MessageType.CLOSED_CONNECTION);
+      //@ts-ignore
       expect(messages[1].port).toBe(3000);
       if (
-        messages[1].type === MessageType.CLOSED_CONNECTION ||
-        messages[1].type === MessageType.NEW_CONNECTION
+        messages[1]!.type === MessageType.CLOSED_CONNECTION ||
+        messages[1]!.type === MessageType.NEW_CONNECTION
       ) {
-        expect(messages[1].connectionId).toBe(1);
+        expect(messages[1]!.connectionId).toBe(1);
       }
     });
 
@@ -370,11 +378,11 @@ describe("Protocol", () => {
       // Send complete message
       const messages = decoder.decode(encoded);
       expect(messages.length).toBe(1);
-      expect(messages[0].type).toBe(MessageType.DATA);
-      if (messages[0].type === MessageType.DATA) {
-        expect(messages[0].connectionId).toBe(1);
-        expect(messages[0].port).toBe(3000);
-        expect(messages[0].data).toEqual(new Uint8Array([1, 2, 3, 4, 5]));
+      expect(messages[0]!.type).toBe(MessageType.DATA);
+      if (messages[0]!.type === MessageType.DATA) {
+        expect(messages[0]!.connectionId).toBe(1);
+        expect(messages[0]!.port).toBe(3000);
+        expect(messages[0]!.data).toEqual(new Uint8Array([1, 2, 3, 4, 5]));
       }
     });
 
@@ -395,9 +403,9 @@ describe("Protocol", () => {
       const messages = decoder.decode(encoded);
 
       expect(messages.length).toBe(1);
-      expect(messages[0].type).toBe(MessageType.ERROR);
-      if (messages[0].type === MessageType.ERROR) {
-        expect(messages[0].reason).toBe("Connection timeout");
+      expect(messages[0]!.type).toBe(MessageType.ERROR);
+      if (messages[0]!.type === MessageType.ERROR) {
+        expect(messages[0]!.reason).toBe("Connection timeout");
       }
     });
 
@@ -412,9 +420,9 @@ describe("Protocol", () => {
       const messages = decoder.decode(encoded);
 
       expect(messages.length).toBe(1);
-      expect(messages[0].type).toBe(MessageType.ERROR);
-      if (messages[0].type === MessageType.ERROR) {
-        expect(messages[0].reason).toBe("エラー: 接続失敗 🔥");
+      expect(messages[0]!.type).toBe(MessageType.ERROR);
+      if (messages[0]!.type === MessageType.ERROR) {
+        expect(messages[0]!.reason).toBe("エラー: 接続失敗 🔥");
       }
     });
 
@@ -438,9 +446,9 @@ describe("Protocol", () => {
       // Send remaining reason
       messages = decoder.decode(encoded.slice(8));
       expect(messages.length).toBe(1);
-      expect(messages[0].type).toBe(MessageType.ERROR);
-      if (messages[0].type === MessageType.ERROR) {
-        expect(messages[0].reason).toBe("Very long error message");
+      expect(messages[0]!.type).toBe(MessageType.ERROR);
+      if (messages[0]!.type === MessageType.ERROR) {
+        expect(messages[0]!.reason).toBe("Very long error message");
       }
     });
   });
@@ -485,17 +493,18 @@ describe("Protocol", () => {
         const decoded = decoder.decode(encoded);
 
         expect(decoded.length).toBe(1);
-        expect(decoded[0].type).toBe(originalMsg.type);
+        expect(decoded[0]!.type).toBe(originalMsg.type);
 
         if (
           originalMsg.type === MessageType.OPEN_PORT ||
           originalMsg.type === MessageType.CLOSE_PORT
         ) {
           if (
-            decoded[0].type === MessageType.OPEN_PORT ||
-            decoded[0].type === MessageType.CLOSE_PORT
+            decoded[0]!.type === MessageType.OPEN_PORT ||
+            decoded[0]!.type === MessageType.CLOSE_PORT
           ) {
-            expect(decoded[0].port).toBe(originalMsg.port);
+            //@ts-ignore
+            expect(decoded[0]!.port).toBe(originalMsg.port);
           }
         }
 
@@ -504,25 +513,25 @@ describe("Protocol", () => {
           originalMsg.type === MessageType.CLOSED_CONNECTION
         ) {
           if (
-            decoded[0].type === MessageType.NEW_CONNECTION ||
-            decoded[0].type === MessageType.CLOSED_CONNECTION
+            decoded[0]!.type === MessageType.NEW_CONNECTION ||
+            decoded[0]!.type === MessageType.CLOSED_CONNECTION
           ) {
-            expect(decoded[0].port).toBe(originalMsg.port);
-            expect(decoded[0].connectionId).toBe(originalMsg.connectionId);
+            expect(decoded[0]!.port).toBe(originalMsg.port);
+            expect(decoded[0]!.connectionId).toBe(originalMsg.connectionId);
           }
         }
 
         if (originalMsg.type === MessageType.DATA) {
-          if (decoded[0].type === MessageType.DATA) {
-            expect(decoded[0].port).toBe(originalMsg.port);
-            expect(decoded[0].connectionId).toBe(originalMsg.connectionId);
-            expect(decoded[0].data).toEqual(originalMsg.data);
+          if (decoded[0]!.type === MessageType.DATA) {
+            expect(decoded[0]!.port).toBe(originalMsg.port);
+            expect(decoded[0]!.connectionId).toBe(originalMsg.connectionId);
+            expect(decoded[0]!.data).toEqual(originalMsg.data);
           }
         }
 
         if (originalMsg.type === MessageType.ERROR) {
-          if (decoded[0].type === MessageType.ERROR) {
-            expect(decoded[0].reason).toBe(originalMsg.reason);
+          if (decoded[0]!.type === MessageType.ERROR) {
+            expect(decoded[0]!.reason).toBe(originalMsg.reason);
           }
         }
       }

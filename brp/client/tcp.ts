@@ -142,6 +142,7 @@ export class TCPReverseProxyClient {
     }
   }
 
+
   private onLocalData = (socket: Bun.Socket<LocalSocketData>, data: Buffer) => {
     const array = new Uint8Array(data);
     this.handler.handleLocalData(socket.data.localId, socket.data.localPort, array);
@@ -168,6 +169,19 @@ export class TCPReverseProxyClient {
       this.logger.fatalError("Tried to close a port before the connection was made");
     }
     this.handler.closePort(local);
+  }
+
+  stop() {
+    if (this.controlSocket) {
+      this.controlSocket.end();
+      this.controlSocket = null;
+    }
+
+    for (const socket of this.localSockets.values()) {
+      socket.end();
+    }
+
+    this.localSockets.clear();
   }
 
 }
