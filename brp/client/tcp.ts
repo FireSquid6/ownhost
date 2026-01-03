@@ -9,6 +9,7 @@ export interface ClientOptions {
 
 export interface LocalSocketData {
   localId: number;
+  localPort: number;
 }
 
 
@@ -26,6 +27,9 @@ export class TCPReverseProxyClient {
 
   // @ts-ignore
   private handler: ClientHandler;
+
+  // Message processing queue to ensure serial execution
+  private messageProcessingQueue: Promise<void> = Promise.resolve();
 
   constructor(options: ClientOptions) {
     this.remotePort = options.remotePort;
@@ -57,6 +61,7 @@ export class TCPReverseProxyClient {
       port: localPort,
       data: {
         localId: connectionId,
+        localPort: localPort,
       },
       socket: {
         data: this.onLocalData,
@@ -107,9 +112,12 @@ export class TCPReverseProxyClient {
   private onControlData = (_: Bun.Socket, data: Buffer) => {
     const messages = this.messageDecoder.decode(data);
 
-    for (const message of messages) {
-      this.handler.handleMessage(message);
-    }
+    // Chain message processing to ensure serial execution
+    this.messageProcessingQueue = this.messageProcessingQueue.then(async () => {
+      for (const message of messages) {
+        await this.handler.handleMessage(message);
+      }
+    });
   }
 
   async start() {
@@ -130,16 +138,16 @@ export class TCPReverseProxyClient {
 
   private onLocalData = (socket: Bun.Socket<LocalSocketData>, data: Buffer) => {
     const array = new Uint8Array(data);
-    this.handler.handleLocalData(socket.data.localId, socket.localPort, array);
+    this.handler.handleLocalData(socket.data.localId, socket.data.localPort, array);
   }
 
   private onLocalOpen = (socket: Bun.Socket<LocalSocketData>) => {
-    this.logger.log(`Connection opened on port ${socket.localPort}`);
+    this.logger.log(`Connection opened on port ${socket.data.localPort}`);
   }
 
   private onLocalClose = (socket: Bun.Socket<LocalSocketData>) => {
-    this.handler.handleLocalClose(socket.data.localId, socket.localPort);
-    this.logger.log(`Local connection ended fore ${socket.localPort}`);
+    this.handler.handleLocalClose(socket.data.localId, socket.data.localPort);
+    this.logger.log(`Local connection ended for ${socket.data.localPort}`);
   }
 
   openPort(local: number, remote: number) {

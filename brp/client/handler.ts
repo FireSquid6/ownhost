@@ -30,26 +30,26 @@ export class ClientHandler {
     }
   }
 
-  handleMessage(message: Message) {
+  async handleMessage(message: Message) {
     let localPort: number | undefined;
     switch (message.type) {
       case MessageType.NEW_CONNECTION:
-        localPort = this.portMap.getValue(message.port); 
+        localPort = this.portMap.getValue(message.port);
 
-        if (!localPort) {
+        if (localPort === undefined) {
           this.logger.error(`Recieved connection request for port ${message.port} which has no local port`);
           return;
         }
 
-        this.local.createConnection(message.connectionId, localPort);
+        await this.local.createConnection(message.connectionId, localPort);
         break;
       case MessageType.CLOSED_CONNECTION:
         this.local.removeConnection(message.connectionId);
         break;
       case MessageType.DATA:
         localPort = this.portMap.getValue(message.port);
-        
-        if (!localPort) {
+
+        if (localPort === undefined) {
           this.logger.error(`Recieved data for port ${message.port} which has no local port associated`);
           return;
         }
@@ -64,9 +64,9 @@ export class ClientHandler {
   }
 
   handleLocalData(connectionId: number, localPort: number, data: Uint8Array) {
-    const remotePort = this.portMap.getValue(localPort);
-    
-    if (!remotePort) {
+    const remotePort = this.portMap.getKey(localPort);
+
+    if (remotePort === undefined) {
       this.logger.error(`Recieved data for closed port ${localPort}`);
       return;
     }
@@ -80,9 +80,9 @@ export class ClientHandler {
   }
 
   handleLocalClose(connectionId: number, localPort: number) {
-    const remotePort = this.portMap.getValue(localPort);
-    
-    if (!remotePort) {
+    const remotePort = this.portMap.getKey(localPort);
+
+    if (remotePort === undefined) {
       this.logger.error(`Recieved data for closed port ${localPort}`);
       return;
     }
@@ -105,7 +105,7 @@ export class ClientHandler {
 
   closePort(local: number) {
     const remotePort = this.portMap.getValue(local);
-    if (!remotePort) {
+    if (remotePort === undefined) {
       return;
     }
 

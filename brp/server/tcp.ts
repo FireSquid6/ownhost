@@ -176,7 +176,6 @@ export class TCPReverseProxyServer {
       proxyId: id,
     }
 
-    console.log("onProxyOpen: socket.localPort type:", typeof socket.localPort, "value:", socket.localPort);
     this.portToIds.push(socket.localPort, id);
     this.proxySockets.set(id, socket);
     this.handler.handleProxyOpen(id, socket.localPort);
