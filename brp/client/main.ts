@@ -1,29 +1,38 @@
 import { TCPReverseProxyClient } from "./tcp";
+import { Command } from "@commander-js/extra-typings";
 
-// Parse command line arguments
-const args = process.argv.slice(2);
-const options = {
-  localPort: 3000,
-  remoteAddress: "localhost",
-  remotePort: 8081,
-};
 
-for (let i = 0; i < args.length; i++) {
-  if (args[i] === "--localPort" || args[i] === "-l") {
-    const value = args[i + 1];
-    if (value) options.localPort = parseInt(value);
-    i++;
-  } else if (args[i] === "--remoteAddress" || args[i] === "-a") {
-    const value = args[i + 1];
-    if (value) options.remoteAddress = value;
-    i++;
-  } else if (args[i] === "--remotePort" || args[i] === "-r") {
-    const value = args[i + 1];
-    if (value) options.remotePort = parseInt(value);
-    i++;
-  }
-}
 
-console.log("Starting client with options:", options);
-const client = new TCPReverseProxyClient(options);
-await client.start();
+const command = new Command()
+  .option("--remoteAddress <address>", "The remote address to connect to")
+  .option("--remotePort <port>", "The remote port to connect to")
+  .option("--forward <forwardedPorts>", "The list of forwarded ports in the schema <remote>:<local>,...")
+  .action(async ({ remoteAddress, remotePort, forward }) => {
+    if (!remoteAddress) {
+      console.error("No remote address specified");
+      process.exit(1);
+    }
+    if (!remotePort) {
+      console.error("No remote port specified");
+      process.exit(1);
+    }
+    if (!forward) {
+      console.error("No forwarded ports specified");
+      process.exit(1);
+    }
+
+    const forwardedPorst = new Map();
+    const split = forward.split("\n");
+
+    for (const s of split) {
+      const ports = s.split(":");
+      if (ports.length !== 2) {
+        console.error()
+      }
+    }
+
+
+  })
+
+
+command.parse();

@@ -4,6 +4,7 @@ import { IDGenerator } from "../shared/IDGenerator";
 import { ServerHandler } from "./handler";
 import { encodeMessage, MessageDecoder, type Message } from "../protocol";
 import { Arraymap } from "../shared/arraymap";
+import { Logger } from "../shared/logger";
 
 export interface ServerOptions {
   controlPort: number;
@@ -25,6 +26,7 @@ export class TCPReverseProxyServer {
   private controlListener: TCPSocketListener<ControlSocketData>;
   private handler: ServerHandler;
   private generator: IDGenerator = new IDGenerator();
+  private logger = new Logger("[SERVER] ")
   private decoders: Map<number, MessageDecoder> = new Map();
 
 
@@ -77,7 +79,7 @@ export class TCPReverseProxyServer {
     const socket = this.controlSockets.get(ctrlId);
 
     if (!socket) {
-      console.log(`[SERVER] Error: Tried to send message to ${ctrlId} but has no socket`);
+      this.logger.error(`[SERVER] Error: Tried to send message to ${ctrlId} but has no socket`);
       return;
     }
 
@@ -87,7 +89,7 @@ export class TCPReverseProxyServer {
   private sendData(proxyId: number, data: Uint8Array) {
     const socket = this.proxySockets.get(proxyId);
     if (!socket) {
-      console.log(`[SERVER] Error: Tried to write data to proxyId ${proxyId} which does not exist`);
+      this.logger.error(`[SERVER] Error: Tried to write data to proxyId ${proxyId} which does not exist`);
       return;
     }
     socket.write(data);

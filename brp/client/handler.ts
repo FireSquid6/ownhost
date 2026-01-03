@@ -1,10 +1,12 @@
 import { MessageType, type Message } from "../protocol";
+import { IsomorphicMap } from "../shared/IsomorphicMap";
+import { Logger } from "../shared/logger";
 
 
 export interface LocalConnection {
   sendData(connectionId: number, port: number, data: Uint8Array): void;
-  createConnection(connectionId: number, port: number): void;
-  removeConnection(connectionId: number, port: number): void;
+  createConnection(connectionId: number, localPort: number): Promise<void>;
+  removeConnection(connectionId: number): void;
 }
 
 export interface ClientControlConnection {
@@ -15,6 +17,10 @@ export class ClientHandler {
   private local: LocalConnection;
   private ctrl: ClientControlConnection;
   private onError = (_: string) => {};
+  
+  // remote -> local
+  private portMap: IsomorphicMap<number, number> = new IsomorphicMap();
+  private logger = new Logger("[CLIENT] ")
 
   constructor(local: LocalConnection, ctrl: ClientControlConnection, onError?: (err: string) => void) {
     this.local = local;
@@ -25,15 +31,30 @@ export class ClientHandler {
   }
 
   handleMessage(message: Message) {
+    let localPort: number | undefined;
     switch (message.type) {
       case MessageType.NEW_CONNECTION:
-        this.local.createConnection(message.connectionId, message.port)
+        localPort = this.portMap.getValue(message.port); 
+
+        if (!localPort) {
+          this.logger.error(`Recieved connection request for port ${message.port} which has no local port`);
+          return;
+        }
+
+        this.local.createConnection(message.connectionId, localPort);
         break;
       case MessageType.CLOSED_CONNECTION:
-        this.local.removeConnection(message.connectionId, message.port)
+        this.local.removeConnection(message.connectionId);
         break;
       case MessageType.DATA:
-        this.local.sendData(message.connectionId, message.port, message.data);
+        localPort = this.portMap.getValue(message.port);
+        
+        if (!localPort) {
+          this.logger.error(`Recieved data for port ${message.port} which has no local port associated`);
+          return;
+        }
+
+        this.local.sendData(message.connectionId, localPort, message.data);
         break;
       case MessageType.ERROR:
         console.error(`[CLIENT] ${message.reason}`);
@@ -42,21 +63,55 @@ export class ClientHandler {
     }
   }
 
-  handleLocalData(connectionId: number, port: number, data: Uint8Array) {
+  handleLocalData(connectionId: number, localPort: number, data: Uint8Array) {
+    const remotePort = this.portMap.getValue(localPort);
+    
+    if (!remotePort) {
+      this.logger.error(`Recieved data for closed port ${localPort}`);
+      return;
+    }
+
     this.ctrl.sendMessage({
       type: MessageType.DATA,
-      port,
+      port: remotePort,
       connectionId,
       data,
     });
   }
 
-  handleLocalClose(connectionId: number, port: number) {
+  handleLocalClose(connectionId: number, localPort: number) {
+    const remotePort = this.portMap.getValue(localPort);
+    
+    if (!remotePort) {
+      this.logger.error(`Recieved data for closed port ${localPort}`);
+      return;
+    }
+
     this.ctrl.sendMessage({
       type: MessageType.CLOSED_CONNECTION,
-      port,
+      port: remotePort,
       connectionId,
     })
+  }
 
+  openPort(local: number, remote: number) {
+    this.ctrl.sendMessage({
+      type: MessageType.OPEN_PORT,
+      port: remote,
+    });
+
+    this.portMap.set(remote, local);
+  }
+
+  closePort(local: number) {
+    const remotePort = this.portMap.getValue(local);
+    if (!remotePort) {
+      return;
+    }
+
+    this.ctrl.sendMessage({
+      type: MessageType.CLOSE_PORT,
+      port: remotePort,
+    });
   }
 }

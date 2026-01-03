@@ -1,6 +1,6 @@
 import { test, expect } from "bun:test";
 import { TCPReverseProxyServer } from "../server/old-tcp";
-import { TCPReverseProxyClient } from "../client/tcp";
+import { TCPReverseProxyClient } from "../client/old-tcp";
 
 test("reverse proxy forwards data correctly", async () => {
   const LOCAL_PORT = 9001;

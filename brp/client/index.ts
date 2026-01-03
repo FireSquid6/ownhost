@@ -1,4 +1,4 @@
-import { TCPReverseProxyClient } from "./tcp";
+import { TCPReverseProxyClient } from "./old-tcp";
 import { UDPReverseProxyClient } from "./udp";
 
 interface ProxyOptions {
@@ -57,5 +57,5 @@ export class ReverseProxyClient {
   }
 }
 
-export { TCPReverseProxyClient } from "./tcp";
+export { TCPReverseProxyClient } from "./old-tcp";
 export { UDPReverseProxyClient } from "./udp";
