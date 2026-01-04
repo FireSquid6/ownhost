@@ -8,18 +8,41 @@ import {
 
 describe("Protocol", () => {
   describe("encodeMessage", () => {
-    test("encodes OPEN_PORT message", () => {
+    test("encodes OPEN_PORT message without auth token", () => {
       const msg: Message = {
         type: MessageType.OPEN_PORT,
         port: 8080,
       };
 
       const encoded = encodeMessage(msg);
-      expect(encoded.length).toBe(3);
+      expect(encoded.length).toBe(4);
 
       const view = new DataView(encoded.buffer);
       expect(view.getUint8(0)).toBe(MessageType.OPEN_PORT);
       expect(view.getUint16(1, true)).toBe(8080);
+      expect(view.getUint8(3)).toBe(0); // hasToken = 0
+    });
+
+    test("encodes OPEN_PORT message with auth token", () => {
+      const msg: Message = {
+        type: MessageType.OPEN_PORT,
+        port: 8080,
+        authToken: "secret123",
+      };
+
+      const encoded = encodeMessage(msg);
+      const tokenBytes = new TextEncoder().encode("secret123");
+      expect(encoded.length).toBe(8 + tokenBytes.length);
+
+      const view = new DataView(encoded.buffer);
+      expect(view.getUint8(0)).toBe(MessageType.OPEN_PORT);
+      expect(view.getUint16(1, true)).toBe(8080);
+      expect(view.getUint8(3)).toBe(1); // hasToken = 1
+      expect(view.getUint32(4, true)).toBe(tokenBytes.length);
+
+      const payload = encoded.slice(8);
+      const decoder = new TextDecoder();
+      expect(decoder.decode(payload)).toBe("secret123");
     });
 
     test("encodes NEW_CONNECTION message", () => {
@@ -170,6 +193,43 @@ describe("Protocol", () => {
   });
 
   describe("MessageDecoder", () => {
+    test("decodes OPEN_PORT message without auth token", () => {
+      const msg: Message = {
+        type: MessageType.OPEN_PORT,
+        port: 8080,
+      };
+
+      const encoded = encodeMessage(msg);
+      const decoder = new MessageDecoder();
+      const messages = decoder.decode(encoded);
+
+      expect(messages.length).toBe(1);
+      expect(messages[0]!.type).toBe(MessageType.OPEN_PORT);
+      if (messages[0]!.type === MessageType.OPEN_PORT) {
+        expect(messages[0]!.port).toBe(8080);
+        expect(messages[0]!.authToken).toBeUndefined();
+      }
+    });
+
+    test("decodes OPEN_PORT message with auth token", () => {
+      const msg: Message = {
+        type: MessageType.OPEN_PORT,
+        port: 8080,
+        authToken: "mytoken123",
+      };
+
+      const encoded = encodeMessage(msg);
+      const decoder = new MessageDecoder();
+      const messages = decoder.decode(encoded);
+
+      expect(messages.length).toBe(1);
+      expect(messages[0]!.type).toBe(MessageType.OPEN_PORT);
+      if (messages[0]!.type === MessageType.OPEN_PORT) {
+        expect(messages[0]!.port).toBe(8080);
+        expect(messages[0]!.authToken).toBe("mytoken123");
+      }
+    });
+
     test("decodes single message", () => {
       const msg: Message = {
         type: MessageType.NEW_CONNECTION,
@@ -451,6 +511,53 @@ describe("Protocol", () => {
         expect(messages[0]!.reason).toBe("Very long error message");
       }
     });
+
+    test("handles partial OPEN_PORT message with auth token", () => {
+      const msg: Message = {
+        type: MessageType.OPEN_PORT,
+        port: 9000,
+        authToken: "verylongtokenstring",
+      };
+
+      const encoded = encodeMessage(msg);
+      const decoder = new MessageDecoder();
+
+      // Send partial header
+      let messages = decoder.decode(encoded.slice(0, 5));
+      expect(messages.length).toBe(0);
+
+      // Send rest of header and partial token
+      messages = decoder.decode(encoded.slice(5, 12));
+      expect(messages.length).toBe(0);
+
+      // Send remaining token
+      messages = decoder.decode(encoded.slice(12));
+      expect(messages.length).toBe(1);
+      expect(messages[0]!.type).toBe(MessageType.OPEN_PORT);
+      if (messages[0]!.type === MessageType.OPEN_PORT) {
+        expect(messages[0]!.port).toBe(9000);
+        expect(messages[0]!.authToken).toBe("verylongtokenstring");
+      }
+    });
+
+    test("decodes OPEN_PORT with unicode auth token", () => {
+      const msg: Message = {
+        type: MessageType.OPEN_PORT,
+        port: 7777,
+        authToken: "トークン🔑",
+      };
+
+      const encoded = encodeMessage(msg);
+      const decoder = new MessageDecoder();
+      const messages = decoder.decode(encoded);
+
+      expect(messages.length).toBe(1);
+      expect(messages[0]!.type).toBe(MessageType.OPEN_PORT);
+      if (messages[0]!.type === MessageType.OPEN_PORT) {
+        expect(messages[0]!.port).toBe(7777);
+        expect(messages[0]!.authToken).toBe("トークン🔑");
+      }
+    });
   });
 
   describe("round-trip encoding/decoding", () => {
@@ -459,6 +566,11 @@ describe("Protocol", () => {
         {
           type: MessageType.OPEN_PORT,
           port: 8080,
+        },
+        {
+          type: MessageType.OPEN_PORT,
+          port: 9090,
+          authToken: "myauthtoken",
         },
         {
           type: MessageType.NEW_CONNECTION,
@@ -505,6 +617,15 @@ describe("Protocol", () => {
           ) {
             //@ts-ignore
             expect(decoded[0]!.port).toBe(originalMsg.port);
+
+            // Check authToken for OPEN_PORT
+            if (originalMsg.type === MessageType.OPEN_PORT && decoded[0]!.type === MessageType.OPEN_PORT) {
+              if (originalMsg.authToken) {
+                expect(decoded[0]!.authToken).toBe(originalMsg.authToken);
+              } else {
+                expect(decoded[0]!.authToken).toBeUndefined();
+              }
+            }
           }
         }
 

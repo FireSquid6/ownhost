@@ -1,7 +1,7 @@
 import type { TCPSocketListener } from "bun";
 import type { PortRange } from "../shared/portrange";
 import { IDGenerator } from "../shared/IDGenerator";
-import { ServerHandler } from "./handler";
+import { ServerHandler, type CheckAuthentication } from "./handler";
 import { encodeMessage, MessageDecoder, type Message } from "../protocol";
 import { Arraymap } from "../shared/arraymap";
 import { Logger } from "../shared/logger";
@@ -9,6 +9,7 @@ import { Logger } from "../shared/logger";
 export interface ServerOptions {
   controlPort: number;
   allowedPorts: PortRange;
+  checkAuthentication?: CheckAuthentication;
 }
 
 export interface ControlSocketData {
@@ -54,6 +55,7 @@ export class TCPReverseProxyServer {
 
       },
       this.allowedPorts,
+      options.checkAuthentication,
     )
 
     // TODO - handle error

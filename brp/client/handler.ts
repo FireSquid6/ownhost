@@ -94,10 +94,11 @@ export class ClientHandler {
     })
   }
 
-  openPort(local: number, remote: number) {
+  openPort(local: number, remote: number, authToken?: string) {
     this.ctrl.sendMessage({
       type: MessageType.OPEN_PORT,
       port: remote,
+      authToken,
     });
 
     this.portMap.set(remote, local);

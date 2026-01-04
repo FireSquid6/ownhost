@@ -194,11 +194,11 @@ export class UDPReverseProxyClient {
     this.handler.handleLocalData(connectionId, localPort, array);
   }
 
-  openPort(local: number, remote: number) {
+  openPort(local: number, remote: number, authToken?: string) {
     if (!this.controlSocket) {
       this.logger.fatalError("Tried to open a port before the connection was made");
     }
-    this.handler.openPort(local, remote);
+    this.handler.openPort(local, remote, authToken);
   }
 
   closePort(local: number) {

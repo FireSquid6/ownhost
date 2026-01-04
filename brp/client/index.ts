@@ -34,13 +34,13 @@ export class UnifiedReverseProxyClient {
     this.udpClient.stop();
   }
 
-  openPort(local: number, remote: number, protocol: Protocol = 'both') {
+  openPort(local: number, remote: number, authToken?: string, protocol: Protocol = 'both') {
     if (protocol === 'tcp' || protocol === 'both') {
-      this.tcpClient.openPort(local, remote);
+      this.tcpClient.openPort(local, remote, authToken);
     }
 
     if (protocol === 'udp' || protocol === 'both') {
-      this.udpClient.openPort(local, remote);
+      this.udpClient.openPort(local, remote, authToken);
     }
   }
 

@@ -16,6 +16,9 @@ export interface ProxyConnection {
   closePort(port: number): void;
 }
 
+export type CheckAuthentication = (token: string, port: number) => Promise<boolean>;
+
+
 export class ServerHandler {
   // port -> connectionId (connid on the control)
   private portOwners: BidirectionalMap<number, number> = new BidirectionalMap(); 
@@ -23,12 +26,17 @@ export class ServerHandler {
   private proxy: ProxyConnection;
   private allowedPorts: PortRange;
   private logger = new Logger("[SERVER] ")
+  private checkAuthentication?: CheckAuthentication; 
 
 
-  constructor(ctrl: ControlConnection, proxy: ProxyConnection, allowedPorts: PortRange) {
+  constructor(ctrl: ControlConnection, proxy: ProxyConnection, allowedPorts: PortRange, auth?: CheckAuthentication) {
     this.ctrl = ctrl;
     this.proxy = proxy;
-    this.allowedPorts = allowedPorts
+    this.allowedPorts = allowedPorts;
+
+    if (auth) {
+      this.checkAuthentication = auth;
+    }
   }
 
   handleProxyData(proxyId: number, port: number, data: Uint8Array) {
@@ -112,6 +120,24 @@ export class ServerHandler {
         }
 
         // TODO - send a request to the auth server and check if this port can be allocated
+        if (this.checkAuthentication) {
+          if (!message.authToken) {
+            this.ctrl.sendMessage(ctrlId, {
+              type: MessageType.ERROR,
+              reason: `An authentication token is required`,
+            });
+            return;
+          }
+
+          const ok = await this.checkAuthentication(message.authToken, message.port);
+          if (!ok) {
+            this.ctrl.sendMessage(ctrlId, {
+              type: MessageType.ERROR,
+              reason: `Authentication failed. Your token is invalid.`,
+            });
+            return;
+          }
+        }
 
         this.portOwners.set(message.port, ctrlId);
         this.proxy.openPort(message.port);

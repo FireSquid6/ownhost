@@ -14,6 +14,7 @@ export type Message =
   | {
       type: MessageType.OPEN_PORT;
       port: number;
+      authToken?: string;
     }
   | {
       type: MessageType.NEW_CONNECTION;
@@ -42,7 +43,30 @@ export type Message =
 
 export function encodeMessage(msg: Message): Uint8Array {
   switch (msg.type) {
-    case MessageType.OPEN_PORT:
+    case MessageType.OPEN_PORT: {
+      // Format: [type:1][port:2][hasToken:1][tokenLen:4][token:N]
+      if (msg.authToken) {
+        const encoder = new TextEncoder();
+        const tokenBytes = encoder.encode(msg.authToken);
+        const buffer = new Uint8Array(8 + tokenBytes.length);
+        const view = new DataView(buffer.buffer);
+        view.setUint8(0, msg.type);
+        view.setUint16(1, msg.port, true);
+        view.setUint8(3, 1); // hasToken = 1
+        view.setUint32(4, tokenBytes.length, true);
+        buffer.set(tokenBytes, 8);
+        return buffer;
+      } else {
+        // Format: [type:1][port:2][hasToken:1]
+        const buffer = new Uint8Array(4);
+        const view = new DataView(buffer.buffer);
+        view.setUint8(0, msg.type);
+        view.setUint16(1, msg.port, true);
+        view.setUint8(3, 0); // hasToken = 0
+        return buffer;
+      }
+    }
+
     case MessageType.CLOSE_PORT: {
       // Format: [type:1][port:2]
       const buffer = new Uint8Array(3);
@@ -105,7 +129,33 @@ export class MessageDecoder {
       const view = new DataView(this.buffer.buffer, this.buffer.byteOffset);
       const type = view.getUint8(0) as MessageType;
 
-      if (type === MessageType.OPEN_PORT || type === MessageType.CLOSE_PORT) {
+      if (type === MessageType.OPEN_PORT) {
+        // Format: [type:1][port:2][hasToken:1][tokenLen:4][token:N]
+        if (this.buffer.length < 4) break;
+
+        const port = view.getUint16(1, true);
+        const hasToken = view.getUint8(3);
+
+        if (hasToken === 1) {
+          // Has auth token
+          if (this.buffer.length < 8) break;
+
+          const tokenLen = view.getUint32(4, true);
+          const totalLen = 8 + tokenLen;
+
+          if (this.buffer.length < totalLen) break;
+
+          const decoder = new TextDecoder();
+          const tokenBytes = this.buffer.slice(8, totalLen);
+          const authToken = decoder.decode(tokenBytes);
+          messages.push({ type, port, authToken });
+          this.buffer = this.buffer.slice(totalLen);
+        } else {
+          // No auth token
+          messages.push({ type, port });
+          this.buffer = this.buffer.slice(4);
+        }
+      } else if (type === MessageType.CLOSE_PORT) {
         // Format: [type:1][port:2]
         if (this.buffer.length < 3) break;
 
