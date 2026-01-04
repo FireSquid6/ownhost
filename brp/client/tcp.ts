@@ -5,6 +5,7 @@ import { ClientHandler } from "./handler";
 export interface ClientOptions {
   remotePort: number;
   remoteAddress: string;
+  onError?: (err: string) => void;
 }
 
 export interface LocalSocketData {
@@ -40,7 +41,7 @@ export class TCPReverseProxyClient {
       removeConnection: this.removeConnection,
     }, {
       sendMessage: this.sendMessage
-    })
+    }, options.onError)
   }
 
 

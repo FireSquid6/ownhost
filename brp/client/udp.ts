@@ -5,6 +5,7 @@ import { ClientHandler } from "./handler";
 export interface ClientOptions {
   remotePort: number;
   remoteAddress: string;
+  onError?: (err: string) => void;
 }
 
 interface LocalConnectionInfo {
@@ -45,7 +46,8 @@ export class UDPReverseProxyClient {
       },
       {
         sendMessage: this.sendMessage,
-      }
+      },
+      options.onError
     );
   }
 

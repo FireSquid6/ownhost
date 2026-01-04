@@ -1,6 +1,6 @@
 import type { PortRange } from "../shared/portrange";
 import { IDGenerator } from "../shared/IDGenerator";
-import { ServerHandler } from "./handler";
+import { ServerHandler, type CheckAuthentication } from "./handler";
 import { encodeMessage, MessageDecoder, type Message } from "../protocol";
 import { Arraymap } from "../shared/arraymap";
 import { Logger } from "../shared/logger";
@@ -8,6 +8,7 @@ import { Logger } from "../shared/logger";
 export interface ServerOptions {
   controlPort: number;
   allowedPorts: PortRange;
+  checkAuthentication?: CheckAuthentication;
 }
 
 interface ClientInfo {
@@ -66,6 +67,7 @@ export class UDPReverseProxyServer {
         closeConnection: this.closeConnection,
       },
       this.allowedPorts,
+      options.checkAuthentication,
     );
 
     // Initialize control listener synchronously - note: in constructor
