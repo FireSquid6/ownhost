@@ -4,4 +4,4 @@
 cd "$(dirname "$0")" || exit
 mkdir -p ./bin
 
-bun build ./src/index.ts --compile --outfile ./bin/proxyctrl
+bun build ./src/app.ts --compile --outfile ./bin/proxyctrl
