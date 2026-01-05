@@ -1,30 +1,30 @@
-import { sqliteTable, text, int } from "drizzle-orm/sqlite-core";
+import { pgTable, integer, text, timestamp } from "drizzle-orm/pg-core";
+
+export const usersTable = pgTable("user", {
+  id: text().notNull().primaryKey(),
+  allocatedPorts: integer(),
+  email: text().notNull(),
+  hashedPassword: text().notNull(),
+});
 
 
-export const usersTable = sqliteTable("user", {
-  id: text("id").notNull().primaryKey(),
-  email: text("email").notNull(),
-  hashedPassword: text("hashed_password").notNull(),
-})
+export const sessionsTable = pgTable("session", {
+  id: text().notNull().primaryKey(),
+  userId: text().references(() => usersTable.id).notNull(),
+  // gets one month from now
+  expiresAt: timestamp().notNull().$defaultFn(() => new Date(new Date().setMonth(new Date().getMonth() + 1))),
+});
 
 
-// each server created by a user gets its own id
-export const serversTable = sqliteTable("server", {
-  id: text("id").notNull().primaryKey(),
-  owner: text("owner").references(() => usersTable.id),
-})
+export const proxiesTable = pgTable("proxy", {
+  address: text().notNull().primaryKey(),
+  portRange: text().notNull(),
+});
 
-export const frpServersTable = sqliteTable("frp_servers", {
-  id: text("id").notNull().primaryKey(),
-  ipAddress: text("ip_address").notNull(),
-  region: text("region").notNull(),
-  // this is a string in the form:
-  // number-number, number-number ...
-  //
-  // That enumerates the ports useable by the 
-  usablePorts: text("useable_ports").notNull(),
-})
+export const ownedPorts = pgTable("port", {
+  id: text().notNull().primaryKey(),
+  port: integer(),
+  userId: text().references(() => usersTable.id).notNull(),
+});
 
 
-export const claimedPortsTable = sqliteTable("ports", {
-})
