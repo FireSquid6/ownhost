@@ -6,8 +6,11 @@ import { app } from "./api";
 
 const mainCommand = new Command()
   .name("proxyctrl")
-  .option("-p, --port [port]", "7686")
+  .option("-p, --port [port]")
   .action((options) => {
+    if (!options.port) {
+      options.port = "7686";
+    }
     if (typeof options.port !== "string") {
       console.error("You must provide a port");
       process.exit(1);
@@ -25,4 +28,7 @@ const mainCommand = new Command()
     });
   })
 
+
+
+mainCommand.parse();
 
