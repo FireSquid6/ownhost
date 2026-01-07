@@ -47,4 +47,5 @@ export const ownedPorts = pgTable("ports", {
   userId: text().references(() => usersTable.id).notNull(),
 });
 
+export type OwnedPort = InferSelectModel<typeof ownedPorts>;
 

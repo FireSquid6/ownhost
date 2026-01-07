@@ -1,6 +1,7 @@
 import { db } from "./index";
 import { proxiesTable, ownedPorts, usersTable } from "./schema";
 import { eq, and, count } from "drizzle-orm";
+import type { OwnedPort } from "./schema"
 
 /**
  * Check if all ports in the address's range are allocated
@@ -71,7 +72,7 @@ export async function canAllocatePort(userId: string): Promise<boolean> {
 export async function grantPortToUser(
   userId: string,
   address: string
-): Promise<{ id: string; port: number; proxyAddress: string } | null> {
+): Promise<OwnedPort | null> {
   // Check if user can allocate another port
   const canAllocate = await canAllocatePort(userId);
   if (!canAllocate) {
