@@ -28,7 +28,7 @@ export const cookiePlugin = new Elysia()
 
     const getSessionCookie = () => {
       const cookie = ctx.cookie["session"]?.value;
-      return cookie ?? null;
+      return typeof cookie === "string" ? cookie : null;
     }
 
     const getSessionToken = () => {
