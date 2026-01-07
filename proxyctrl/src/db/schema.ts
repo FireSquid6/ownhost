@@ -33,12 +33,17 @@ export type ResetToken = InferSelectModel<typeof resetTable>;
 
 export const proxiesTable = pgTable("proxies", {
   address: text().notNull().primaryKey(),
-  portRange: text().notNull(),
+  region: text().notNull(),
+  // allowed port range in: portStart-portEnd
+  // you cannot allocate ports outside of that range
+  portStart: integer().notNull(),
+  portEnd: integer().notNull(),
 });
 
 export const ownedPorts = pgTable("ports", {
   id: text().notNull().primaryKey(),
-  port: integer(),
+  proxyAddress: text().notNull().references(() => proxiesTable.address),
+  port: integer().notNull(),
   userId: text().references(() => usersTable.id).notNull(),
 });
 
