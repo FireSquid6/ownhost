@@ -7,7 +7,7 @@ import { eq, and, count } from "drizzle-orm";
  * @param address - The proxy address to check
  * @returns true if the address is full (all ports allocated), false otherwise
  */
-export async function checkIfAddressIsFull(address: string): Promise<boolean> {
+export async function isAddressFull(address: string): Promise<boolean> {
   // Get the proxy configuration
   const [proxy] = await db
     .select()
@@ -35,7 +35,7 @@ export async function checkIfAddressIsFull(address: string): Promise<boolean> {
  * @param userId - The user ID to check
  * @returns true if the user can allocate more ports, false otherwise
  */
-export async function checkIfUserCanAllocatePort(userId: string): Promise<boolean> {
+export async function canAllocatePort(userId: string): Promise<boolean> {
   // Get the user's allocation limit
   const [user] = await db
     .select()
@@ -73,13 +73,13 @@ export async function grantPortToUser(
   address: string
 ): Promise<{ id: string; port: number; proxyAddress: string } | null> {
   // Check if user can allocate another port
-  const canAllocate = await checkIfUserCanAllocatePort(userId);
+  const canAllocate = await canAllocatePort(userId);
   if (!canAllocate) {
     return null;
   }
 
   // Check if address has available ports
-  const isFull = await checkIfAddressIsFull(address);
+  const isFull = await isAddressFull(address);
   if (isFull) {
     return null;
   }

@@ -2,15 +2,35 @@ import { Elysia, t } from "elysia";
 import { authPlugin } from "./auth";
 import { db } from "@/db";
 import { ownedPorts } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
+import { canAllocatePort, grantPortToUser, isAddressFull, revokePortFromUser } from "@/db/ports";
+import { getSessionWithToken } from "@/db/auth";
 
 
 export const portsPlugin = new Elysia()
   // register a port
   .use(authPlugin)
-  .post("/api/ports/register", () => {
-    // check if that address if full
+  .post("/api/ports/register", async ({ forceAuthenticated, body: { address }, status }) => {
+    const { user } = await forceAuthenticated();
 
+    if (await isAddressFull(address)) {
+      return status(400, "Address is full");
+    }
+
+    if (!(await canAllocatePort(user.id))) {
+      return status(401, "User doesn't have any more port allocations");
+    }
+
+    const port = await grantPortToUser(user.id, address);
+
+    if (!port) {
+      return status(500, "Error allocating port");
+    }
+
+    return status(200, {
+      port: port.port,
+      address: port.proxyAddress,
+    });
   }, {
     body: t.Object({
       address: t.String(),
@@ -28,9 +48,24 @@ export const portsPlugin = new Elysia()
     return ports;
   })
   // deregister a port
-  .post("/api/ports/deregister", async ({ forceAuthenticated}) => {
+  .post("/api/ports/deregister", async ({ forceAuthenticated, body: { port, address }, status }) => {
     const { user } = await forceAuthenticated();
 
+    const deleted = await db
+      .delete(ownedPorts)
+      .where(and(
+        eq(ownedPorts.port, port),
+        eq(ownedPorts.proxyAddress, address),
+        eq(ownedPorts.userId, user.id),
+      ))
+
+    if (deleted.length === 0) {
+      return status(401, "You do not own that port");
+    }
+    if (deleted.length > 1) {
+      return status(500, "Multiple copies of the same port deleted");
+    }
+    return status(204);
 
   }, {
     body: t.Object({
@@ -39,8 +74,28 @@ export const portsPlugin = new Elysia()
     })
   })
   // verify the ownership of ports
-  .post("/api/ports/verify-ownership", () => {
+  .post("/api/ports/verify-ownership", async ({ status, body: { port, address, token } }) => {
+    const session = await getSessionWithToken(token);
 
+    if (!session) {
+      return status(401, "Unauthorized");
+    }
+
+    const ownerships = await db
+      .select()
+      .from(ownedPorts)
+      .where(and(
+        eq(ownedPorts.port, port),
+        eq(ownedPorts.proxyAddress, address),
+        eq(ownedPorts.userId, session.user.id),
+      ));
+
+
+    if (ownerships.length === 0) {
+      return status(200, "Authorized");
+    }
+
+    return status(401, "Unauthorized");
   }, {
     body: t.Object({
       port: t.Number(),

@@ -2,7 +2,6 @@ import { Elysia, t } from "elysia";
 import { cookiePlugin } from "./cookie";
 import { getSessionWithToken, createUser } from "@/db/auth";
 import { userExists, validateEmail, validatePassword, createSession, validateResetToken, resetPassword, createResetToken, deleteSesssion } from "@/db/auth";
-import { sendResetEmail } from "@/email";
 
 
 export const authPlugin = new Elysia({ name: "auth" })

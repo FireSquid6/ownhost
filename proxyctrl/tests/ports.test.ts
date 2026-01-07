@@ -3,8 +3,8 @@ import { db } from "../src/db";
 import { ownedPorts } from "../src/db/schema";
 import { createTestUser, createTestProxy } from "./helpers";
 import {
-  checkIfAddressIsFull,
-  checkIfUserCanAllocatePort,
+  isAddressFull,
+  canAllocatePort,
   grantPortToUser,
   revokePortFromUser,
 } from "../src/db/ports";
@@ -20,7 +20,7 @@ describe("Port allocation management", () => {
         portEnd: 8002,
       });
 
-      const isFull = await checkIfAddressIsFull(proxy!.address);
+      const isFull = await isAddressFull(proxy!.address);
       expect(isFull).toBe(false);
     });
 
@@ -39,7 +39,7 @@ describe("Port allocation management", () => {
         userId: user!.id,
       });
 
-      const isFull = await checkIfAddressIsFull(proxy!.address);
+      const isFull = await isAddressFull(proxy!.address);
       expect(isFull).toBe(false);
     });
 
@@ -66,13 +66,13 @@ describe("Port allocation management", () => {
         },
       ]);
 
-      const isFull = await checkIfAddressIsFull(proxy!.address);
+      const isFull = await isAddressFull(proxy!.address);
       expect(isFull).toBe(true);
     });
 
     test("throws error for non-existent address", async () => {
       expect(async () => {
-        await checkIfAddressIsFull("non-existent");
+        await isAddressFull("non-existent");
       }).toThrow("Proxy address non-existent not found");
     });
   });
@@ -80,19 +80,19 @@ describe("Port allocation management", () => {
   describe("checkIfUserCanAllocatePort", () => {
     test("returns false when user has no allocation quota", async () => {
       const user = await createTestUser({ allocatedPorts: 0 });
-      const canAllocate = await checkIfUserCanAllocatePort(user!.id);
+      const canAllocate = await canAllocatePort(user!.id);
       expect(canAllocate).toBe(false);
     });
 
     test("returns false when user has null allocation quota", async () => {
       const user = await createTestUser({ allocatedPorts: null });
-      const canAllocate = await checkIfUserCanAllocatePort(user!.id);
+      const canAllocate = await canAllocatePort(user!.id);
       expect(canAllocate).toBe(false);
     });
 
     test("returns true when user has quota available", async () => {
       const user = await createTestUser({ allocatedPorts: 5 });
-      const canAllocate = await checkIfUserCanAllocatePort(user!.id);
+      const canAllocate = await canAllocatePort(user!.id);
       expect(canAllocate).toBe(true);
     });
 
@@ -115,7 +115,7 @@ describe("Port allocation management", () => {
         },
       ]);
 
-      const canAllocate = await checkIfUserCanAllocatePort(user!.id);
+      const canAllocate = await canAllocatePort(user!.id);
       expect(canAllocate).toBe(false);
     });
 
@@ -130,13 +130,13 @@ describe("Port allocation management", () => {
         userId: user!.id,
       });
 
-      const canAllocate = await checkIfUserCanAllocatePort(user!.id);
+      const canAllocate = await canAllocatePort(user!.id);
       expect(canAllocate).toBe(true);
     });
 
     test("throws error for non-existent user", async () => {
       expect(async () => {
-        await checkIfUserCanAllocatePort("non-existent-user");
+        await canAllocatePort("non-existent-user");
       }).toThrow("User non-existent-user not found");
     });
   });
@@ -356,14 +356,14 @@ describe("Port allocation management", () => {
       // Allocate first port
       const port1 = await grantPortToUser(user!.id, proxy!.address);
       expect(port1).not.toBeNull();
-      expect(await checkIfUserCanAllocatePort(user!.id)).toBe(true);
-      expect(await checkIfAddressIsFull(proxy!.address)).toBe(false);
+      expect(await canAllocatePort(user!.id)).toBe(true);
+      expect(await isAddressFull(proxy!.address)).toBe(false);
 
       // Allocate second port
       const port2 = await grantPortToUser(user!.id, proxy!.address);
       expect(port2).not.toBeNull();
-      expect(await checkIfUserCanAllocatePort(user!.id)).toBe(false); // User quota full
-      expect(await checkIfAddressIsFull(proxy!.address)).toBe(true); // Address full
+      expect(await canAllocatePort(user!.id)).toBe(false); // User quota full
+      expect(await isAddressFull(proxy!.address)).toBe(true); // Address full
 
       // Try to allocate third port (should fail)
       const port3 = await grantPortToUser(user!.id, proxy!.address);
@@ -371,8 +371,8 @@ describe("Port allocation management", () => {
 
       // Revoke first port
       await revokePortFromUser(user!.id, port1!.id);
-      expect(await checkIfUserCanAllocatePort(user!.id)).toBe(true);
-      expect(await checkIfAddressIsFull(proxy!.address)).toBe(false);
+      expect(await canAllocatePort(user!.id)).toBe(true);
+      expect(await isAddressFull(proxy!.address)).toBe(false);
 
       // Reallocate
       const port4 = await grantPortToUser(user!.id, proxy!.address);
