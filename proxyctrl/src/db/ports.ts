@@ -1,7 +1,11 @@
 import { db } from "./index";
 import { proxiesTable, ownedPorts, usersTable } from "./schema";
 import { eq, and, count } from "drizzle-orm";
-import type { OwnedPort } from "./schema"
+import type { OwnedPort, StoredProxy } from "./schema"
+
+// this is just a row in the proxiesTable with the additional
+// property listing the number available
+export type ProxyListing = StoredProxy & { available: number };
 
 /**
  * Check if all ports in the address's range are allocated
@@ -146,4 +150,36 @@ export async function revokePortFromUser(
     .returning();
 
   return result.length > 0;
+}
+
+
+/**
+ * List all proxies with their availability information
+ * @returns Array of proxies with available port counts
+ */
+export async function listProxies(): Promise<ProxyListing[]> {
+  // Get all proxies
+  const proxies = await db.select().from(proxiesTable);
+
+  // For each proxy, calculate available ports
+  const listings = await Promise.all(
+    proxies.map(async (proxy) => {
+      // Count allocated ports for this proxy
+      const [result] = await db
+        .select({ count: count() })
+        .from(ownedPorts)
+        .where(eq(ownedPorts.proxyAddress, proxy.address));
+
+      const allocatedCount = result?.count ?? 0;
+      const totalPorts = proxy.portEnd - proxy.portStart + 1;
+      const available = totalPorts - allocatedCount;
+
+      return {
+        ...proxy,
+        available,
+      };
+    })
+  );
+
+  return listings;
 }

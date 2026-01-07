@@ -40,6 +40,8 @@ export const proxiesTable = pgTable("proxies", {
   portEnd: integer().notNull(),
 });
 
+export type StoredProxy = InferSelectModel<typeof proxiesTable>;
+
 export const ownedPorts = pgTable("ports", {
   id: text().notNull().primaryKey(),
   proxyAddress: text().notNull().references(() => proxiesTable.address),
@@ -48,4 +50,5 @@ export const ownedPorts = pgTable("ports", {
 });
 
 export type OwnedPort = InferSelectModel<typeof ownedPorts>;
+
 

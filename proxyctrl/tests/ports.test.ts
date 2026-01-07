@@ -7,6 +7,7 @@ import {
   canAllocatePort,
   grantPortToUser,
   revokePortFromUser,
+  listProxies,
 } from "../src/db/ports";
 import { eq } from "drizzle-orm";
 import "./setup";
@@ -378,6 +379,102 @@ describe("Port allocation management", () => {
       const port4 = await grantPortToUser(user!.id, proxy!.address);
       expect(port4).not.toBeNull();
       expect(port4?.port).toBe(port1?.port); // Should get the same port number back
+    });
+  });
+
+  describe("listProxies", () => {
+    test("returns proxy with full availability when no ports allocated", async () => {
+      const proxy = await createTestProxy({
+        address: "10.0.0.10",
+        region: "us-west-1",
+        portStart: 8000,
+        portEnd: 8009,
+      });
+
+      const proxies = await listProxies();
+      const found = proxies.find(p => p.address === "10.0.0.10");
+
+      expect(found).toBeDefined();
+      expect(found!.region).toBe("us-west-1");
+      expect(found!.portStart).toBe(8000);
+      expect(found!.portEnd).toBe(8009);
+      expect(found!.available).toBe(10); // 8000-8009 = 10 ports
+    });
+
+    test("returns proxy with reduced availability after allocations", async () => {
+      const user = await createTestUser({ allocatedPorts: 5 });
+      const proxy = await createTestProxy({
+        address: "10.0.0.11",
+        portStart: 8000,
+        portEnd: 8004,
+      });
+
+      // Allocate 2 ports
+      await grantPortToUser(user!.id, proxy!.address);
+      await grantPortToUser(user!.id, proxy!.address);
+
+      const proxies = await listProxies();
+      const found = proxies.find(p => p.address === "10.0.0.11");
+
+      expect(found).toBeDefined();
+      expect(found!.available).toBe(3); // 5 total - 2 allocated = 3 available
+    });
+
+    test("returns proxy with zero availability when full", async () => {
+      const user = await createTestUser({ allocatedPorts: 5 });
+      const proxy = await createTestProxy({
+        address: "10.0.0.12",
+        portStart: 8000,
+        portEnd: 8001,
+      });
+
+      // Fill all ports
+      await grantPortToUser(user!.id, proxy!.address);
+      await grantPortToUser(user!.id, proxy!.address);
+
+      const proxies = await listProxies();
+      const found = proxies.find(p => p.address === "10.0.0.12");
+
+      expect(found).toBeDefined();
+      expect(found!.available).toBe(0);
+    });
+
+    test("returns multiple proxies with correct availability", async () => {
+      const user = await createTestUser({ allocatedPorts: 10 });
+
+      const proxy1 = await createTestProxy({
+        address: "10.0.0.13",
+        region: "us-east-1",
+        portStart: 8000,
+        portEnd: 8004,
+      });
+
+      const proxy2 = await createTestProxy({
+        address: "10.0.0.14",
+        region: "eu-west-1",
+        portStart: 9000,
+        portEnd: 9002,
+      });
+
+      // Allocate 2 ports on proxy1
+      await grantPortToUser(user!.id, proxy1!.address);
+      await grantPortToUser(user!.id, proxy1!.address);
+
+      // Allocate 1 port on proxy2
+      await grantPortToUser(user!.id, proxy2!.address);
+
+      const proxies = await listProxies();
+
+      const p1 = proxies.find(p => p.address === "10.0.0.13");
+      const p2 = proxies.find(p => p.address === "10.0.0.14");
+
+      expect(p1).toBeDefined();
+      expect(p1!.available).toBe(3); // 5 total - 2 allocated
+      expect(p1!.region).toBe("us-east-1");
+
+      expect(p2).toBeDefined();
+      expect(p2!.available).toBe(2); // 3 total - 1 allocated
+      expect(p2!.region).toBe("eu-west-1");
     });
   });
 });

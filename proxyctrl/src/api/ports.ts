@@ -3,7 +3,7 @@ import { authPlugin } from "./auth";
 import { db } from "@/db";
 import { ownedPorts } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
-import { canAllocatePort, grantPortToUser, isAddressFull, revokePortFromUser } from "@/db/ports";
+import { canAllocatePort, grantPortToUser, isAddressFull, listProxies, revokePortFromUser } from "@/db/ports";
 import { getSessionWithToken } from "@/db/auth";
 
 
@@ -104,6 +104,6 @@ export const portsPlugin = new Elysia()
     })
   })
   // get all of the machines that have ports
-  .get("/api/ports/addresses", () => {
-
+  .get("/api/ports/addresses", async () => {
+    return await listProxies();
   })
