@@ -44,7 +44,7 @@ describe("User management", () => {
       .innerJoin(usersTable, eq(sessionsTable.userId, usersTable.id));
 
     expect(sessions).toHaveLength(1);
-    expect(sessions[0]!.user.email).toBe("dave@example.com");
+    expect(sessions[0]!.users.email).toBe("dave@example.com");
   });
 
   test("database is cleaned between tests", async () => {

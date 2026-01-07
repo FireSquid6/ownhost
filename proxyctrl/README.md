@@ -5,43 +5,89 @@ A proxy control service built with Bun, Elysia, and Drizzle ORM.
 
 ## Setup
 
-1. Copy the example environment file and configure it:
-```bash
-cp .env.example .env
-```
-
-2. Set your `DATABASE_URL` in `.env` to point to your Postgres database.
-
-3. Install dependencies:
+1. Install dependencies:
 ```bash
 bun install
 ```
 
+2. Choose your database setup:
+
+### Option A: Docker Database (Recommended)
+
+Start the development database:
+```bash
+bun run db:dev:up
+```
+
+Push schema to database:
+```bash
+bun run db:dev:push
+```
+
+### Option B: Your Own Postgres
+
+Copy the example environment file and configure it:
+```bash
+cp .env.example .env
+```
+
+Set your `DATABASE_URL` in `.env` to point to your Postgres database.
+
 ## Development
 
-Run the development server:
+Run the development server (uses DATABASE_URL from environment):
 ```bash
-bun run dev
+DATABASE_URL=postgresql://dev:dev@localhost:5432/proxyctrl_dev bun run dev
 ```
 
 Or with a custom port:
 ```bash
-bun run src/main.ts --port 8080
+DATABASE_URL=postgresql://dev:dev@localhost:5432/proxyctrl_dev bun run src/main.ts --port 8080
 ```
 
 ## Database Management
 
-### Development Database
+### Development Database (Docker)
 
-Push schema changes to your development database:
+Start the database:
 ```bash
-drizzle-kit push --config=drizzle-dev.config.ts
+bun run db:dev:up
+```
+
+Stop the database (keeps data):
+```bash
+bun run db:dev:down
+```
+
+Reset database (deletes all data):
+```bash
+bun run db:dev:reset
+```
+
+Push schema changes:
+```bash
+bun run db:dev:push
 ```
 
 Generate migrations:
 ```bash
-drizzle-kit generate --config=drizzle-dev.config.ts
+bun run db:dev:generate
 ```
+
+Run migrations:
+```bash
+bun run db:dev:migrate
+```
+
+Open Drizzle Studio (GUI):
+```bash
+bun run db:dev:studio
+```
+
+The development database:
+- Runs on port 5432 (standard Postgres port)
+- Uses persistent volume (data survives container restarts)
+- Credentials: `dev/dev` on database `proxyctrl_dev`
 
 ### Test Database
 
