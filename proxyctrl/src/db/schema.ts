@@ -1,27 +1,42 @@
-import { pgTable, integer, text, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, integer, text, timestamp, boolean } from "drizzle-orm/pg-core";
+import type { InferSelectModel } from "drizzle-orm";
+import { dateOneHourFromNow, dateOneMonthFromNow } from "./dates";
 
-export const usersTable = pgTable("user", {
+export const usersTable = pgTable("users", {
   id: text().notNull().primaryKey(),
   allocatedPorts: integer(),
   email: text().notNull(),
   hashedPassword: text().notNull(),
+  verified: boolean(),
 });
 
+export type User = InferSelectModel<typeof usersTable>;
 
-export const sessionsTable = pgTable("session", {
-  id: text().notNull().primaryKey(),
+
+export const sessionsTable = pgTable("sessions", {
+  token: text().notNull().primaryKey(),
   userId: text().references(() => usersTable.id).notNull(),
   // gets one month from now
-  expiresAt: timestamp().notNull().$defaultFn(() => new Date(new Date().setMonth(new Date().getMonth() + 1))),
+  expiresAt: timestamp().notNull().$defaultFn(dateOneMonthFromNow),
 });
+export type Session = InferSelectModel<typeof sessionsTable>;
+
+export const resetTable = pgTable("resets", {
+  id: text().notNull().unique().primaryKey(),
+  userId: text().notNull().references(() => usersTable.id),
+  expiresAt: timestamp().notNull().$defaultFn(dateOneHourFromNow),
+  key: text().notNull(),
+});
+export type ResetToken = InferSelectModel<typeof resetTable>;
 
 
-export const proxiesTable = pgTable("proxy", {
+
+export const proxiesTable = pgTable("proxies", {
   address: text().notNull().primaryKey(),
   portRange: text().notNull(),
 });
 
-export const ownedPorts = pgTable("port", {
+export const ownedPorts = pgTable("ports", {
   id: text().notNull().primaryKey(),
   port: integer(),
   userId: text().references(() => usersTable.id).notNull(),
