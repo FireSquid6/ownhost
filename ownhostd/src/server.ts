@@ -5,6 +5,7 @@ import { err, success } from "./fallible";
 
 export class MinecraftServer {
   private fs: FileSystem;
+  private subprocess: Bun.Subprocess | null = null;
 
   constructor(filesystem: FileSystem) {
     this.fs = filesystem;
@@ -12,7 +13,7 @@ export class MinecraftServer {
 
   verifyIntegrity(): EmptyFallible {
     // ensure that the java file exists
-    if (!this.fs.exists("java")) {
+    if (!this.fs.exists("./java")) {
       return err("No java executable file");
     }
 
@@ -23,8 +24,14 @@ export class MinecraftServer {
     return success();
   }
 
-  startServer() {
+  startServer(): EmptyFallible {
+    if (this.subprocess !== null) {
+      return err("Server is currently running");
+    }
+    
+    this.subprocess = Bun.spawn(["./java", ""])
 
+    return success();
   }
 
   streamLogs() {
