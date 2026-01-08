@@ -1,4 +1,5 @@
 import type { FileSystem, FileStats } from "../src/filesystem";
+import type { Subprocess, SubprocessFactory, SpawnOptions } from "../src/subprocess";
 import { join } from "node:path";
 
 export class MockFileSystem implements FileSystem {
@@ -159,6 +160,10 @@ export class MockFileSystem implements FileSystem {
     return new MockScopedFileSystem(directory, this);
   }
 
+  getCwd(): string {
+    return "/";
+  }
+
   clear(): void {
     this.files.clear();
     this.directories.clear();
@@ -220,5 +225,91 @@ class MockScopedFileSystem implements FileSystem {
   subsystem(directory: string): FileSystem {
     return new MockScopedFileSystem(this.resolvePath(directory), this.parent);
   }
+
+  getCwd(): string {
+    return this.root;
+  }
 }
 
+export class MockSubprocess implements Subprocess {
+  private stdoutController!: ReadableStreamDefaultController<Uint8Array>;
+  private stderrController!: ReadableStreamDefaultController<Uint8Array>;
+  private exitResolve!: (value: number) => void;
+
+  stdin: WritableStream<Uint8Array>;
+  stdout: ReadableStream<Uint8Array>;
+  stderr: ReadableStream<Uint8Array>;
+  exited: Promise<number>;
+  pid: number;
+
+  commands: string[] = [];
+
+  constructor() {
+    this.pid = Math.floor(Math.random() * 10000);
+
+    this.stdin = new WritableStream<Uint8Array>({
+      write: (chunk) => {
+        const text = new TextDecoder().decode(chunk);
+        this.commands.push(text.trim());
+      },
+    });
+
+    this.stdout = new ReadableStream<Uint8Array>({
+      start: (controller) => {
+        this.stdoutController = controller;
+      },
+    });
+
+    this.stderr = new ReadableStream<Uint8Array>({
+      start: (controller) => {
+        this.stderrController = controller;
+      },
+    });
+
+    this.exited = new Promise<number>((resolve) => {
+      this.exitResolve = resolve;
+    });
+  }
+
+  writeStdout(text: string) {
+    const encoded = new TextEncoder().encode(text);
+    this.stdoutController.enqueue(encoded);
+  }
+
+  writeStderr(text: string) {
+    const encoded = new TextEncoder().encode(text);
+    this.stderrController.enqueue(encoded);
+  }
+
+  exit(code: number = 0) {
+    this.stdoutController.close();
+    this.stderrController.close();
+    this.exitResolve(code);
+  }
+}
+
+export class MockSubprocessFactory implements SubprocessFactory {
+  spawned: MockSubprocess[] = [];
+  lastSpawnedCmd: string[] | null = null;
+  lastSpawnedOptions: SpawnOptions | null = null;
+
+  spawn(cmd: string[], options?: SpawnOptions): Subprocess {
+    this.lastSpawnedCmd = cmd;
+    this.lastSpawnedOptions = options || null;
+
+    const subprocess = new MockSubprocess();
+    this.spawned.push(subprocess);
+
+    return subprocess;
+  }
+
+  getLastSpawned(): MockSubprocess | null {
+    return this.spawned[this.spawned.length - 1] || null;
+  }
+
+  clear() {
+    this.spawned = [];
+    this.lastSpawnedCmd = null;
+    this.lastSpawnedOptions = null;
+  }
+}

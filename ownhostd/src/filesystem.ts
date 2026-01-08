@@ -22,6 +22,7 @@ export interface FileSystem {
   stat(path: string): FileStats | null;
   joinPath(...paths: string[]): string;
   subsystem(direcory: string): FileSystem;
+  getCwd(): string;
 }
 
 export interface FileStats {
@@ -85,6 +86,10 @@ class ScopedFileSystem implements FileSystem {
   subsystem(directory: string): FileSystem {
     return new ScopedFileSystem(this.resolvePath(directory), this.parent);
   }
+
+  getCwd(): string {
+    return this.root;
+  }
 }
 
 export class BunFileSystem implements FileSystem {
@@ -144,6 +149,10 @@ export class BunFileSystem implements FileSystem {
 
   subsystem(directory: string): FileSystem {
     return new ScopedFileSystem(directory, this);
+  }
+
+  getCwd(): string {
+    return process.cwd();
   }
 }
 

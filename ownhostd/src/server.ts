@@ -2,16 +2,28 @@ import type { AsyncEmptyFallible, EmptyFallible } from "./fallible";
 import type { FileSystem } from "./filesystem";
 import { err, success } from "./fallible";
 import { createJavaSymlink } from "./java";
+import { readConfig } from "./config";
+import type { Subprocess, SubprocessFactory } from "./subprocess";
+import { BunSubprocessFactory } from "./subprocess";
 
 
+// make any of these methods async if needed
 export class MinecraftServer {
   private fs: FileSystem;
-  private subprocess: Bun.Subprocess | null = null;
+  private subprocess: Subprocess | null = null;
+  private subprocessFactory: SubprocessFactory;
   private javaVersion: 8 | 16 | 17 | 21;
+  private logBuffer: string[] = [];
+  private readonly MAX_LOG_LINES = 10000;
 
-  constructor(filesystem: FileSystem, javaVersion: 8 | 16 | 17 | 21 = 21) {
+  constructor(
+    filesystem: FileSystem,
+    javaVersion: 8 | 16 | 17 | 21 = 21,
+    subprocessFactory: SubprocessFactory = new BunSubprocessFactory()
+  ) {
     this.fs = filesystem;
     this.javaVersion = javaVersion;
+    this.subprocessFactory = subprocessFactory;
   }
 
   async setupJava(javaInstallDir: string): AsyncEmptyFallible {
@@ -40,16 +52,145 @@ export class MinecraftServer {
     if (this.subprocess !== null) {
       return err("Server is currently running");
     }
-    
-    this.subprocess = Bun.spawn(["./java", "-Xmx8G", "-jar", "server.jar", "nogui"]);
+
+    const [config, configErr] = readConfig(this.fs, ".");
+    if (configErr || !config) {
+      return err(`Failed to read config: ${configErr}`);
+    }
+
+    try {
+      this.subprocess = this.subprocessFactory.spawn(
+        ["./java", `-Xmx${config.ram}`, "-jar", "server.jar", "nogui"],
+        {
+          stdin: "pipe",
+          stdout: "pipe",
+          stderr: "pipe",
+          cwd: this.fs.getCwd(),
+        }
+      );
+
+      this.captureLogsInBackground();
+
+      return success();
+    } catch (e) {
+      this.subprocess = null;
+      return err(`Failed to start server: ${e}`);
+    }
+  }
+
+  private async captureLogsInBackground() {
+    if (!this.subprocess) return;
+
+    const decoder = new TextDecoder();
+    const reader = this.subprocess.stdout.getReader();
+
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        const text = decoder.decode(value);
+        const lines = text.split("\n");
+
+        for (const line of lines) {
+          if (line.trim()) {
+            this.logBuffer.push(line);
+
+            if (this.logBuffer.length > this.MAX_LOG_LINES) {
+              this.logBuffer.shift();
+            }
+          }
+        }
+      }
+    } catch (e) {
+      console.warn(`Log capture stopped: ${e}`);
+    } finally {
+      reader.releaseLock();
+    }
+
+    this.subprocess = null;
+  }
+
+  async stopServer(): AsyncEmptyFallible {
+    if (this.subprocess === null) {
+      return err("Server is not running");
+    }
+
+    try {
+      const writer = this.subprocess.stdin.getWriter();
+      await writer.write(new TextEncoder().encode("stop\n"));
+      writer.releaseLock();
+
+      const exitCode = await Promise.race([
+        this.subprocess.exited,
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error("Timeout")), 30000)
+        ),
+      ]);
+
+      this.logBuffer = [];
+      this.subprocess = null;
+
+      return success();
+    } catch (e) {
+      return err(`Failed to stop server: ${e}`);
+    }
+  }
+
+  async restartServer(): AsyncEmptyFallible {
+    if (this.subprocess === null) {
+      return err("Server is not running");
+    }
+
+    const [, stopErr] = await this.stopServer();
+    if (stopErr) {
+      return err(`Failed to stop server: ${stopErr}`);
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+
+    const [, startErr] = this.startServer();
+    if (startErr) {
+      return err(`Failed to start server: ${startErr}`);
+    }
 
     return success();
   }
 
-  streamLogs() {
+  streamLogs(): ReadableStream<Uint8Array> | null {
+    if (this.subprocess === null) {
+      return null;
+    }
 
+    return this.subprocess.stdout;
   }
 
+  getLogs(n: number): string[] {
+    if (n <= 0) {
+      return [];
+    }
+
+    if (n >= this.logBuffer.length) {
+      return [...this.logBuffer];
+    }
+
+    return this.logBuffer.slice(-n);
+  }
+
+  async sendCommand(line: string): AsyncEmptyFallible {
+    if (this.subprocess === null) {
+      return err("Server is not running");
+    }
+
+    try {
+      const writer = this.subprocess.stdin.getWriter();
+      await writer.write(new TextEncoder().encode(`${line}\n`));
+      writer.releaseLock();
+      return success();
+    } catch (e) {
+      return err(`Failed to send command: ${e}`);
+    }
+  }
 }
 
 
