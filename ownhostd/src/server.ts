@@ -1,16 +1,26 @@
-import { z } from "zod";
+import type { AsyncEmptyFallible, EmptyFallible } from "./fallible";
+import type { FileSystem } from "./filesystem";
+import { err, success } from "./fallible";
 
 
 export class MinecraftServer {
-  private directory: string;
+  private fs: FileSystem;
 
-  constructor(directory: string) {
-    this.directory = directory;
-
+  constructor(filesystem: FileSystem) {
+    this.fs = filesystem;
   }
 
-  verifyIntegrity() {
+  verifyIntegrity(): EmptyFallible {
+    // ensure that the java file exists
+    if (!this.fs.exists("java")) {
+      return err("No java executable file");
+    }
 
+    if (!this.fs.exists("server.jar")) {
+      return err("No server.jar file");
+    }
+
+    return success();
   }
 
   startServer() {
