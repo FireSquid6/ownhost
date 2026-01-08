@@ -4,7 +4,7 @@ import {
   existsSync,
   unlinkSync,
   mkdirSync,
-  rmdirSync,
+  rmSync,
   readdirSync,
   statSync
 } from "node:fs";
@@ -113,7 +113,7 @@ export class BunFileSystem implements FileSystem {
   }
 
   deleteDirectory(path: string, options?: { recursive?: boolean }): void {
-    rmdirSync(path, { recursive: options?.recursive ?? false });
+    rmSync(path, { recursive: options?.recursive ?? false });
   }
 
   readDirectory(path: string): string[] {
