@@ -4,6 +4,7 @@ export interface Subprocess {
   stderr: ReadableStream<Uint8Array>;
   exited: Promise<number>;
   pid: number;
+  kill: (code?: number | NodeJS.Signals) => void;
 }
 
 export interface SpawnOptions {
@@ -27,6 +28,7 @@ export class BunSubprocessFactory implements SubprocessFactory {
       stderr: proc.stderr as ReadableStream<Uint8Array>,
       exited: proc.exited,
       pid: proc.pid,
+      kill: proc.kill,
     };
   }
 }

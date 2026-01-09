@@ -43,7 +43,7 @@ test("startServer fails if already running", () => {
   expect(err).toBe("Server is currently running");
 });
 
-test("stopServer sends stop command and waits for exit", async () => {
+test("stopServer kills process with SIGINT and waits for exit", async () => {
   const fs = new MockFileSystem();
   const subprocessFactory = new MockSubprocessFactory();
 
@@ -57,13 +57,9 @@ test("stopServer sends stop command and waits for exit", async () => {
   const mockProc = subprocessFactory.getLastSpawned();
   expect(mockProc).not.toBeNull();
 
-  // Exit the process after a delay
-  setTimeout(() => mockProc!.exit(0), 100);
-
   const [, err] = await server.stopServer();
 
   expect(err).toBeNull();
-  expect(mockProc!.commands).toContain("stop");
 });
 
 test("stopServer fails if not running", async () => {

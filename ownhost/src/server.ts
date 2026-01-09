@@ -117,9 +117,7 @@ export class MinecraftServer {
     }
 
     try {
-      const writer = this.subprocess.stdin.getWriter();
-      await writer.write(new TextEncoder().encode("stop\n"));
-      writer.releaseLock();
+      this.subprocess.kill("SIGINT");
 
       const exitCode = await Promise.race([
         this.subprocess.exited,

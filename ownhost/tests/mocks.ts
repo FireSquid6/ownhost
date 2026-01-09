@@ -286,6 +286,15 @@ export class MockSubprocess implements Subprocess {
     this.stderrController.close();
     this.exitResolve(code);
   }
+
+  kill(signal?: number | NodeJS.Signals) {
+    // Simulate SIGINT (graceful shutdown) vs other signals
+    if (signal === "SIGINT" || signal === 2) {
+      this.exit(0);
+    } else {
+      this.exit(1);
+    }
+  }
 }
 
 export class MockSubprocessFactory implements SubprocessFactory {
