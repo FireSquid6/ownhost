@@ -11,6 +11,7 @@ import type { FileSystem } from "./filesystem";
 import { MinecraftServer } from "./server";
 import { readConfig, defaultConfig } from "./config";
 import { err, ok, success } from "./fallible";
+import path from "node:path";
 
 export class ServerManager {
   private servers: Map<string, MinecraftServer> = new Map();
@@ -32,7 +33,6 @@ export class ServerManager {
       this.fs.createDirectory("/servers", { recursive: true });
     }
 
-    // Initialize servers from /servers directory
     try {
       const serverEntries = this.fs.readDirectory("/servers");
 
@@ -48,17 +48,19 @@ export class ServerManager {
             console.warn(
               `Skipping server "${serverName}": ${configErr}. Using default config.`
             );
-            // Use default config if config read fails
+            // default config case 
             const serverFs = this.fs.subsystem(serverPath);
-            const server = new MinecraftServer(
-              serverFs,
-              defaultConfig().javaVersion
-            );
+            const server = new MinecraftServer({
+              filesystem: serverFs,
+              javaVersion: defaultConfig().javaVersion
+
+            });
             this.servers.set(serverName, server);
           } else {
-            // Create MinecraftServer with detected Java version
             const serverFs = this.fs.subsystem(serverPath);
-            const server = new MinecraftServer(serverFs, config.javaVersion);
+            const server = new MinecraftServer({ 
+              filesystem: serverFs, javaVersion: config.javaVersion
+            });
             this.servers.set(serverName, server);
           }
         }
@@ -131,7 +133,7 @@ export class ServerManager {
     }
   }
 
-  create(name: string, templateName: string): EmptyFallible {
+  async create(name: string, templateName: string): Promise<EmptyFallible> {
     if (this.servers.has(name)) {
       return err(`Server "${name}" already exists`);
     }
@@ -167,7 +169,11 @@ export class ServerManager {
       }
 
       const serverFs = this.fs.subsystem(serverPath);
-      const minecraftServer = new MinecraftServer(serverFs, config.javaVersion);
+      const minecraftServer = new MinecraftServer({ filesystem: serverFs, javaVersion: config.javaVersion });
+
+      // we need to escape from the filesystem abstraction for just a second
+      const javaInstallDirectory = path.join(this.fs.getCwd(), "java");
+      await minecraftServer.setupJava(javaInstallDirectory);
 
       this.servers.set(name, minecraftServer);
 
