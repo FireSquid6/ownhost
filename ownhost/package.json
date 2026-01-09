@@ -1,5 +1,5 @@
 {
-  "name": "ownhostd",
+  "name": "ownhost",
   "module": "index.ts",
   "type": "module",
   "private": true,
@@ -10,6 +10,8 @@
     "typescript": "^5"
   },
   "dependencies": {
+    "@commander-js/extra-typings": "^14.0.0",
+    "commander": "^14.0.2",
     "zod": "^4.3.5"
   }
 }
