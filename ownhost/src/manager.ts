@@ -101,6 +101,17 @@ export class ServerManager {
     return Array.from(this.servers.values());
   }
 
+  getAllWithNames(): Array<{ name: string; server: MinecraftServer }> {
+    return Array.from(this.servers.entries()).map(([name, server]) => ({
+      name,
+      server,
+    }));
+  }
+
+  getServerNames(): string[] {
+    return Array.from(this.servers.keys());
+  }
+
   private copyDirectory(fromPath: string, toPath: string): EmptyFallible {
     try {
       this.fs.createDirectory(toPath, { recursive: true });

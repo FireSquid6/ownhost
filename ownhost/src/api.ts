@@ -1,18 +1,214 @@
-import { Elysia } from "elysia";
+import { Elysia, t } from "elysia";
 import type { ServerManager } from "./manager";
-
 
 const app = new Elysia()
   .state("manager", {} as ServerManager)
-  .get("")
 
+  .get("/servers", ({ store }) => {
+    const manager = store.manager as ServerManager;
+    const servers = manager.getServerNames();
+    return { servers };
+  })
+
+  .post(
+    "/servers/:name/start",
+    async ({ params, store }) => {
+      const manager = store.manager as ServerManager;
+      const [server, serverErr] = manager.getServer(params.name);
+
+      if (serverErr) {
+        return { success: false, error: serverErr };
+      }
+
+      const [, startErr] = server!.startServer();
+      if (startErr) {
+        return { success: false, error: startErr };
+      }
+
+      return { success: true };
+    },
+    {
+      params: t.Object({
+        name: t.String(),
+      }),
+    }
+  )
+
+  // Stop a server
+  .post(
+    "/servers/:name/stop",
+    async ({ params, store }) => {
+      const manager = store.manager as ServerManager;
+      const [server, serverErr] = manager.getServer(params.name);
+
+      if (serverErr) {
+        return { success: false, error: serverErr };
+      }
+
+      const [, stopErr] = await server!.stopServer();
+      if (stopErr) {
+        return { success: false, error: stopErr };
+      }
+
+      return { success: true };
+    },
+    {
+      params: t.Object({
+        name: t.String(),
+      }),
+    }
+  )
+
+  .post(
+    "/servers/:name/restart",
+    async ({ params, store }) => {
+      const manager = store.manager as ServerManager;
+      const [server, serverErr] = manager.getServer(params.name);
+
+      if (serverErr) {
+        return { success: false, error: serverErr };
+      }
+
+      const [, restartErr] = await server!.restartServer();
+      if (restartErr) {
+        return { success: false, error: restartErr };
+      }
+
+      return { success: true };
+    },
+    {
+      params: t.Object({
+        name: t.String(),
+      }),
+    }
+  )
+
+  .post(
+    "/servers/:name/command",
+    async ({ params, body, store }) => {
+      const manager = store.manager as ServerManager;
+      const [server, serverErr] = manager.getServer(params.name);
+
+      if (serverErr) {
+        return { success: false, error: serverErr };
+      }
+
+      const [, cmdErr] = await server!.sendCommand(body.command);
+      if (cmdErr) {
+        return { success: false, error: cmdErr };
+      }
+
+      return { success: true };
+    },
+    {
+      params: t.Object({
+        name: t.String(),
+      }),
+      body: t.Object({
+        command: t.String(),
+      }),
+    }
+  )
+
+  .get(
+    "/servers/:name/logs",
+    ({ params, query, store }) => {
+      const manager = store.manager as ServerManager;
+      const [server, serverErr] = manager.getServer(params.name);
+
+      if (serverErr) {
+        return { success: false, error: serverErr };
+      }
+
+      const lines = query.lines ? parseInt(query.lines, 10) : 100;
+      const logs = server!.getLogs(lines);
+
+      return { success: true, logs };
+    },
+    {
+      params: t.Object({
+        name: t.String(),
+      }),
+      query: t.Object({
+        lines: t.Optional(t.String()),
+      }),
+    }
+  )
+
+  // Stream logs (Server-Sent Events)
+  .get(
+    "/servers/:name/logs/stream",
+    ({ params, store }) => {
+      const manager = store.manager as ServerManager;
+      const [server, serverErr] = manager.getServer(params.name);
+
+      if (serverErr) {
+        return new Response(JSON.stringify({ error: serverErr }), {
+          status: 404,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+
+      const stream = server!.streamLogs();
+      if (!stream) {
+        return new Response(
+          JSON.stringify({ error: "Server is not running" }),
+          {
+            status: 400,
+            headers: { "Content-Type": "application/json" },
+          }
+        );
+      }
+
+      // Transform the raw bytes stream to SSE format
+      const reader = stream.getReader();
+      const decoder = new TextDecoder();
+
+      const sseStream = new ReadableStream({
+        async start(controller) {
+          try {
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done) break;
+
+              const text = decoder.decode(value, { stream: true });
+              const lines = text.split("\n");
+
+              for (const line of lines) {
+                if (line.trim()) {
+                  const sseMessage = `data: ${JSON.stringify({ log: line })}\n\n`;
+                  controller.enqueue(new TextEncoder().encode(sseMessage));
+                }
+              }
+            }
+          } catch (error) {
+            controller.error(error);
+          } finally {
+            controller.close();
+          }
+        },
+      });
+
+      return new Response(sseStream, {
+        headers: {
+          "Content-Type": "text/event-stream",
+          "Cache-Control": "no-cache",
+          Connection: "keep-alive",
+        },
+      });
+    },
+    {
+      params: t.Object({
+        name: t.String(),
+      }),
+    }
+  );
 
 export function startApp(manager: ServerManager, port: number) {
   app.store.manager = manager;
   app.listen(port, () => {
     console.log(`App listening on port ${port}`);
-  })
+  });
 }
-
 
 export type App = typeof app;
