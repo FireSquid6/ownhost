@@ -12,7 +12,7 @@ test("startServer spawns subprocess with correct arguments", () => {
   fs.addFile("server.jar", "");
   writeConfig(fs, ".", { javaVersion: 17, ram: "8G" });
 
-  const server = new MinecraftServer(fs, 17, subprocessFactory);
+  const server = new MinecraftServer({ filesystem: fs, javaVersion: 17, subprocessFactory });
 
   const [, err] = server.startServer();
 
@@ -35,7 +35,7 @@ test("startServer fails if already running", () => {
   fs.addFile("server.jar", "");
   writeConfig(fs, ".", { javaVersion: 17, ram: "8G" });
 
-  const server = new MinecraftServer(fs, 17, subprocessFactory);
+  const server = new MinecraftServer({ filesystem: fs, javaVersion: 17, subprocessFactory });
 
   server.startServer();
   const [, err] = server.startServer();
@@ -51,7 +51,7 @@ test("stopServer kills process with SIGINT and waits for exit", async () => {
   fs.addFile("server.jar", "");
   writeConfig(fs, ".", { javaVersion: 17, ram: "8G" });
 
-  const server = new MinecraftServer(fs, 17, subprocessFactory);
+  const server = new MinecraftServer({ filesystem: fs, javaVersion: 17, subprocessFactory });
   server.startServer();
 
   const mockProc = subprocessFactory.getLastSpawned();
@@ -66,7 +66,7 @@ test("stopServer fails if not running", async () => {
   const fs = new MockFileSystem();
   const subprocessFactory = new MockSubprocessFactory();
 
-  const server = new MinecraftServer(fs, 17, subprocessFactory);
+  const server = new MinecraftServer({ filesystem: fs, javaVersion: 17, subprocessFactory });
 
   const [, err] = await server.stopServer();
 
@@ -81,7 +81,7 @@ test("getLogs returns buffered log lines", async () => {
   fs.addFile("server.jar", "");
   writeConfig(fs, ".", { javaVersion: 17, ram: "8G" });
 
-  const server = new MinecraftServer(fs, 17, subprocessFactory);
+  const server = new MinecraftServer({ filesystem: fs, javaVersion: 17, subprocessFactory });
   server.startServer();
 
   const mockProc = subprocessFactory.getLastSpawned();
@@ -100,7 +100,7 @@ test("getLogs returns buffered log lines", async () => {
 
 test("getLogs returns empty array when n <= 0", () => {
   const fs = new MockFileSystem();
-  const server = new MinecraftServer(fs, 17, new MockSubprocessFactory());
+  const server = new MinecraftServer({ filesystem: fs, javaVersion: 17, subprocessFactory: new MockSubprocessFactory() });
 
   expect(server.getLogs(0)).toEqual([]);
   expect(server.getLogs(-5)).toEqual([]);
@@ -114,7 +114,7 @@ test("getLogs returns all logs when n >= buffer length", async () => {
   fs.addFile("server.jar", "");
   writeConfig(fs, ".", { javaVersion: 17, ram: "8G" });
 
-  const server = new MinecraftServer(fs, 17, subprocessFactory);
+  const server = new MinecraftServer({ filesystem: fs, javaVersion: 17, subprocessFactory });
   server.startServer();
 
   const mockProc = subprocessFactory.getLastSpawned();
@@ -139,7 +139,7 @@ test("sendCommand writes to stdin", async () => {
   fs.addFile("server.jar", "");
   writeConfig(fs, ".", { javaVersion: 17, ram: "8G" });
 
-  const server = new MinecraftServer(fs, 17, subprocessFactory);
+  const server = new MinecraftServer({ filesystem: fs, javaVersion: 17, subprocessFactory });
   server.startServer();
 
   const mockProc = subprocessFactory.getLastSpawned();
@@ -151,7 +151,7 @@ test("sendCommand writes to stdin", async () => {
 
 test("sendCommand fails if not running", async () => {
   const fs = new MockFileSystem();
-  const server = new MinecraftServer(fs, 17, new MockSubprocessFactory());
+  const server = new MinecraftServer({ filesystem: fs, javaVersion: 17, subprocessFactory: new MockSubprocessFactory() });
 
   const [, err] = await server.sendCommand("say Hello");
 
@@ -160,7 +160,7 @@ test("sendCommand fails if not running", async () => {
 
 test("verifyIntegrity checks for java executable", () => {
   const fs = new MockFileSystem();
-  const server = new MinecraftServer(fs, 17, new MockSubprocessFactory());
+  const server = new MinecraftServer({ filesystem: fs, javaVersion: 17, subprocessFactory: new MockSubprocessFactory() });
 
   const [, err] = server.verifyIntegrity();
   expect(err).toBe("No java executable file");
@@ -168,7 +168,7 @@ test("verifyIntegrity checks for java executable", () => {
 
 test("verifyIntegrity checks for server.jar", () => {
   const fs = new MockFileSystem();
-  const server = new MinecraftServer(fs, 17, new MockSubprocessFactory());
+  const server = new MinecraftServer({ filesystem: fs, javaVersion: 17, subprocessFactory: new MockSubprocessFactory() });
 
   fs.addFile("./java", "");
   const [, err] = server.verifyIntegrity();
@@ -177,7 +177,7 @@ test("verifyIntegrity checks for server.jar", () => {
 
 test("verifyIntegrity succeeds when all files exist", () => {
   const fs = new MockFileSystem();
-  const server = new MinecraftServer(fs, 17, new MockSubprocessFactory());
+  const server = new MinecraftServer({ filesystem: fs, javaVersion: 17, subprocessFactory: new MockSubprocessFactory() });
 
   fs.addFile("./java", "");
   fs.addFile("server.jar", "");
@@ -193,7 +193,7 @@ test("startServer fails when config cannot be read", () => {
   fs.addFile("server.jar", "");
   // No config file created
 
-  const server = new MinecraftServer(fs, 17, subprocessFactory);
+  const server = new MinecraftServer({ filesystem: fs, javaVersion: 17, subprocessFactory });
 
   const [, err] = server.startServer();
 
@@ -202,7 +202,7 @@ test("startServer fails when config cannot be read", () => {
 
 test("streamLogs returns null when not running", () => {
   const fs = new MockFileSystem();
-  const server = new MinecraftServer(fs, 17, new MockSubprocessFactory());
+  const server = new MinecraftServer({ filesystem: fs, javaVersion: 17, subprocessFactory: new MockSubprocessFactory() });
 
   expect(server.streamLogs()).toBeNull();
 });
@@ -215,7 +215,7 @@ test("streamLogs returns stdout stream when running", () => {
   fs.addFile("server.jar", "");
   writeConfig(fs, ".", { javaVersion: 17, ram: "8G" });
 
-  const server = new MinecraftServer(fs, 17, subprocessFactory);
+  const server = new MinecraftServer({ filesystem: fs, javaVersion: 17, subprocessFactory });
   server.startServer();
 
   const stream = server.streamLogs();

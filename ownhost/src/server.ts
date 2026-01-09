@@ -7,6 +7,13 @@ import type { Subprocess, SubprocessFactory } from "./subprocess";
 import { BunSubprocessFactory } from "./subprocess";
 
 
+export interface MinecraftServerOptions {
+  filesystem: FileSystem;
+  javaVersion?: 8 | 16 | 17 | 21;
+  subprocessFactory?: SubprocessFactory;
+  stopTimeoutMs?: number;
+}
+
 // make any of these methods async if needed
 export class MinecraftServer {
   private fs: FileSystem;
@@ -15,15 +22,13 @@ export class MinecraftServer {
   private javaVersion: 8 | 16 | 17 | 21;
   private logBuffer: string[] = [];
   private readonly MAX_LOG_LINES = 10000;
+  private stopTimeoutMs: number;
 
-  constructor(
-    filesystem: FileSystem,
-    javaVersion: 8 | 16 | 17 | 21 = 21,
-    subprocessFactory: SubprocessFactory = new BunSubprocessFactory()
-  ) {
-    this.fs = filesystem;
-    this.javaVersion = javaVersion;
-    this.subprocessFactory = subprocessFactory;
+  constructor(options: MinecraftServerOptions) {
+    this.fs = options.filesystem;
+    this.javaVersion = options.javaVersion ?? 21;
+    this.subprocessFactory = options.subprocessFactory ?? new BunSubprocessFactory();
+    this.stopTimeoutMs = options.stopTimeoutMs ?? 30000;
   }
 
   async setupJava(javaInstallDir: string): AsyncEmptyFallible {
@@ -122,7 +127,7 @@ export class MinecraftServer {
       const exitCode = await Promise.race([
         this.subprocess.exited,
         new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error("Timeout")), 30000)
+          setTimeout(() => reject(new Error("Timeout")), this.stopTimeoutMs)
         ),
       ]);
 

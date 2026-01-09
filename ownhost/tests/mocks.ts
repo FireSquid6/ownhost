@@ -235,6 +235,8 @@ export class MockSubprocess implements Subprocess {
   private stdoutController!: ReadableStreamDefaultController<Uint8Array>;
   private stderrController!: ReadableStreamDefaultController<Uint8Array>;
   private exitResolve!: (value: number) => void;
+  private hasExited = false;
+  private autoExitOnKill = true;
 
   stdin: WritableStream<Uint8Array>;
   stdout: ReadableStream<Uint8Array>;
@@ -282,18 +284,27 @@ export class MockSubprocess implements Subprocess {
   }
 
   exit(code: number = 0) {
+    if (this.hasExited) return;
+    this.hasExited = true;
     this.stdoutController.close();
     this.stderrController.close();
     this.exitResolve(code);
   }
 
   kill(signal?: number | NodeJS.Signals) {
-    // Simulate SIGINT (graceful shutdown) vs other signals
-    if (signal === "SIGINT" || signal === 2) {
-      this.exit(0);
-    } else {
-      this.exit(1);
+    // By default, auto-exit when killed (simulates normal process behavior)
+    // Tests can disable this to test timeout scenarios
+    if (this.autoExitOnKill) {
+      if (signal === "SIGINT" || signal === 2) {
+        this.exit(0);
+      } else {
+        this.exit(1);
+      }
     }
+  }
+
+  disableAutoExit() {
+    this.autoExitOnKill = false;
   }
 }
 
