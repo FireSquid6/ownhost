@@ -12,15 +12,22 @@ import { MinecraftServer } from "./server";
 import { readConfig, defaultConfig } from "./config";
 import { err, ok, success } from "./fallible";
 import path from "node:path";
+import type { SubprocessFactory } from "./subprocess";
 
 export class ServerManager {
   private servers: Map<string, MinecraftServer> = new Map();
   private fs: FileSystem;
   private cleanupOnFailure: boolean;
+  private subprocessFactory?: SubprocessFactory;
 
-  constructor(fs: FileSystem, cleanupOnFailure: boolean = true) {
+  constructor(
+    fs: FileSystem,
+    cleanupOnFailure: boolean = true,
+    subprocessFactory?: SubprocessFactory
+  ) {
     this.fs = fs;
     this.cleanupOnFailure = cleanupOnFailure;
+    this.subprocessFactory = subprocessFactory;
 
     // Create required directory structure
     if (!this.fs.exists("/templates")) {
@@ -48,18 +55,20 @@ export class ServerManager {
             console.warn(
               `Skipping server "${serverName}": ${configErr}. Using default config.`
             );
-            // default config case 
+            // default config case
             const serverFs = this.fs.subsystem(serverPath);
             const server = new MinecraftServer({
               filesystem: serverFs,
-              javaVersion: defaultConfig().javaVersion
-
+              javaVersion: defaultConfig().javaVersion,
+              subprocessFactory: this.subprocessFactory,
             });
             this.servers.set(serverName, server);
           } else {
             const serverFs = this.fs.subsystem(serverPath);
-            const server = new MinecraftServer({ 
-              filesystem: serverFs, javaVersion: config.javaVersion
+            const server = new MinecraftServer({
+              filesystem: serverFs,
+              javaVersion: config.javaVersion,
+              subprocessFactory: this.subprocessFactory,
             });
             this.servers.set(serverName, server);
           }
@@ -180,7 +189,11 @@ export class ServerManager {
       }
 
       const serverFs = this.fs.subsystem(serverPath);
-      const minecraftServer = new MinecraftServer({ filesystem: serverFs, javaVersion: config.javaVersion });
+      const minecraftServer = new MinecraftServer({
+        filesystem: serverFs,
+        javaVersion: config.javaVersion,
+        subprocessFactory: this.subprocessFactory,
+      });
 
       // we need to escape from the filesystem abstraction for just a second
       const javaInstallDirectory = path.join(this.fs.getCwd(), "java");
