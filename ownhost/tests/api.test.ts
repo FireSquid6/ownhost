@@ -214,16 +214,58 @@ test("POST /servers/:name/restart - fails if server not running", async () => {
   expect(response.data?.error).toContain("not running");
 }, 2000);
 
-// SKIPPED: SSE streaming tests
-// Issue: streamLogs() returns stdout which is already locked by captureLogsInBackground()
-// A ReadableStream can only have one active reader. Need to implement broadcast/tee mechanism
-// or choose between buffering and streaming.
-test.skip("GET /servers/:name/logs/stream - streams logs with SSE", async () => {
-  // This test is skipped due to stream locking issue
-  expect(true).toBe(true);
-});
+test("GET /servers/:name/logs/stream - streams logs with SSE", async () => {
+  // Start server
+  subprocessFactory.clear();
+  await api.servers({ name: "test-server" }).start.post();
 
-test.skip("GET /servers/:name/logs/stream - fails if server not running", async () => {
-  // This test is skipped due to stream locking issue
-  expect(true).toBe(true);
+  const mockProc = subprocessFactory.getLastSpawned();
+
+  // Wait for log capture to start
+  await new Promise((resolve) => setTimeout(resolve, 50));
+
+  // Write some logs BEFORE starting to read
+  mockProc?.writeStdout("Test log line 1\n");
+  mockProc?.writeStdout("Test log line 2\n");
+
+  // Small delay to ensure logs are in the stream
+  await new Promise((resolve) => setTimeout(resolve, 10));
+
+  // Make a raw fetch request for SSE streaming
+  const response = await fetch(
+    `http://localhost:${port}/servers/test-server/logs/stream`
+  );
+
+  expect(response.status).toBe(200);
+  expect(response.headers.get("content-type")).toBe("text/event-stream");
+
+  // Read a bit of the stream
+  const reader = response.body?.getReader();
+  const decoder = new TextDecoder();
+
+  if (reader) {
+    const { value } = await reader.read();
+    const text = decoder.decode(value);
+
+    expect(text).toContain("data:");
+    expect(text).toContain("Test log line 1");
+
+    reader.cancel();
+  }
+
+  // Cleanup
+  setTimeout(() => mockProc?.exit(0), 50);
+  await api.servers({ name: "test-server" }).stop.post();
+}, 10000); // Increase timeout
+
+test("GET /servers/:name/logs/stream - fails if server not running", async () => {
+  subprocessFactory.clear();
+
+  const response = await fetch(
+    `http://localhost:${port}/servers/nonexistent/logs/stream`
+  );
+
+  expect(response.status).toBe(404);
+  const data = await response.json();
+  expect(data.error).toContain("not found");
 });

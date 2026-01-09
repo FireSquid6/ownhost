@@ -23,6 +23,7 @@ export class MinecraftServer {
   private logBuffer: string[] = [];
   private readonly MAX_LOG_LINES = 10000;
   private stopTimeoutMs: number;
+  private streamableOutput: ReadableStream<Uint8Array> | null = null;
 
   constructor(options: MinecraftServerOptions) {
     this.fs = options.filesystem;
@@ -74,20 +75,23 @@ export class MinecraftServer {
         }
       );
 
-      this.captureLogsInBackground();
+      // Tee the stdout stream so we can both buffer and stream logs
+      const [bufferStream, streamableStream] = this.subprocess.stdout.tee();
+      this.streamableOutput = streamableStream;
+
+      this.captureLogsInBackground(bufferStream);
 
       return success();
     } catch (e) {
       this.subprocess = null;
+      this.streamableOutput = null;
       return err(`Failed to start server: ${e}`);
     }
   }
 
-  private async captureLogsInBackground() {
-    if (!this.subprocess) return;
-
+  private async captureLogsInBackground(stream: ReadableStream<Uint8Array>) {
     const decoder = new TextDecoder();
-    const reader = this.subprocess.stdout.getReader();
+    const reader = stream.getReader();
 
     try {
       while (true) {
@@ -133,6 +137,7 @@ export class MinecraftServer {
 
       this.logBuffer = [];
       this.subprocess = null;
+      this.streamableOutput = null;
 
       return success();
     } catch (e) {
@@ -161,11 +166,7 @@ export class MinecraftServer {
   }
 
   streamLogs(): ReadableStream<Uint8Array> | null {
-    if (this.subprocess === null) {
-      return null;
-    }
-
-    return this.subprocess.stdout;
+    return this.streamableOutput;
   }
 
   getLogs(n: number): string[] {
