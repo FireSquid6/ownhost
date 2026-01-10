@@ -41,41 +41,47 @@ export class ServerManager {
     }
 
     try {
-      const serverEntries = this.fs.readDirectory("/servers");
-
-      for (const serverName of serverEntries) {
-        const serverPath = this.fs.joinPath("/servers", serverName);
-        const stats = this.fs.stat(serverPath);
-
-        if (stats?.isDirectory) {
-          // Read config to get Java version
-          const [config, configErr] = readConfig(this.fs, serverPath);
-
-          if (configErr || !config) {
-            console.warn(
-              `Skipping server "${serverName}": ${configErr}. Using default config.`
-            );
-            // default config case
-            const serverFs = this.fs.subsystem(serverPath);
-            const server = new MinecraftServer({
-              filesystem: serverFs,
-              javaVersion: defaultConfig().javaVersion,
-              subprocessFactory: this.subprocessFactory,
-            });
-            this.servers.set(serverName, server);
-          } else {
-            const serverFs = this.fs.subsystem(serverPath);
-            const server = new MinecraftServer({
-              filesystem: serverFs,
-              javaVersion: config.javaVersion,
-              subprocessFactory: this.subprocessFactory,
-            });
-            this.servers.set(serverName, server);
-          }
-        }
-      }
+      this.initializeServers();
     } catch (e) {
       console.warn(`Failed to initialize servers from /servers: ${e}`);
+    }
+  }
+
+  private initializeServers() {
+    const serverEntries = this.fs.readDirectory("/servers");
+
+    for (const serverName of serverEntries) {
+      const serverPath = this.fs.joinPath("/servers", serverName);
+      const stats = this.fs.stat(serverPath);
+
+      if (!stats?.isDirectory) {
+        continue;
+      }
+
+      // Read config to get Java version
+      const [config, configErr] = readConfig(this.fs, serverPath);
+
+      if (configErr || !config) {
+        console.warn(
+          `Skipping server "${serverName}": ${configErr}. Using default config.`
+        );
+        // default config case
+        const serverFs = this.fs.subsystem(serverPath);
+        const server = new MinecraftServer({
+          filesystem: serverFs,
+          javaVersion: defaultConfig().javaVersion,
+          subprocessFactory: this.subprocessFactory,
+        });
+        this.servers.set(serverName, server);
+      } else {
+        const serverFs = this.fs.subsystem(serverPath);
+        const server = new MinecraftServer({
+          filesystem: serverFs,
+          javaVersion: config.javaVersion,
+          subprocessFactory: this.subprocessFactory,
+        });
+        this.servers.set(serverName, server);
+      }
     }
   }
 

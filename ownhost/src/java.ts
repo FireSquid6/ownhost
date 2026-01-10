@@ -153,7 +153,7 @@ export async function reinstallJava(directory: string): AsyncEmptyFallible {
     return err(`Failed to create temp directory: ${e}`);
   }
 
-  const versions = [8, 16, 17, 21] as const;
+  const versions = [8, 17, 21] as const;
   const downloadResults = await Promise.all(
     versions.map(async (version) => {
       const downloadPath = join(tempDir, `java-${version}.archive`);
