@@ -156,13 +156,16 @@ const app = new Elysia()
     })
   })
 
-  .delete("/servers/:name", async ({ store, params }) => {
+  .delete("/servers/:name", async ({ store, params, status }) => {
     const manager = store.manager;
 
     const [_, err] = await manager.delete(params.name);
 
-    if (err)
+    if (err !== null) {
+      return status(500, `Error creating server: ${err}`);
+    }
 
+    return status(204, "No Content");
   })
 
   // Stream logs (Server-Sent Events)
