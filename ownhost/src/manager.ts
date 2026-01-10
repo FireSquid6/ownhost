@@ -203,7 +203,12 @@ export class ServerManager {
 
       // we need to escape from the filesystem abstraction for just a second
       const javaInstallDirectory = path.join(this.fs.getCwd(), "java");
-      await minecraftServer.setupJava(javaInstallDirectory);
+      const [_, e] = await minecraftServer.setupJava(javaInstallDirectory);
+
+      if (e !== null) {
+        return err(`Error insalling server: ${e}`);
+      }
+
 
       this.servers.set(name, minecraftServer);
 

@@ -22,6 +22,7 @@ export interface SubprocessFactory {
 export class BunSubprocessFactory implements SubprocessFactory {
   spawn(cmd: string[], options?: SpawnOptions): Subprocess {
     const proc = Bun.spawn(cmd, options);
+
     return {
       stdin: proc.stdin as unknown as WritableStream<Uint8Array>,
       stdout: proc.stdout as ReadableStream<Uint8Array>,
@@ -32,3 +33,8 @@ export class BunSubprocessFactory implements SubprocessFactory {
     };
   }
 }
+
+const proc = Bun.spawn(["echo", "hello"], {
+  stdin: "pipe"
+})
+

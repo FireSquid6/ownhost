@@ -5,6 +5,7 @@ import { createJavaSymlink } from "./java";
 import { readConfig } from "./config";
 import type { Subprocess, SubprocessFactory } from "./subprocess";
 import { BunSubprocessFactory } from "./subprocess";
+import path from "path";
 
 
 export interface MinecraftServerOptions {
@@ -33,7 +34,8 @@ export class MinecraftServer {
   }
 
   async setupJava(javaInstallDir: string): AsyncEmptyFallible {
-    const symlinkPath = this.fs.joinPath("./java");
+    const symlinkPath = path.join(this.fs.getCwd(), "java");
+    console.log(`Initializing java to ${symlinkPath}`);
     return await createJavaSymlink(
       this.javaVersion,
       javaInstallDir,

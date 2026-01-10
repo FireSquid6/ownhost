@@ -2,7 +2,6 @@ import { Elysia, t } from "elysia";
 import type { ServerManager } from "./manager";
 
 // TODO routes:
-// - list templates
 // - list running servers
 // - server performance
 const app = new Elysia()
@@ -12,6 +11,12 @@ const app = new Elysia()
     const manager = store.manager as ServerManager;
     const servers = manager.getServerNames();
     return { servers };
+  })
+
+  .get("/templates", ({ store }) => {
+    const manager = store.manager as ServerManager;
+    const templates = manager.getTemplateNames();
+    return { templates };
   })
 
   .post(

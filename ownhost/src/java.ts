@@ -217,6 +217,7 @@ export async function createJavaSymlink(
   symlinkPath: string
 ): AsyncEmptyFallible {
   const javaVersionDir = join(baseDirectory, `java-${targetVersion}`);
+  console.log(`Symlinking java ${targetVersion} to ${baseDirectory}`);
 
   if (!existsSync(javaVersionDir)) {
     return err(`Java ${targetVersion} not found at ${javaVersionDir}`);

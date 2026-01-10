@@ -39,6 +39,97 @@ clientCommand
     }
   });
 
+// Create a new server
+clientCommand
+  .command("create")
+  .description("Create a new server from a template")
+  .argument("<name>", "Name of the new server")
+  .argument("<template>", "Name of the template to use")
+  .action(async (name, template, _, cmd) => {
+    const url = cmd.parent?.parent?.opts().url || "http://localhost:9009";
+    const api = getTreaty(url);
+
+    try {
+      console.log(`Creating server "${name}" from template "${template}"...`);
+      const response = await api.servers.post({ name, template });
+
+      if (response.status === 201) {
+        console.log(`Server "${name}" created successfully`);
+      } else {
+        console.error(`Failed to create server: ${response.data || response.error}`);
+        process.exit(1);
+      }
+    } catch (error) {
+      console.error(`Error: ${error}`);
+      process.exit(1);
+    }
+  });
+
+// Delete a server
+clientCommand
+  .command("delete")
+  .alias("rm")
+  .description("Delete a server")
+  .argument("<name>", "Name of the server to delete")
+  .option("-f, --force", "Skip confirmation prompt")
+  .action(async (name, options, cmd) => {
+    const url = cmd.parent?.opts().url || "http://localhost:9009";
+    const api = getTreaty(url);
+
+    // Confirmation prompt (unless --force is used)
+    if (!options.force) {
+      console.log(`WARNING: This will permanently delete server "${name}" and all its data.`);
+      console.log('Use --force to skip this confirmation.');
+      console.error('Deletion cancelled. Use --force to confirm.');
+      process.exit(1);
+    }
+
+    try {
+      console.log(`Deleting server "${name}"...`);
+      const response = await api.servers({ name }).delete();
+
+      if (response.status === 204) {
+        console.log(`Server "${name}" deleted successfully`);
+      } else {
+        console.error(`Failed to delete server: ${response.data || response.error}`);
+        process.exit(1);
+      }
+    } catch (error) {
+      console.error(`Error: ${error}`);
+      process.exit(1);
+    }
+  });
+
+// List available templates
+clientCommand
+  .command("templates")
+  .description("List available server templates")
+  .action(async (_, cmd) => {
+    const url = cmd.parent?.opts().url || "http://localhost:9009";
+    const api = getTreaty(url);
+
+    try {
+      const response = await api.templates.get();
+
+      if (response.data) {
+        console.log("Available templates:");
+        if (response.data.templates.length === 0) {
+          console.log("  (no templates)");
+        } else {
+          response.data.templates.forEach((template) => {
+            console.log(`  - ${template}`);
+          });
+        }
+      } else {
+        console.error("Failed to fetch templates");
+        process.exit(1);
+      }
+    } catch (error) {
+      console.error(`Error: ${error}`);
+      process.exit(1);
+    }
+  });
+
 // Start a server
 clientCommand
   .command("start")
