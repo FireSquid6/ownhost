@@ -89,6 +89,10 @@ export class MinecraftServer {
     }
   }
 
+  isRunning(): boolean {
+    return this.subprocess !== null;
+  }
+
   private async captureLogsInBackground(stream: ReadableStream<Uint8Array>) {
     const decoder = new TextDecoder();
     const reader = stream.getReader();

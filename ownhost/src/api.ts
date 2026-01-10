@@ -1,6 +1,10 @@
 import { Elysia, t } from "elysia";
 import type { ServerManager } from "./manager";
 
+// TODO routes:
+// - list templates
+// - list running servers
+// - server performance
 const app = new Elysia()
   .state("manager", {} as ServerManager)
 
@@ -134,6 +138,32 @@ const app = new Elysia()
       }),
     }
   )
+
+  .post("/servers", async ({ store, body, status }) => {
+    const manager = store.manager
+
+    const [_, err] = await manager.create(body.name, body.template);
+
+    if (err !== null) {
+      return status(500, `Error creating server: ${err}`); 
+    }
+
+    return status(201, "Created");
+  }, {
+    body: t.Object({
+      name: t.String(),
+      template: t.String(),
+    })
+  })
+
+  .delete("/servers/:name", async ({ store, params }) => {
+    const manager = store.manager;
+
+    const [_, err] = await manager.delete(params.name);
+
+    if (err)
+
+  })
 
   // Stream logs (Server-Sent Events)
   .get(

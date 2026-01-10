@@ -216,12 +216,24 @@ export class ServerManager {
     }
   }
 
-  delete(name: string): EmptyFallible {
+  async delete(name: string): Promise<EmptyFallible> {
     if (!this.servers.has(name)) {
       return err(`Server "${name}" not found`);
     }
 
+    const s = this.servers.get(name)!;
+
+    if (s.isRunning()) {
+      const [_, e] = await s.stopServer();
+
+      if (e !== null) {
+        return err(`Error stopping server: ${e}`);
+      }
+    }
+
+
     this.servers.delete(name);
+
 
     const serverPath = this.fs.joinPath("/servers", name);
     try {

@@ -2,6 +2,10 @@ import { Command } from "@commander-js/extra-typings";
 import path from "path";
 import fs from "fs";
 import { reinstallJava } from "./java";
+import { BunFileSystem } from "./filesystem";
+import { ServerManager } from "./manager";
+import { startApp } from "./api";
+import { clientCommand } from "./client-cli";
 
 
 function toAbsolute(filepath: string) {
@@ -32,11 +36,23 @@ const javaCommand = new Command()
 const mainCommand = new Command()
   .option("-p, --port [port]", "The port to host the api on", "9009")
   .option("-d, --directory <directory>", "The directory to use")
-  .action(async ({ port, directory }) => {
+  .action(async ({ port: portString, directory }) => {
     if (!directory) {
       console.error("Must specify a directory");
       process.exit(1);
     }
+
+    if (typeof portString !== "string") {
+      console.error("Port must be specified");
+      process.exit(1);
+    }
+
+    let port = parseInt(portString);
+    if (isNaN(port)) {
+      console.error("Port must be a valid number");
+      process.exit(1);
+    }
+
 
     fs.mkdirSync(directory, { recursive: true });
     if (!fs.existsSync(path.join(directory, "java"))) {
@@ -50,10 +66,17 @@ const mainCommand = new Command()
       }
     }
 
-    const serverManager = 
+    const absoluteDirectory = toAbsolute(directory);
+
+    const filesystem = new BunFileSystem();
+    const scoped = filesystem.subsystem(absoluteDirectory);
+    const manager = new ServerManager(scoped);
+    
+    startApp(manager, port);
   })
 
 
 mainCommand.addCommand(javaCommand);
+mainCommand.addCommand(clientCommand);
 mainCommand.parse();
 
