@@ -23,8 +23,18 @@ export class BunSubprocessFactory implements SubprocessFactory {
   spawn(cmd: string[], options?: SpawnOptions): Subprocess {
     const proc = Bun.spawn(cmd, options);
 
+    const stdin = new WritableStream<Uint8Array>({
+      write(data) {
+        if (proc.stdin) {
+          proc.stdin.write(data);
+        } else {
+          throw new Error("Tried to write to a non-piped stdin");
+        }
+      }
+    });
+
     return {
-      stdin: proc.stdin as unknown as WritableStream<Uint8Array>,
+      stdin: stdin,
       stdout: proc.stdout as ReadableStream<Uint8Array>,
       stderr: proc.stderr as ReadableStream<Uint8Array>,
       exited: proc.exited,
@@ -33,8 +43,4 @@ export class BunSubprocessFactory implements SubprocessFactory {
     };
   }
 }
-
-const proc = Bun.spawn(["echo", "hello"], {
-  stdin: "pipe"
-})
 
