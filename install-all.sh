@@ -3,21 +3,11 @@
 
 cd "$(dirname "$0")" || exit
 
+cd ownhost
+bun run build.ts
+cp out/ownhost ~/.local/bin
+cd .. 
 
-cd ownhostd || exit
-go build .
-
-cp ownhostd ~/.local/bin/
-cd ..
-echo "Built and installed ownhostd"
+echo "Built and installed ownhost"
 
 
-# cd mcserver || exit
-# ./build-all-versions.sh
-# cd ..
-
-cd cli || exit
-./build.sh
-cp bin/ownhost-cmd ~/.local/bin
-
-echo "Built and installed ownhost-cmd"
