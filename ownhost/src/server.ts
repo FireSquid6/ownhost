@@ -33,6 +33,7 @@ export class MinecraftServer {
     this.stopTimeoutMs = options.stopTimeoutMs ?? 30000;
   }
 
+
   async setupJava(javaInstallDir: string): AsyncEmptyFallible {
     const symlinkPath = path.join(this.fs.getCwd(), "java");
     console.log(`Initializing java to ${symlinkPath}`);

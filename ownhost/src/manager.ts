@@ -221,6 +221,10 @@ export class ServerManager {
     }
   }
 
+  async closeAll() {
+    await Promise.all(this.servers.values().map((v) => v.stopServer()));
+  }
+
   async delete(name: string): Promise<EmptyFallible> {
     if (!this.servers.has(name)) {
       return err(`Server "${name}" not found`);
