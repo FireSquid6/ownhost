@@ -94,8 +94,6 @@ export class TCPReverseProxyClient {
 
   private sendMessage = (message: Message): void => {
     if (!this.controlSocket) {
-      console.log(message);
-      console.log(this.bufferedMessages);
       this.bufferedMessages.push(message);
     } else {
       const msg = encodeMessage(message);
@@ -114,6 +112,12 @@ export class TCPReverseProxyClient {
   private onControlClose = (_: Bun.Socket) => {
     this.logger.log("Connection to control socket closed");
     this.controlSocket = null;
+
+    // disconnect all
+    for (const [i, socket] of this.localSockets) {
+      socket.close();
+      this.localSockets.delete(i);
+    }
   }
 
   private onControlData = (_: Bun.Socket, data: Buffer) => {

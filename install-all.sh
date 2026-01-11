@@ -3,6 +3,8 @@
 
 cd "$(dirname "$0")" || exit
 
+mkdir -p ~/.local/bin
+
 cd ownhost
 bun run build.ts
 cp out/ownhost ~/.local/bin
