@@ -11,4 +11,11 @@ cd ..
 echo "Built and installed ownhost"
 
 
-cd 
+cd brp 
+
+bun run build.ts
+
+cp out/brps ~/.local/bin
+cp out/brpc ~/.local/bin
+
+echo "Build and installed brps and brpc"

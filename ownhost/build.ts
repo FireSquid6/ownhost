@@ -15,4 +15,4 @@ await Bun.build({
     outfile: "./out/ownhost"
   },
   sourcemap: "inline",
-})
+});
