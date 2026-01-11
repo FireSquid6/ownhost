@@ -35,6 +35,7 @@ export class BunSubprocessFactory implements SubprocessFactory {
 
     return {
       stdin: stdin,
+      // these can just be used as readable streams
       stdout: proc.stdout as ReadableStream<Uint8Array>,
       stderr: proc.stderr as ReadableStream<Uint8Array>,
       exited: proc.exited,
