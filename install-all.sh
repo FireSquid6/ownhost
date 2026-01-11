@@ -11,3 +11,4 @@ cd ..
 echo "Built and installed ownhost"
 
 
+cd 
