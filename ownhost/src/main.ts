@@ -6,6 +6,7 @@ import { BunFileSystem } from "./filesystem";
 import { ServerManager } from "./manager";
 import { startApp } from "./api";
 import { clientCommand } from "./client-cli";
+import { setupProxy } from "./proxy";
 
 
 function toAbsolute(filepath: string) {
@@ -38,8 +39,9 @@ const serverCommand = new Command()
   .name("serve")
   .description("Serves ownhost using the provided directory on the given port")
   .option("-p, --port [port]", "The port to host the api on", "9009")
+  .option("--proxy [proxyAddress]", "The address:port to forward to")
   .option("-d, --directory <directory>", "The directory to use")
-  .action(async ({ port: portString, directory }) => {
+  .action(async ({ port: portString, directory, proxy }) => {
     if (!directory) {
       console.error("Must specify a directory");
       process.exit(1);
@@ -48,6 +50,25 @@ const serverCommand = new Command()
     if (typeof portString !== "string") {
       console.error("Port must be specified");
       process.exit(1);
+    }
+
+    if (typeof proxy === "string") {
+      const [address, proxyPortString] = proxy.split(":");
+
+      if (address === undefined || proxyPortString === undefined) {
+        console.error("Incorrect proxy format");
+        process.exit(1);
+
+      }
+
+      const proxyPort = parseInt(proxyPortString);
+
+      if (isNaN(proxyPort)) {
+        console.error("Incorrect proxy format");
+        process.exit(1);
+      }
+
+      await setupProxy(address, proxyPort);
     }
 
     let port = parseInt(portString);
