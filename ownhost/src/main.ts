@@ -14,6 +14,7 @@ function toAbsolute(filepath: string) {
 
 const javaCommand = new Command()
   .name("reinstall-java")
+  .description("Installs the java versions needed for minecraft.")
   .option("--javaDir <directory>", "The java directory to use")
   .action(async ({ javaDir }) => {
     if (javaDir === undefined) {
@@ -33,7 +34,9 @@ const javaCommand = new Command()
     console.log(`Java installed to ${javaDir}`);
   })
 
-const mainCommand = new Command()
+const serverCommand = new Command()
+  .name("serve")
+  .description("Serves ownhost using the provided directory on the given port")
   .option("-p, --port [port]", "The port to host the api on", "9009")
   .option("-d, --directory <directory>", "The directory to use")
   .action(async ({ port: portString, directory }) => {
@@ -75,8 +78,14 @@ const mainCommand = new Command()
     startApp(manager, port);
   })
 
+const mainCommand = new Command()
+  .action((_, cmd) => {
+    cmd.help();
+  });
+  
 
 mainCommand.addCommand(javaCommand);
 mainCommand.addCommand(clientCommand);
+mainCommand.addCommand(serverCommand)
 mainCommand.parse();
 
