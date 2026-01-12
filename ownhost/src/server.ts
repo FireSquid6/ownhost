@@ -6,6 +6,7 @@ import { readConfig } from "./config";
 import type { Subprocess, SubprocessFactory } from "./subprocess";
 import { BunSubprocessFactory } from "./subprocess";
 import path from "path";
+import { addCleanup } from "./cleanup";
 
 
 export interface MinecraftServerOptions {
@@ -31,6 +32,12 @@ export class MinecraftServer {
     this.javaVersion = options.javaVersion ?? 21;
     this.subprocessFactory = options.subprocessFactory ?? new BunSubprocessFactory();
     this.stopTimeoutMs = options.stopTimeoutMs ?? 30000;
+
+    addCleanup(async () => {
+      if (this.subprocess) {
+        await this.stopServer();
+      }
+    });
   }
 
 

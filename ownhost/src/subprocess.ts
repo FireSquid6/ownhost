@@ -40,7 +40,8 @@ export class BunSubprocessFactory implements SubprocessFactory {
       stderr: proc.stderr as ReadableStream<Uint8Array>,
       exited: proc.exited,
       pid: proc.pid,
-      kill: proc.kill,
+      // Bind kill to maintain correct 'this' context
+      kill: (signal?: number | NodeJS.Signals) => proc.kill(signal),
     };
   }
 }
