@@ -11,12 +11,19 @@ const OwnhostConfigSchema = z.object({
     z.literal(21),
   ]),
   ram: z.string(),
+  // when starting, the server.properties needs to be updated with this
+  localServerPort: z.number(),
+  proxies: z.array(z.object({
+    localPort: z.number(),
+    remotePort: z.number(),
+    remoteAddress: z.string(),
+  })),
 });
 
 export type OwnhostConfig = z.infer<typeof OwnhostConfigSchema>;
 
 export function defaultConfig(): OwnhostConfig {
-  return { javaVersion: 21, ram: "8G" };
+  return { javaVersion: 21, ram: "8G", localServerPort: 25565, proxies: [] };
 }
 
 export function readConfig(
