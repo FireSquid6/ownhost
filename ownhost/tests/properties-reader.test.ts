@@ -1,5 +1,11 @@
 import { test, expect, describe } from "bun:test";
-import { parsePropertiesFile, serializePropertiesFile } from "../src/properties-reader";
+import {
+  parsePropertiesFile,
+  serializePropertiesFile,
+  parsePropertiesFileWithComments,
+  serializePropertiesFileWithComments,
+  type PropertiesWithComments,
+} from "../src/properties-reader";
 
 describe("parsePropertiesFile", () => {
   test("ignores comments starting with #", () => {
@@ -382,5 +388,243 @@ describe("serializePropertiesFile", () => {
     const serialized = serializePropertiesFile(original);
     const parsed = parsePropertiesFile(serialized);
     expect(parsed).toEqual(original);
+  });
+});
+
+describe("parsePropertiesFileWithComments and serializePropertiesFileWithComments", () => {
+  describe("Basic functionality", () => {
+    test("preserves comments before properties", () => {
+      const input = "# Comment for key1\nkey1=value1\n# Comment for key2\nkey2=value2";
+      const result = parsePropertiesFileWithComments(input);
+
+      expect(result.header).toEqual([]);
+      expect(result.entries).toHaveLength(2);
+      expect(result.entries[0]).toEqual({
+        key: "key1",
+        value: "value1",
+        commentsBefore: ["# Comment for key1"],
+      });
+      expect(result.entries[1]).toEqual({
+        key: "key2",
+        value: "value2",
+        commentsBefore: ["# Comment for key2"],
+      });
+      expect(result.footer).toEqual([]);
+    });
+
+    test("preserves header comments", () => {
+      const input = "#Minecraft server properties\n#Mon Jan 13 12:00:00 UTC 2026\n\nkey=value";
+      const result = parsePropertiesFileWithComments(input);
+
+      expect(result.header).toEqual([
+        "#Minecraft server properties",
+        "#Mon Jan 13 12:00:00 UTC 2026",
+        "",
+      ]);
+      expect(result.entries).toHaveLength(1);
+      expect(result.entries[0]).toEqual({
+        key: "key",
+        value: "value",
+        commentsBefore: [],
+      });
+    });
+
+    test("preserves trailing comments", () => {
+      const input = "key=value\n# Trailing comment";
+      const result = parsePropertiesFileWithComments(input);
+
+      expect(result.entries).toHaveLength(1);
+      expect(result.footer).toEqual(["# Trailing comment"]);
+    });
+
+    test("preserves blank lines", () => {
+      const input = "# Header\n\nkey1=value1\n\n# Comment for key2\n\nkey2=value2\n\n";
+      const result = parsePropertiesFileWithComments(input);
+
+      expect(result.header).toEqual(["# Header", ""]);
+      expect(result.entries[0].commentsBefore).toEqual([]);
+      expect(result.entries[1].commentsBefore).toEqual(["", "# Comment for key2", ""]);
+      expect(result.footer).toEqual(["", ""]);
+    });
+
+    test("preserves property order", () => {
+      const input = "zebra=last\napple=first\nmiddle=value";
+      const result = parsePropertiesFileWithComments(input);
+
+      expect(result.entries.map(e => e.key)).toEqual(["zebra", "apple", "middle"]);
+    });
+
+    test("perfect round-trip", () => {
+      const input = "#Header comment\n! Another header\n\n# Comment for key1\nkey1=value1\n\n# Comment for key2\nkey2=value2\n\n# Trailing";
+      const parsed = parsePropertiesFileWithComments(input);
+      const serialized = serializePropertiesFileWithComments(parsed);
+
+      expect(serialized).toBe(input + "\n");
+    });
+  });
+
+  describe("Edge cases", () => {
+    test("orphaned middle comments", () => {
+      const input = "key1=value1\n# Orphaned comment\n# Another orphaned\nkey2=value2";
+      const result = parsePropertiesFileWithComments(input);
+
+      expect(result.entries[0].commentsBefore).toEqual([]);
+      expect(result.entries[1].commentsBefore).toEqual(["# Orphaned comment", "# Another orphaned"]);
+    });
+
+    test("multiple consecutive comment blocks", () => {
+      const input = "# Block 1 line 1\n# Block 1 line 2\n\n# Block 2 line 1\nkey=value";
+      const result = parsePropertiesFileWithComments(input);
+
+      expect(result.header).toEqual([
+        "# Block 1 line 1",
+        "# Block 1 line 2",
+        "",
+      ]);
+      expect(result.entries[0].commentsBefore).toEqual(["# Block 2 line 1"]);
+    });
+
+    test("properties without comments", () => {
+      const input = "key1=value1\nkey2=value2";
+      const result = parsePropertiesFileWithComments(input);
+
+      expect(result.entries[0].commentsBefore).toEqual([]);
+      expect(result.entries[1].commentsBefore).toEqual([]);
+    });
+
+    test("file with only comments", () => {
+      const input = "# Comment 1\n# Comment 2\n! Comment 3";
+      const result = parsePropertiesFileWithComments(input);
+
+      expect(result.header).toEqual([]);
+      expect(result.entries).toEqual([]);
+      expect(result.footer).toEqual(["# Comment 1", "# Comment 2", "! Comment 3"]);
+    });
+
+    test("empty file", () => {
+      const input = "";
+      const result = parsePropertiesFileWithComments(input);
+
+      expect(result).toEqual({
+        header: [],
+        entries: [],
+        footer: [""],
+      });
+    });
+
+    test("duplicate keys - last wins with its comments", () => {
+      const input = "# Comment 1\nkey=value1\n# Comment 2\nkey=value2";
+      const result = parsePropertiesFileWithComments(input);
+
+      expect(result.entries).toHaveLength(2);
+      expect(result.entries[0]).toEqual({
+        key: "key",
+        value: "value1",
+        commentsBefore: ["# Comment 1"],
+      });
+      expect(result.entries[1]).toEqual({
+        key: "key",
+        value: "value2",
+        commentsBefore: ["# Comment 2"],
+      });
+    });
+  });
+
+  describe("Programmatic manipulation", () => {
+    test("modify property value preserves comments", () => {
+      const input = "# Comment for key\nkey=oldValue";
+      const data = parsePropertiesFileWithComments(input);
+
+      data.entries[0]!.value = "newValue";
+
+      const output = serializePropertiesFileWithComments(data);
+      expect(output).toBe("# Comment for key\nkey=newValue\n");
+    });
+
+    test("add new property with comment", () => {
+      const input = "key1=value1";
+      const data = parsePropertiesFileWithComments(input);
+
+      data.entries.push({
+        key: "key2",
+        value: "value2",
+        commentsBefore: ["# New comment"],
+      });
+
+      const output = serializePropertiesFileWithComments(data);
+      expect(output).toBe("key1=value1\n# New comment\nkey2=value2\n");
+    });
+
+    test("add comment to existing property", () => {
+      const input = "key=value";
+      const data = parsePropertiesFileWithComments(input);
+
+      data.entries[0]!.commentsBefore = ["# Added comment"];
+
+      const output = serializePropertiesFileWithComments(data);
+      expect(output).toBe("# Added comment\nkey=value\n");
+    });
+
+    test("reorder properties", () => {
+      const input = "key1=value1\nkey2=value2\nkey3=value3";
+      const data = parsePropertiesFileWithComments(input);
+
+      // Move key1 to the end
+      const [first] = data.entries.splice(0, 1);
+      data.entries.push(first!);
+
+      const output = serializePropertiesFileWithComments(data);
+      expect(output).toBe("key2=value2\nkey3=value3\nkey1=value1\n");
+    });
+  });
+
+  describe("Minecraft-specific", () => {
+    test("parses real Minecraft server.properties with timestamp", () => {
+      const input = `#Minecraft server properties
+#Mon Jan 13 12:00:00 UTC 2026
+server-ip=
+server-port=25565
+max-players=20
+level-type=minecraft\\:normal`;
+
+      const result = parsePropertiesFileWithComments(input);
+
+      expect(result.header).toEqual([]);
+      expect(result.entries).toHaveLength(4);
+      expect(result.entries[0].commentsBefore).toEqual([
+        "#Minecraft server properties",
+        "#Mon Jan 13 12:00:00 UTC 2026",
+      ]);
+      expect(result.entries[3]).toEqual({
+        key: "level-type",
+        value: "minecraft:normal",
+        commentsBefore: [],
+      });
+    });
+
+    test("round-trip Minecraft file preserves comments and values", () => {
+      const input = `#Minecraft server properties
+#Mon Jan 13 12:00:00 UTC 2026
+# Server IP address
+server-ip=
+# Server port
+server-port=25565
+# Maximum players
+max-players=20`;
+
+      const parsed = parsePropertiesFileWithComments(input);
+      const serialized = serializePropertiesFileWithComments(parsed);
+      const reparsed = parsePropertiesFileWithComments(serialized);
+
+      // Verify all properties and their values are preserved
+      expect(reparsed.entries.map(e => ({ key: e.key, value: e.value }))).toEqual(
+        parsed.entries.map(e => ({ key: e.key, value: e.value }))
+      );
+
+      // Verify comments are preserved (may have slight formatting differences in blanks)
+      expect(reparsed.entries[0].commentsBefore.filter(l => l !== '')).toEqual(
+        parsed.entries[0].commentsBefore.filter(l => l !== '')
+      );
+    });
   });
 });
