@@ -4,7 +4,7 @@ export function parsePropertiesFile(text: string): Record<string, string> {
 
   let i = 0;
   while (i < lines.length) {
-    let line = lines[i];
+    let line = lines[i]!;
     i++;
 
     // Handle line continuation
@@ -14,7 +14,7 @@ export function parsePropertiesFile(text: string): Record<string, string> {
 
       if (i < lines.length) {
         // Add the next line, removing leading whitespace
-        line += lines[i].replace(/^[ \t\f]+/, '');
+        line += lines[i]!.replace(/^[ \t\f]+/, '');
         i++;
       } else {
         break;
