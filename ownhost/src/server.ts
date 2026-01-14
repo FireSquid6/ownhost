@@ -7,6 +7,7 @@ import type { Subprocess, SubprocessFactory } from "./subprocess";
 import { BunSubprocessFactory } from "./subprocess";
 import path from "path";
 import { addCleanup } from "./cleanup";
+import { parsePropertiesFileWithComments, serializePropertiesFileWithComments } from "./properties-reader";
 
 
 export interface MinecraftServerOptions {
@@ -62,6 +63,44 @@ export class MinecraftServer {
     }
 
     return success();
+  }
+
+  // get and set values in the server.properties file
+  //
+  // These do not change if the server is running
+  setProperty(key: string, value: string, comment?: string): void{
+    const text = this.fs.readFile("./server.properties");
+    const properties = parsePropertiesFileWithComments(text);
+
+
+    // we don't need to worry about this being "slow," since there will
+    // only ever be like 50 properties at most, and we have already iterated
+    // through the file anyways
+    const property = properties.entries.find(p => p.key === key);
+
+    if (property) {
+      property.value = value;
+      property.commentsBefore = comment !== undefined ? [comment] : property.commentsBefore;
+    } else {
+      properties.entries.push({
+        key,
+        value,
+        commentsBefore: comment === undefined ? [] : [comment],
+      });
+    }
+
+    const serialized = serializePropertiesFileWithComments(properties);
+    this.fs.writeFile("./server.properties", serialized);
+  }
+
+
+  getProperty(key: string): string | undefined {
+    const text = this.fs.readFile("./server.properties");
+    const properties = parsePropertiesFileWithComments(text);
+
+    const p = properties.entries.find(p => p.key === key);
+
+    return p?.value;
   }
 
   startServer(): EmptyFallible {
