@@ -103,7 +103,9 @@ export class MinecraftServer {
     return p?.value;
   }
 
-  startServer(): EmptyFallible {
+  startServer(port: number): EmptyFallible {
+    this.setProperty("port", `${port}`, `WARNING!!! Do not change this port. Ownhost needs it to be ${port} for the proxy to work correctly`);
+
     if (this.subprocess !== null) {
       return err("Server is currently running");
     }
@@ -198,7 +200,7 @@ export class MinecraftServer {
     }
   }
 
-  async restartServer(): AsyncEmptyFallible {
+  async restartServer(port: number): AsyncEmptyFallible {
     if (this.subprocess === null) {
       return err("Server is not running");
     }
