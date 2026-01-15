@@ -175,6 +175,61 @@ const app = new Elysia()
 
   // Stream logs (Server-Sent Events)
   .get(
+    "/servers/:name/properties/:key",
+    ({ params, store }) => {
+      const manager = store.manager as ServerManager;
+      const [server, serverErr] = manager.getServer(params.name);
+
+      if (serverErr) {
+        return { success: false, error: serverErr };
+      }
+
+      const value = server!.getProperty(params.key);
+
+      if (value === undefined) {
+        return { success: false, error: `Property '${params.key}' not found` };
+      }
+
+      return { success: true, value };
+    },
+    {
+      params: t.Object({
+        name: t.String(),
+        key: t.String(),
+      }),
+    }
+  )
+
+  .post(
+    "/servers/:name/properties/:key",
+    ({ params, body, store }) => {
+      const manager = store.manager as ServerManager;
+      const [server, serverErr] = manager.getServer(params.name);
+
+      if (serverErr) {
+        return { success: false, error: serverErr };
+      }
+
+      try {
+        server!.setProperty(params.key, body.value, body.comment);
+        return { success: true };
+      } catch (e) {
+        return { success: false, error: `Failed to set property: ${e}` };
+      }
+    },
+    {
+      params: t.Object({
+        name: t.String(),
+        key: t.String(),
+      }),
+      body: t.Object({
+        value: t.String(),
+        comment: t.Optional(t.String()),
+      }),
+    }
+  )
+
+  .get(
     "/servers/:name/logs/stream",
     ({ params, store }) => {
       const manager = store.manager as ServerManager;
