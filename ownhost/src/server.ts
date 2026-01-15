@@ -212,7 +212,7 @@ export class MinecraftServer {
 
     await new Promise((resolve) => setTimeout(resolve, 1000));
 
-    const [, startErr] = this.startServer();
+    const [, startErr] = this.startServer(port);
     if (startErr) {
       return err(`Failed to start server: ${startErr}`);
     }
