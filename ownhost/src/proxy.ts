@@ -18,6 +18,7 @@ export async function setupProxy(address: string, port: number) {
 
 export class ProxyManager {
   private proxyMap: Map<string, UnifiedReverseProxyClient> = new Map();
+  private portOwners: Map<number, string> = new Map();
   private authToken: string | undefined
 
   constructor(authenticationToken?: string) {
@@ -45,7 +46,14 @@ export class ProxyManager {
       proxy.openPort(localPort, remotePort, this.authToken);
       this.proxyMap.set(ip, proxy);
     }
-
+    
+    this.portOwners.set(localPort, remoteAddress);
     return success();
+  }
+
+  close(localPort: number) {
+    const ip = this.portOwners.get(localPort)!;
+    const proxy = this.proxyMap.get(ip)!;
+    proxy.closePort(localPort);
   }
 }
