@@ -3,6 +3,9 @@
   "module": "index.ts",
   "type": "module",
   "private": true,
+  "scripts": {
+    "dev": "bun --hot run ./src/main.ts serve --directory ./example-ownhost"
+  },
   "devDependencies": {
     "@types/bun": "latest",
     "@types/react": "^19.2.8",

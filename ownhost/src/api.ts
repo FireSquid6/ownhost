@@ -1,6 +1,6 @@
 import { Elysia, t } from "elysia";
 import type { ServerManager } from "./manager";
-import indexHtml from "frontend/index.html";
+import indexHtml from "./frontend/index.html";
 
 // TODO routes:
 // - list running servers
@@ -299,14 +299,26 @@ const app = new Elysia()
   )
   // it's important that this route be last--
   .get("/*", () => {
+    console.log("Getting the index html page");
+    console.log(indexHtml);
     return indexHtml;
   })
 
 export function startApp(manager: ServerManager, port: number) {
   app.store.manager = manager;
-  app.listen(port, () => {
-    console.log(`App listening on port ${port}`);
+  // we use bun.serve to take advantage of html bundling
+  // and hot reloading
+  const server = Bun.serve({
+    port: port,
+    routes: {
+      "/api/*": (req) => {
+        return app.handle(req);
+      },
+      "/*": indexHtml,
+    }
   });
+
+  console.log(`App listening on ${server.url}`);
 }
 
 export type App = typeof app;
