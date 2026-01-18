@@ -1,42 +1,31 @@
 import "./main.css";
 import { StrictMode } from 'react'
 import ReactDOM from 'react-dom/client'
-import {
-  RouterProvider,
-  createRouter,
-  createRootRoute,
-} from '@tanstack/react-router'
-import { serverConsoleRoute } from "./routes/server-console";
-import { homeRoute } from "./routes/home";
-import { serverNetworkingRoute } from "./routes/server-networking";
-import { serverFilesRoute } from "./routes/server-files";
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { ServerConsole } from "./routes/server-console";
+import { Home } from "./routes/home";
+import { ServerNetworking } from "./routes/server-networking";
+import { ServerFiles } from "./routes/server-files";
 import { MainLayout } from "./layouts/main";
-
-export const rootRoute = createRootRoute({
-  component: MainLayout,
-})
-
-const routeTree = rootRoute.addChildren([
-  serverConsoleRoute,
-  serverNetworkingRoute,
-  serverFilesRoute,
-  homeRoute
-])
-
-const router = createRouter({ routeTree })
-
-declare module "@tanstack/react-router" {
-  interface Register {
-    router: typeof router
-  }
-}
+import { ServerLayout } from "./layouts/server";
 
 const rootElement = document.getElementById("root")!
 if (!rootElement.innerHTML) {
   const root = ReactDOM.createRoot(rootElement)
   root.render(
     <StrictMode>
-      <RouterProvider router={router} />
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<MainLayout />}>
+            <Route index element={<Home />} />
+            <Route path="servers" element={<ServerLayout />}>
+              <Route path=":serverName" element={<ServerConsole />} />
+              <Route path=":serverName/networking" element={<ServerNetworking />} />
+              <Route path=":serverName/files" element={<ServerFiles />} />
+            </Route>
+          </Route>
+        </Routes>
+      </BrowserRouter>
     </StrictMode>,
   )
 }

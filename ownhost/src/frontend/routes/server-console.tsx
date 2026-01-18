@@ -1,17 +1,7 @@
-import { createRoute } from "@tanstack/react-router";
-import { rootRoute } from "..";
+import { useParams } from "react-router-dom";
 
-
-
-export const serverConsoleRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/servers/$serverName",
-  component: ServerConsole,
-});
-
-
-function ServerConsole() {
-  const { serverName } = serverConsoleRoute.useParams();
+export function ServerConsole() {
+  const { serverName } = useParams<{ serverName: string }>();
 
   return (
     <div>

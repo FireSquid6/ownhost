@@ -1,17 +1,7 @@
-import { createRoute } from "@tanstack/react-router";
-import { rootRoute } from "..";
+import { useParams } from "react-router-dom";
 
-
-
-export const serverNetworkingRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/servers/$serverName/networking",
-  component: ServerNetworking,
-});
-
-
-function ServerNetworking() {
-  const { serverName } = serverNetworkingRoute.useParams();
+export function ServerNetworking() {
+  const { serverName } = useParams<{ serverName: string }>();
 
   return (
     <div>

@@ -1,17 +1,7 @@
-import { createRoute } from "@tanstack/react-router";
-import { rootRoute } from "..";
+import { useParams } from "react-router-dom";
 
-
-
-export const serverFilesRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/servers/$serverName/files",
-  component: ServerFiles,
-});
-
-
-function ServerFiles() {
-  const { serverName } = serverFilesRoute.useParams();
+export function ServerFiles() {
+  const { serverName } = useParams<{ serverName: string }>();
 
   return (
     <div>
