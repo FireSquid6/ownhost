@@ -1,5 +1,6 @@
 import { Elysia, t } from "elysia";
 import type { ServerManager } from "./manager";
+import indexHtml from "frontend/index.html";
 
 // TODO routes:
 // - list running servers
@@ -295,7 +296,11 @@ const app = new Elysia()
         name: t.String(),
       }),
     }
-  );
+  )
+  // it's important that this route be last--
+  .get("/*", () => {
+    return indexHtml;
+  })
 
 export function startApp(manager: ServerManager, port: number) {
   app.store.manager = manager;
