@@ -17,6 +17,8 @@
   "dependencies": {
     "@commander-js/extra-typings": "^14.0.0",
     "@elysiajs/eden": "^1.4.6",
+    "@tanstack/react-router": "^1.151.2",
+    "@tanstack/react-router-devtools": "^1.151.2",
     "brp": "workspace:*",
     "bun-plugin-tailwind": "^0.1.2",
     "commander": "^14.0.2",
