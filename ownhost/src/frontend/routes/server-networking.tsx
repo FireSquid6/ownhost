@@ -4,8 +4,8 @@ export function ServerNetworking() {
   const { serverName } = useParams<{ serverName: string }>();
 
   return (
-    <div>
-      <p>Networking page for {serverName}</p>
+    <div className="p-4">
+      Server networking for {serverName}
     </div>
-  )
+  );
 }

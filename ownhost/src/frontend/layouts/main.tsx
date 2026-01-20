@@ -1,20 +1,32 @@
 import { NavLink, Outlet } from "react-router-dom"
+import { Server } from "lucide-react"
 
-
-// this is the main layout of which everyting else is an outlet of
 export function MainLayout() {
   return (
-    <>
-      <div className="p-2 flex gap-2">
-        <NavLink to="/" className={({ isActive }) => isActive ? "font-bold" : ""}>
-          Home
-        </NavLink>{" "}
-        <NavLink to="/servers/" className={({ isActive }) => isActive ? "font-bold" : ""}>
-          About
-        </NavLink>
+    <div className="min-h-screen flex flex-col">
+      <div className="navbar bg-base-300">
+        <div className="flex-1">
+          <NavLink to="/" className="btn btn-ghost text-xl">
+            <Server size={24} />
+            Ownhost
+          </NavLink>
+        </div>
+        <div className="flex-none">
+          <ul className="menu menu-horizontal px-1">
+            <li>
+              <NavLink
+                to="/"
+                className={({ isActive }) => (isActive ? "active" : "")}
+              >
+                Dashboard
+              </NavLink>
+            </li>
+          </ul>
+        </div>
       </div>
-      <hr />
-      <Outlet />
-    </>
+      <div className="flex-1">
+        <Outlet />
+      </div>
+    </div>
   )
 }
