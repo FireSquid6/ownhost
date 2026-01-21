@@ -1,6 +1,11 @@
 {
   "name": "twoweekphase",
-  "workspaces": ["./*"],
+  "workspaces": [
+    "./ownhost",
+    "./proxyctrl",
+    "./brp",
+    "./covenant/*"
+  ],
   "private": true,
   "devDependencies": {
     "@types/bun": "latest"

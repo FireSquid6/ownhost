@@ -31,7 +31,7 @@ export function ServerSidebar() {
 
   if (isLoading) {
     return (
-      <div className="w-60 bg-base-200 p-4">
+      <div className="w-60 bg-base-200 p-4 h-full flex-shrink-0">
         <h2 className="font-bold text-lg mb-4">Servers</h2>
         <div className="text-base-content/60">Loading...</div>
       </div>
@@ -41,7 +41,7 @@ export function ServerSidebar() {
   const serverMap = new Map(serverDetails?.map((s) => [s.name, s]) || []);
 
   return (
-    <div className="w-60 bg-base-200 p-4 overflow-y-auto">
+    <div className="w-60 bg-base-200 p-4 overflow-y-auto h-full flex-shrink-0">
       <h2 className="font-bold text-lg mb-4">Servers</h2>
       {!serverNames || serverNames.length === 0 ? (
         <div className="text-base-content/60">No servers</div>

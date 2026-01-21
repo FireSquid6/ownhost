@@ -32,7 +32,7 @@ export function ConsoleWindow({ logs }: ConsoleWindowProps) {
   return (
     <div
       ref={consoleRef}
-      className="bg-base-300 p-4 font-mono text-sm overflow-y-auto flex-1 min-h-0"
+      className="bg-base-300 p-4 font-mono text-sm overflow-y-auto flex-1 min-h-[400px] md:min-h-0"
     >
       {logs.length === 0 ? (
         <div className="text-base-content/60">No logs available. Start the server to see logs.</div>
@@ -74,18 +74,18 @@ export function CommandInput({ serverName, disabled = false }: CommandInputProps
   };
 
   return (
-    <form onSubmit={handleSubmit} className="flex gap-2 p-4 bg-base-200">
+    <form onSubmit={handleSubmit} className="flex gap-2 p-4 bg-base-200 flex-shrink-0">
       <input
         type="text"
         placeholder={disabled ? "Server must be running to send commands" : "Enter command..."}
-        className="input input-bordered flex-1 font-mono"
+        className="input input-bordered flex-1 font-mono text-sm"
         value={command}
         onChange={(e) => setCommand(e.target.value)}
         disabled={disabled || sendCommandMutation.isPending}
       />
       <button
         type="submit"
-        className="btn btn-primary"
+        className="btn btn-primary btn-sm sm:btn-md"
         disabled={disabled || !command.trim() || sendCommandMutation.isPending}
       >
         Send
@@ -131,22 +131,22 @@ export function ServerControlButton({ serverName, status }: ServerControlButtonP
 
   if (isRunning) {
     return (
-      <div className="flex gap-2">
+      <div className="flex flex-col sm:flex-row gap-2">
         <button
-          className="btn btn-warning"
+          className="btn btn-warning btn-sm sm:btn-md"
           onClick={handleRestart}
           disabled={restartMutation.isPending}
         >
           <RotateCw size={16} />
-          Restart
+          <span className="hidden sm:inline">Restart</span>
         </button>
         <button
-          className="btn btn-error"
+          className="btn btn-error btn-sm sm:btn-md"
           onClick={handleStop}
           disabled={stopMutation.isPending}
         >
           <Square size={16} />
-          Stop
+          <span className="hidden sm:inline">Stop</span>
         </button>
       </div>
     );
@@ -154,12 +154,12 @@ export function ServerControlButton({ serverName, status }: ServerControlButtonP
 
   return (
     <button
-      className="btn btn-success"
+      className="btn btn-success btn-sm sm:btn-md"
       onClick={handleStart}
       disabled={startMutation.isPending}
     >
       <Play size={16} />
-      Start
+      <span className="hidden sm:inline">Start</span>
     </button>
   );
 }

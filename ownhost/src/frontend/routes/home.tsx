@@ -15,11 +15,11 @@ export function Home() {
   };
 
   return (
-    <div className="p-6">
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-3xl font-bold">Server Dashboard</h1>
+    <div className="p-4 sm:p-6">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+        <h1 className="text-2xl sm:text-3xl font-bold">My Servers</h1>
         <button
-          className="btn btn-primary"
+          className="btn btn-primary btn-sm sm:btn-md w-full sm:w-auto"
           onClick={() => setIsModalOpen(true)}
         >
           <Plus size={20} />

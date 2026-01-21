@@ -41,26 +41,26 @@ interface ServerRowProps {
 export function ServerRow({ server }: ServerRowProps) {
   return (
     <tr className="hover">
-      <td>
-        <Link to={`/servers/${server.name}`} className="link link-hover">
+      <td className="whitespace-nowrap">
+        <Link to={`/servers/${server.name}`} className="link link-primary font-semibold">
           {server.name}
         </Link>
       </td>
-      <td>
+      <td className="whitespace-nowrap">
         <AddressDisplay addresses={server.addresses} />
       </td>
       <td>
         <StatusBadge status={server.status} />
       </td>
-      <td>
+      <td className="whitespace-nowrap">
         {server.players.current} / {server.players.max}
       </td>
-      <td>{server.version}</td>
-      <td>
+      <td className="whitespace-nowrap hidden md:table-cell">{server.version}</td>
+      <td className="whitespace-nowrap hidden lg:table-cell">
         {server.ram.used} / {server.ram.allocated}
       </td>
-      <td>{server.disk.used}</td>
-      <td>{server.cpu.percent}%</td>
+      <td className="whitespace-nowrap hidden lg:table-cell">{server.disk.used}</td>
+      <td className="whitespace-nowrap hidden lg:table-cell">{server.cpu.percent}%</td>
     </tr>
   );
 }
@@ -80,17 +80,17 @@ export function ServerTable({ servers }: ServerTableProps) {
 
   return (
     <div className="overflow-x-auto">
-      <table className="table table-zebra">
+      <table className="table table-zebra w-full">
         <thead>
           <tr>
-            <th>Name</th>
-            <th>Address</th>
-            <th>Status</th>
-            <th>Players</th>
-            <th>Version</th>
-            <th>RAM</th>
-            <th>Disk</th>
-            <th>CPU</th>
+            <th className="whitespace-nowrap">Name</th>
+            <th className="whitespace-nowrap">Address</th>
+            <th className="whitespace-nowrap">Status</th>
+            <th className="whitespace-nowrap">Players</th>
+            <th className="whitespace-nowrap hidden md:table-cell">Version</th>
+            <th className="whitespace-nowrap hidden lg:table-cell">RAM</th>
+            <th className="whitespace-nowrap hidden lg:table-cell">Disk</th>
+            <th className="whitespace-nowrap hidden lg:table-cell">CPU</th>
           </tr>
         </thead>
         <tbody>

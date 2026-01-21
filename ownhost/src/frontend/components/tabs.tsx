@@ -23,10 +23,14 @@ interface TabNavProps {
 
 export function TabNav({ serverName }: TabNavProps) {
   return (
-    <div className="tabs tabs-boxed bg-base-200">
-      <TabButton to={`/servers/${serverName}`}>Console</TabButton>
-      <TabButton to={`/servers/${serverName}/files`}>Files</TabButton>
-      <TabButton to={`/servers/${serverName}/networking`}>Networking</TabButton>
+    <div className="overflow-x-auto">
+      <div className="tabs tabs-boxed bg-base-200 inline-flex">
+        <TabButton to={`/servers/${serverName}`}>Console</TabButton>
+        <TabButton to={`/servers/${serverName}/worlds`}>Worlds</TabButton>
+        <TabButton to={`/servers/${serverName}/files`}>Files</TabButton>
+        <TabButton to={`/servers/${serverName}/config`}>Config</TabButton>
+        <TabButton to={`/servers/${serverName}/networking`}>Networking</TabButton>
+      </div>
     </div>
   );
 }

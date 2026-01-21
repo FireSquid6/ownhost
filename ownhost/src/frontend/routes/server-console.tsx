@@ -36,9 +36,9 @@ export function ServerConsole() {
   const isServerRunning = server?.status === "started";
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-auto md:h-full">
       {isLoading ? (
-        <div className="flex-1 flex items-center justify-center">
+        <div className="flex-1 flex items-center justify-center p-8">
           <span className="loading loading-spinner loading-lg"></span>
         </div>
       ) : (
