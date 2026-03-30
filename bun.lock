@@ -25,41 +25,15 @@
         "typescript": "^5",
       },
     },
-    "covenant/client": {
-      "name": "@covenant-ts/client",
-      "devDependencies": {
-        "@types/bun": "latest",
-      },
-      "peerDependencies": {
-        "typescript": "^5",
-      },
-    },
-    "covenant/core": {
-      "name": "@covenant-ts/core",
-      "dependencies": {
-        "@standard-schema/spec": "^1.1.0",
-      },
-      "devDependencies": {
-        "@types/bun": "latest",
-        "zod": "^4.3.5",
-      },
-      "peerDependencies": {
-        "typescript": "^5",
-      },
-    },
-    "covenant/server": {
-      "name": "@covenant-ts/server",
-      "devDependencies": {
-        "@types/bun": "latest",
-      },
-      "peerDependencies": {
-        "typescript": "^5",
-      },
-    },
     "ownhost": {
       "name": "ownhost",
       "dependencies": {
         "@commander-js/extra-typings": "^14.0.0",
+        "@covenant-rpc/client": "^2.1.0",
+        "@covenant-rpc/core": "^2.0.0",
+        "@covenant-rpc/react": "^2.1.0",
+        "@covenant-rpc/server": "^2.3.0",
+        "@covenant-rpc/sidekick-bun-adapter": "^2.0.0",
         "@elysiajs/eden": "^1.4.6",
         "@tanstack/react-query": "^5.90.19",
         "brp": "workspace:*",
@@ -111,11 +85,19 @@
 
     "@commander-js/extra-typings": ["@commander-js/extra-typings@14.0.0", "", { "peerDependencies": { "commander": "~14.0.0" } }, "sha512-hIn0ncNaJRLkZrxBIp5AsW/eXEHNKYQBh0aPdoUqNgD+Io3NIykQqpKFyKcuasZhicGaEZJX/JBSIkZ4e5x8Dg=="],
 
-    "@covenant-ts/client": ["@covenant-ts/client@workspace:covenant/client"],
+    "@covenant-rpc/client": ["@covenant-rpc/client@2.1.0", "", { "dependencies": { "@covenant-rpc/core": "^2.0.0", "@covenant-rpc/ion": "^2.1.0" }, "peerDependencies": { "typescript": "^5" } }, "sha512-pv4tFuvKr7hvm3Aqc1lG6pL1ap9pOCtZf+IMa9ehM71w3Xu6ctl3niMF7QiDverUh4+BPsojj+dFkZIXmCjd9A=="],
 
-    "@covenant-ts/core": ["@covenant-ts/core@workspace:covenant/core"],
+    "@covenant-rpc/core": ["@covenant-rpc/core@2.0.0", "", { "dependencies": { "@standard-schema/spec": "^1.0.0" }, "peerDependencies": { "typescript": "^5" } }, "sha512-YI0kwTzyosNawf4ePn/MuS4o9MhjI9kpS5TV8lkTiTm5jlXTN1sz1p3QQvgS0zFg7zjfHyUkryVVF8SkOt7nFQ=="],
 
-    "@covenant-ts/server": ["@covenant-ts/server@workspace:covenant/server"],
+    "@covenant-rpc/ion": ["@covenant-rpc/ion@2.1.0", "", { "peerDependencies": { "typescript": "^5" } }, "sha512-5uBgkqIl1W8afV/f2D+m5gb4c7QmVw6Sci7Tp8/xAf838BIh3+DVjlFbDMZ1JbEml2h+LHjARF7FLlVXjZmLhQ=="],
+
+    "@covenant-rpc/react": ["@covenant-rpc/react@2.1.0", "", { "dependencies": { "@covenant-rpc/client": "^2.0.0", "@covenant-rpc/core": "^2.0.0", "react": "^19.1.1" }, "peerDependencies": { "typescript": "^5" } }, "sha512-TOgbx6XQybWJxAcJZe4qSSqtAnx0Ep29AvsbGlHgwAC85EeFm+dWB+AaAMjGqjDu2wtEr1drQ4OHevy3JT6ulA=="],
+
+    "@covenant-rpc/request-serializer": ["@covenant-rpc/request-serializer@2.1.0", "", { "peerDependencies": { "typescript": "^5" } }, "sha512-deciLPlvBG59K3f86wMllPNMmh/zbDbz20UVvyYQz6+m0kBRfL3afh+b7hIYH8D8GohHgTb5B0fshGO/gpZw1w=="],
+
+    "@covenant-rpc/server": ["@covenant-rpc/server@2.3.0", "", { "dependencies": { "@covenant-rpc/core": "^2.0.0", "@covenant-rpc/ion": "^2.1.0", "@covenant-rpc/request-serializer": "^2.1.0", "commander": "^12.1.0", "ws": "^8.19.0" }, "peerDependencies": { "typescript": "^5" }, "bin": { "covenant-sidekick": "bin/sidekick.ts" } }, "sha512-OMtOVwWVwJDpYewbcBMgWXpCF9C1OQir6o3Cy9aORrY6Yysv5ZGtJ0WWJfUXiFZzEnI3IAHZD7fsiGo3s2NVaA=="],
+
+    "@covenant-rpc/sidekick-bun-adapter": ["@covenant-rpc/sidekick-bun-adapter@2.0.0", "", { "dependencies": { "@covenant-rpc/core": "^2.0.0", "@covenant-rpc/ion": "^2.1.0", "@covenant-rpc/server": "^2.3.0" }, "peerDependencies": { "typescript": "^5" } }, "sha512-//tMXUYEFz+v4OpJYCgLHY3ETz6rvgC4IU9KuB1LAWW4jPWueTkNeaA3FdVEua2nYvHQItlS9wUCqltgjIx0Tw=="],
 
     "@drizzle-team/brocli": ["@drizzle-team/brocli@0.10.2", "", {}, "sha512-z33Il7l5dKjUgGULTqBsQBQwckHh5AbIuxhdsIxDDiZAzBOrZO6q9ogcWC65kU382AfynTfgNumVcNIjuIua6w=="],
 
@@ -377,27 +359,17 @@
 
     "zod": ["zod@4.3.5", "", {}, "sha512-k7Nwx6vuWx1IJ9Bjuf4Zt1PEllcwe7cls3VNzm4CQ1/hgtFUK2bRNG3rvnpPUhFjmqJKAKtjV576KnUkHocg/g=="],
 
-    "@covenant-ts/client/@types/bun": ["@types/bun@1.3.6", "", { "dependencies": { "bun-types": "1.3.6" } }, "sha512-uWCv6FO/8LcpREhenN1d1b6fcspAB+cefwD7uti8C8VffIv0Um08TKMn98FynpTiU38+y2dUO55T11NgDt8VAA=="],
-
-    "@covenant-ts/core/@types/bun": ["@types/bun@1.3.6", "", { "dependencies": { "bun-types": "1.3.6" } }, "sha512-uWCv6FO/8LcpREhenN1d1b6fcspAB+cefwD7uti8C8VffIv0Um08TKMn98FynpTiU38+y2dUO55T11NgDt8VAA=="],
-
-    "@covenant-ts/server/@types/bun": ["@types/bun@1.3.6", "", { "dependencies": { "bun-types": "1.3.6" } }, "sha512-uWCv6FO/8LcpREhenN1d1b6fcspAB+cefwD7uti8C8VffIv0Um08TKMn98FynpTiU38+y2dUO55T11NgDt8VAA=="],
+    "@covenant-rpc/server/commander": ["commander@12.1.0", "", {}, "sha512-Vw8qHK3bZM9y/P10u3Vib8o/DdkvA2OtPtZvD871QKjy74Wj1WSKFILMPRPSdUSx5RFK1arlJzEtA4PkFgnbuA=="],
 
     "@esbuild-kit/core-utils/esbuild": ["esbuild@0.18.20", "", { "optionalDependencies": { "@esbuild/android-arm": "0.18.20", "@esbuild/android-arm64": "0.18.20", "@esbuild/android-x64": "0.18.20", "@esbuild/darwin-arm64": "0.18.20", "@esbuild/darwin-x64": "0.18.20", "@esbuild/freebsd-arm64": "0.18.20", "@esbuild/freebsd-x64": "0.18.20", "@esbuild/linux-arm": "0.18.20", "@esbuild/linux-arm64": "0.18.20", "@esbuild/linux-ia32": "0.18.20", "@esbuild/linux-loong64": "0.18.20", "@esbuild/linux-mips64el": "0.18.20", "@esbuild/linux-ppc64": "0.18.20", "@esbuild/linux-riscv64": "0.18.20", "@esbuild/linux-s390x": "0.18.20", "@esbuild/linux-x64": "0.18.20", "@esbuild/netbsd-x64": "0.18.20", "@esbuild/openbsd-x64": "0.18.20", "@esbuild/sunos-x64": "0.18.20", "@esbuild/win32-arm64": "0.18.20", "@esbuild/win32-ia32": "0.18.20", "@esbuild/win32-x64": "0.18.20" }, "bin": { "esbuild": "bin/esbuild" } }, "sha512-ceqxoedUrcayh7Y7ZX6NdbbDzGROiyVBgC4PriJThBKSVPWnnFHZAkfI1lJT8QFkOwH4qOS2SJkS4wvpGl8BpA=="],
 
-    "brp/@types/bun": ["@types/bun@1.3.6", "", { "dependencies": { "bun-types": "1.3.6" } }, "sha512-uWCv6FO/8LcpREhenN1d1b6fcspAB+cefwD7uti8C8VffIv0Um08TKMn98FynpTiU38+y2dUO55T11NgDt8VAA=="],
+    "brp/@types/bun": ["@types/bun@1.3.11", "", { "dependencies": { "bun-types": "1.3.11" } }, "sha512-5vPne5QvtpjGpsGYXiFyycfpDF2ECyPcTSsFBMa0fraoxiQyMJ3SmuQIGhzPg2WJuWxVBoxWJ2kClYTcw/4fAg=="],
 
-    "ownhost/@types/bun": ["@types/bun@1.3.6", "", { "dependencies": { "bun-types": "1.3.6" } }, "sha512-uWCv6FO/8LcpREhenN1d1b6fcspAB+cefwD7uti8C8VffIv0Um08TKMn98FynpTiU38+y2dUO55T11NgDt8VAA=="],
+    "ownhost/@types/bun": ["@types/bun@1.3.11", "", { "dependencies": { "bun-types": "1.3.11" } }, "sha512-5vPne5QvtpjGpsGYXiFyycfpDF2ECyPcTSsFBMa0fraoxiQyMJ3SmuQIGhzPg2WJuWxVBoxWJ2kClYTcw/4fAg=="],
 
     "proxyctrl/@types/react": ["@types/react@19.2.7", "", { "dependencies": { "csstype": "^3.2.2" } }, "sha512-MWtvHrGZLFttgeEj28VXHxpmwYbor/ATPYbBfSFZEIRK0ecCFLl2Qo55z52Hss+UV9CRN7trSeq1zbgx7YDWWg=="],
 
     "svix/@types/node": ["@types/node@22.19.3", "", { "dependencies": { "undici-types": "~6.21.0" } }, "sha512-1N9SBnWYOJTrNZCdh/yJE+t910Y128BoyY+zBLWhL3r0TYzlTmFdXrPwHL9DyFZmlEXNQQolTZh3KHV31QDhyA=="],
-
-    "@covenant-ts/client/@types/bun/bun-types": ["bun-types@1.3.6", "", { "dependencies": { "@types/node": "*" } }, "sha512-OlFwHcnNV99r//9v5IIOgQ9Uk37gZqrNMCcqEaExdkVq3Avwqok1bJFmvGMCkCE0FqzdY8VMOZpfpR3lwI+CsQ=="],
-
-    "@covenant-ts/core/@types/bun/bun-types": ["bun-types@1.3.6", "", { "dependencies": { "@types/node": "*" } }, "sha512-OlFwHcnNV99r//9v5IIOgQ9Uk37gZqrNMCcqEaExdkVq3Avwqok1bJFmvGMCkCE0FqzdY8VMOZpfpR3lwI+CsQ=="],
-
-    "@covenant-ts/server/@types/bun/bun-types": ["bun-types@1.3.6", "", { "dependencies": { "@types/node": "*" } }, "sha512-OlFwHcnNV99r//9v5IIOgQ9Uk37gZqrNMCcqEaExdkVq3Avwqok1bJFmvGMCkCE0FqzdY8VMOZpfpR3lwI+CsQ=="],
 
     "@esbuild-kit/core-utils/esbuild/@esbuild/android-arm": ["@esbuild/android-arm@0.18.20", "", { "os": "android", "cpu": "arm" }, "sha512-fyi7TDI/ijKKNZTUJAQqiG5T7YjJXgnzkURqmGj13C6dCqckZBLdl4h7bkhHt/t0WP+zO9/zwroDvANaOqO5Sw=="],
 
@@ -443,9 +415,9 @@
 
     "@esbuild-kit/core-utils/esbuild/@esbuild/win32-x64": ["@esbuild/win32-x64@0.18.20", "", { "os": "win32", "cpu": "x64" }, "sha512-kTdfRcSiDfQca/y9QIkng02avJ+NCaQvrMejlsB3RRv5sE9rRoeBPISaZpKxHELzRxZyLvNts1P27W3wV+8geQ=="],
 
-    "brp/@types/bun/bun-types": ["bun-types@1.3.6", "", { "dependencies": { "@types/node": "*" } }, "sha512-OlFwHcnNV99r//9v5IIOgQ9Uk37gZqrNMCcqEaExdkVq3Avwqok1bJFmvGMCkCE0FqzdY8VMOZpfpR3lwI+CsQ=="],
+    "brp/@types/bun/bun-types": ["bun-types@1.3.11", "", { "dependencies": { "@types/node": "*" } }, "sha512-1KGPpoxQWl9f6wcZh57LvrPIInQMn2TQ7jsgxqpRzg+l0QPOFvJVH7HmvHo/AiPgwXy+/Thf6Ov3EdVn1vOabg=="],
 
-    "ownhost/@types/bun/bun-types": ["bun-types@1.3.6", "", { "dependencies": { "@types/node": "*" } }, "sha512-OlFwHcnNV99r//9v5IIOgQ9Uk37gZqrNMCcqEaExdkVq3Avwqok1bJFmvGMCkCE0FqzdY8VMOZpfpR3lwI+CsQ=="],
+    "ownhost/@types/bun/bun-types": ["bun-types@1.3.11", "", { "dependencies": { "@types/node": "*" } }, "sha512-1KGPpoxQWl9f6wcZh57LvrPIInQMn2TQ7jsgxqpRzg+l0QPOFvJVH7HmvHo/AiPgwXy+/Thf6Ov3EdVn1vOabg=="],
 
     "svix/@types/node/undici-types": ["undici-types@6.21.0", "", {}, "sha512-iwDZqg0QAGrg9Rav5H4n0M64c3mkR59cJ6wQp+7C4nI0gsmExaedaYLNO44eT4AtBBwjbTiGPMlt2Md0T9H9JQ=="],
   }

@@ -17,6 +17,11 @@
   },
   "dependencies": {
     "@commander-js/extra-typings": "^14.0.0",
+    "@covenant-rpc/client": "^2.1.0",
+    "@covenant-rpc/core": "^2.0.0",
+    "@covenant-rpc/react": "^2.1.0",
+    "@covenant-rpc/server": "^2.3.0",
+    "@covenant-rpc/sidekick-bun-adapter": "^2.0.0",
     "@elysiajs/eden": "^1.4.6",
     "@tanstack/react-query": "^5.90.19",
     "brp": "workspace:*",
