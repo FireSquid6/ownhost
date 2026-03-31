@@ -9,7 +9,7 @@ test("restartServer stops and starts the server", async () => {
 
   fs.addFile("./java", "");
   fs.addFile("server.jar", "");
-  writeConfig(fs, ".", { javaVersion: 17, ram: "8G" });
+  writeConfig(fs, ".", { javaVersion: 17, ram: "8G", localServerPort: 25565, proxies: [] });
 
   const server = new MinecraftServer({ filesystem: fs, javaVersion: 17, subprocessFactory });
   server.startServer();
@@ -42,7 +42,7 @@ test("restartServer fails if stop fails", async () => {
 
   fs.addFile("./java", "");
   fs.addFile("server.jar", "");
-  writeConfig(fs, ".", { javaVersion: 17, ram: "8G" });
+  writeConfig(fs, ".", { javaVersion: 17, ram: "8G", localServerPort: 25565, proxies: [] });
 
   const server = new MinecraftServer({ filesystem: fs, javaVersion: 17, subprocessFactory, stopTimeoutMs: 1000 }); // 1 second timeout
   server.startServer();
@@ -63,7 +63,7 @@ test("log buffer maintains circular buffer with max 10000 lines", async () => {
 
   fs.addFile("./java", "");
   fs.addFile("server.jar", "");
-  writeConfig(fs, ".", { javaVersion: 17, ram: "8G" });
+  writeConfig(fs, ".", { javaVersion: 17, ram: "8G", localServerPort: 25565, proxies: [] });
 
   const server = new MinecraftServer({ filesystem: fs, javaVersion: 17, subprocessFactory });
   server.startServer();
@@ -97,7 +97,7 @@ test("log buffer handles empty lines correctly", async () => {
 
   fs.addFile("./java", "");
   fs.addFile("server.jar", "");
-  writeConfig(fs, ".", { javaVersion: 17, ram: "8G" });
+  writeConfig(fs, ".", { javaVersion: 17, ram: "8G", localServerPort: 25565, proxies: [] });
 
   const server = new MinecraftServer({ filesystem: fs, javaVersion: 17, subprocessFactory });
   server.startServer();
@@ -130,7 +130,7 @@ test("stopServer timeout when process doesn't exit", async () => {
 
   fs.addFile("./java", "");
   fs.addFile("server.jar", "");
-  writeConfig(fs, ".", { javaVersion: 17, ram: "8G" });
+  writeConfig(fs, ".", { javaVersion: 17, ram: "8G", localServerPort: 25565, proxies: [] });
 
   const server = new MinecraftServer({ filesystem: fs, javaVersion: 17, subprocessFactory, stopTimeoutMs: 1000 }); // 1 second timeout
   server.startServer();
@@ -152,7 +152,7 @@ test("stopServer clears log buffer", async () => {
 
   fs.addFile("./java", "");
   fs.addFile("server.jar", "");
-  writeConfig(fs, ".", { javaVersion: 17, ram: "8G" });
+  writeConfig(fs, ".", { javaVersion: 17, ram: "8G", localServerPort: 25565, proxies: [] });
 
   const server = new MinecraftServer({ filesystem: fs, javaVersion: 17, subprocessFactory });
   server.startServer();
@@ -182,7 +182,7 @@ test("multiple sequential commands are tracked correctly", async () => {
 
   fs.addFile("./java", "");
   fs.addFile("server.jar", "");
-  writeConfig(fs, ".", { javaVersion: 17, ram: "8G" });
+  writeConfig(fs, ".", { javaVersion: 17, ram: "8G", localServerPort: 25565, proxies: [] });
 
   const server = new MinecraftServer({ filesystem: fs, javaVersion: 17, subprocessFactory });
   server.startServer();
@@ -205,7 +205,7 @@ test("getLogs returns last n lines correctly", async () => {
 
   fs.addFile("./java", "");
   fs.addFile("server.jar", "");
-  writeConfig(fs, ".", { javaVersion: 17, ram: "8G" });
+  writeConfig(fs, ".", { javaVersion: 17, ram: "8G", localServerPort: 25565, proxies: [] });
 
   const server = new MinecraftServer({ filesystem: fs, javaVersion: 17, subprocessFactory });
   server.startServer();
@@ -235,7 +235,7 @@ test("log capture handles multiple newlines in single write", async () => {
 
   fs.addFile("./java", "");
   fs.addFile("server.jar", "");
-  writeConfig(fs, ".", { javaVersion: 17, ram: "8G" });
+  writeConfig(fs, ".", { javaVersion: 17, ram: "8G", localServerPort: 25565, proxies: [] });
 
   const server = new MinecraftServer({ filesystem: fs, javaVersion: 17, subprocessFactory });
   server.startServer();
@@ -261,7 +261,7 @@ test("startServer uses correct RAM from config", () => {
 
   fs.addFile("./java", "");
   fs.addFile("server.jar", "");
-  writeConfig(fs, ".", { javaVersion: 21, ram: "16G" });
+  writeConfig(fs, ".", { javaVersion: 21, ram: "16G", localServerPort: 25565, proxies: [] });
 
   const server = new MinecraftServer({ filesystem: fs, javaVersion: 21, subprocessFactory });
   server.startServer();
@@ -275,7 +275,7 @@ test("startServer uses correct Java version symlink", () => {
 
   fs.addFile("./java", "");
   fs.addFile("server.jar", "");
-  writeConfig(fs, ".", { javaVersion: 8, ram: "4G" });
+  writeConfig(fs, ".", { javaVersion: 8, ram: "4G", localServerPort: 25565, proxies: [] });
 
   const server = new MinecraftServer({ filesystem: fs, javaVersion: 8, subprocessFactory });
   server.startServer();

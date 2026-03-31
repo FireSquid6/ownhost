@@ -442,8 +442,8 @@ describe("parsePropertiesFileWithComments and serializePropertiesFileWithComment
       const result = parsePropertiesFileWithComments(input);
 
       expect(result.header).toEqual(["# Header", ""]);
-      expect(result.entries[0].commentsBefore).toEqual([]);
-      expect(result.entries[1].commentsBefore).toEqual(["", "# Comment for key2", ""]);
+      expect(result.entries[0]!.commentsBefore).toEqual([]);
+      expect(result.entries[1]!.commentsBefore).toEqual(["", "# Comment for key2", ""]);
       expect(result.footer).toEqual(["", ""]);
     });
 
@@ -468,8 +468,8 @@ describe("parsePropertiesFileWithComments and serializePropertiesFileWithComment
       const input = "key1=value1\n# Orphaned comment\n# Another orphaned\nkey2=value2";
       const result = parsePropertiesFileWithComments(input);
 
-      expect(result.entries[0].commentsBefore).toEqual([]);
-      expect(result.entries[1].commentsBefore).toEqual(["# Orphaned comment", "# Another orphaned"]);
+      expect(result.entries[0]!.commentsBefore).toEqual([]);
+      expect(result.entries[1]!.commentsBefore).toEqual(["# Orphaned comment", "# Another orphaned"]);
     });
 
     test("multiple consecutive comment blocks", () => {
@@ -481,15 +481,15 @@ describe("parsePropertiesFileWithComments and serializePropertiesFileWithComment
         "# Block 1 line 2",
         "",
       ]);
-      expect(result.entries[0].commentsBefore).toEqual(["# Block 2 line 1"]);
+      expect(result.entries[0]!.commentsBefore).toEqual(["# Block 2 line 1"]);
     });
 
     test("properties without comments", () => {
       const input = "key1=value1\nkey2=value2";
       const result = parsePropertiesFileWithComments(input);
 
-      expect(result.entries[0].commentsBefore).toEqual([]);
-      expect(result.entries[1].commentsBefore).toEqual([]);
+      expect(result.entries[0]!.commentsBefore).toEqual([]);
+      expect(result.entries[1]!.commentsBefore).toEqual([]);
     });
 
     test("file with only comments", () => {
@@ -591,7 +591,7 @@ level-type=minecraft\\:normal`;
 
       expect(result.header).toEqual([]);
       expect(result.entries).toHaveLength(4);
-      expect(result.entries[0].commentsBefore).toEqual([
+      expect(result.entries[0]!.commentsBefore).toEqual([
         "#Minecraft server properties",
         "#Mon Jan 13 12:00:00 UTC 2026",
       ]);
@@ -622,8 +622,8 @@ max-players=20`;
       );
 
       // Verify comments are preserved (may have slight formatting differences in blanks)
-      expect(reparsed.entries[0].commentsBefore.filter(l => l !== '')).toEqual(
-        parsed.entries[0].commentsBefore.filter(l => l !== '')
+      expect(reparsed.entries[0]!.commentsBefore.filter(l => l !== '')).toEqual(
+        parsed.entries[0]!.commentsBefore.filter(l => l !== '')
       );
     });
   });

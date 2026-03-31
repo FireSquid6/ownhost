@@ -8,6 +8,10 @@ import defineServerData from "./implementations/server-data";
 
 let manager: ServerManager | null = null;
 
+export function getManager() {
+  return manager;
+}
+
 export const covenantServer = new SidekickIntegratedCovenantServer(covenant, {
   contextGenerator: () => {},
   derivation: (): { manager: ServerManager } => {

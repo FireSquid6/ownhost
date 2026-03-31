@@ -160,11 +160,11 @@ function generateLogs(serverName: string, count: number): LogEntry[] {
   const baseTime = Date.now() - (count * 5000);
 
   for (let i = 0; i < count; i++) {
-    const template = SAMPLE_LOG_TEMPLATES[Math.floor(Math.random() * SAMPLE_LOG_TEMPLATES.length)];
+    const template = SAMPLE_LOG_TEMPLATES[Math.floor(Math.random() * SAMPLE_LOG_TEMPLATES.length)]!;
     let message = template.message
       .replace("{version}", mockServers[serverName]?.version || "1.20.4")
       .replace("{time}", (Math.random() * 10 + 5).toFixed(1))
-      .replace("{player}", PLAYER_NAMES[Math.floor(Math.random() * PLAYER_NAMES.length)])
+      .replace("{player}", PLAYER_NAMES[Math.floor(Math.random() * PLAYER_NAMES.length)]!)
       .replace("{ms}", Math.floor(Math.random() * 100 + 10).toString());
 
     logs.push({
@@ -279,7 +279,7 @@ export async function startServer(name: string): Promise<{ success: boolean; err
       level: "INFO",
       message: `Starting minecraft server version ${server.version}`
     };
-    serverLogs[name] = [...serverLogs[name], startLog];
+    serverLogs[name] = [...(serverLogs[name] ?? []), startLog];
   }, 2000);
 
   return { success: true };
@@ -311,7 +311,7 @@ export async function stopServer(name: string): Promise<{ success: boolean; erro
       level: "INFO",
       message: "Stopping server"
     };
-    serverLogs[name] = [...serverLogs[name], stopLog];
+    serverLogs[name] = [...(serverLogs[name] ?? []), stopLog];
   }, 2000);
 
   return { success: true };
@@ -340,7 +340,7 @@ export async function restartServer(name: string): Promise<{ success: boolean; e
       level: "INFO",
       message: "Server restarted"
     };
-    serverLogs[name] = [...serverLogs[name], restartLog];
+    serverLogs[name] = [...(serverLogs[name] ?? []), restartLog];
   }, 3000);
 
   return { success: true };
@@ -370,7 +370,7 @@ export async function sendCommand(name: string, command: string): Promise<{ succ
     message: `Command executed: ${command}`
   };
 
-  serverLogs[name] = [...serverLogs[name], commandLog, responseLog];
+  serverLogs[name] = [...(serverLogs[name] ?? []), commandLog, responseLog];
 
   return { success: true };
 }
@@ -400,9 +400,9 @@ export function subscribeToLogs(name: string, callback: (log: LogEntry) => void)
 
   const interval = setInterval(() => {
     if (mockServers[name]?.status === "started") {
-      const newLog = generateLogs(name, 1)[0];
+      const newLog = generateLogs(name, 1)[0]!;
       newLog.timestamp = new Date().toISOString();
-      serverLogs[name] = [...serverLogs[name], newLog];
+      serverLogs[name] = [...(serverLogs[name] ?? []), newLog];
       callback(newLog);
     }
   }, Math.random() * 3000 + 2000) as unknown as number;

@@ -1,5 +1,14 @@
 import { Command } from "@commander-js/extra-typings";
-import { getTreaty } from "./treaty";
+import { CovenantClient } from "@covenant-rpc/client";
+import { httpClientToServer, httpClientToSidekick } from "@covenant-rpc/client/interfaces/http";
+import { covenant } from "./covenant";
+
+function getClient(url: string) {
+  return new CovenantClient(covenant, {
+    serverConnection: httpClientToServer(`${url}/api/covenant`, {}),
+    sidekickConnection: httpClientToSidekick(`${url}/socket`),
+  });
+}
 
 export const clientCommand = new Command()
   .name("client")
@@ -14,23 +23,23 @@ clientCommand
   .command("list")
   .description("List all servers")
   .action(async (_, cmd) => {
-    const url = cmd.parent?.opts().url || "http://localhost:9009";
-    const api = getTreaty(url);
+    const url = clientCommand.opts().url;
+    const client = getClient(url);
 
     try {
-      const response = await api.servers.get();
+      const result = await client.query("getServers", null);
 
-      if (response.data) {
+      if (result.success) {
         console.log("Servers:");
-        if (response.data.servers.length === 0) {
+        if (result.data.servers.length === 0) {
           console.log("  (no servers)");
         } else {
-          response.data.servers.forEach((server) => {
+          result.data.servers.forEach((server) => {
             console.log(`  - ${server}`);
           });
         }
       } else {
-        console.error("Failed to fetch servers");
+        console.error(`Failed to fetch servers: ${result.error.message}`);
         process.exit(1);
       }
     } catch (error) {
@@ -46,17 +55,17 @@ clientCommand
   .argument("<name>", "Name of the new server")
   .argument("<template>", "Name of the template to use")
   .action(async (name, template, _, cmd) => {
-    const url = cmd.parent?.parent?.opts().url || "http://localhost:9009";
-    const api = getTreaty(url);
+    const url = clientCommand.opts().url;
+    const client = getClient(url);
 
     try {
       console.log(`Creating server "${name}" from template "${template}"...`);
-      const response = await api.servers.post({ name, template });
+      const result = await client.mutate("createServer", { name, template });
 
-      if (response.status === 201) {
+      if (result.success) {
         console.log(`Server "${name}" created successfully`);
       } else {
-        console.error(`Failed to create server: ${response.data || response.error}`);
+        console.error(`Failed to create server: ${result.error.message}`);
         process.exit(1);
       }
     } catch (error) {
@@ -73,25 +82,24 @@ clientCommand
   .argument("<name>", "Name of the server to delete")
   .option("-f, --force", "Skip confirmation prompt")
   .action(async (name, options, cmd) => {
-    const url = cmd.parent?.opts().url || "http://localhost:9009";
-    const api = getTreaty(url);
+    const url = clientCommand.opts().url;
+    const client = getClient(url);
 
-    // Confirmation prompt (unless --force is used)
     if (!options.force) {
       console.log(`WARNING: This will permanently delete server "${name}" and all its data.`);
-      console.log('Use --force to skip this confirmation.');
-      console.error('Deletion cancelled. Use --force to confirm.');
+      console.log("Use --force to skip this confirmation.");
+      console.error("Deletion cancelled. Use --force to confirm.");
       process.exit(1);
     }
 
     try {
       console.log(`Deleting server "${name}"...`);
-      const response = await api.servers({ name }).delete();
+      const result = await client.mutate("deleteServer", { name });
 
-      if (response.status === 204) {
+      if (result.success) {
         console.log(`Server "${name}" deleted successfully`);
       } else {
-        console.error(`Failed to delete server: ${response.data || response.error}`);
+        console.error(`Failed to delete server: ${result.error.message}`);
         process.exit(1);
       }
     } catch (error) {
@@ -105,23 +113,23 @@ clientCommand
   .command("templates")
   .description("List available server templates")
   .action(async (_, cmd) => {
-    const url = cmd.parent?.opts().url || "http://localhost:9009";
-    const api = getTreaty(url);
+    const url = clientCommand.opts().url;
+    const client = getClient(url);
 
     try {
-      const response = await api.templates.get();
+      const result = await client.query("getTemplates", null);
 
-      if (response.data) {
+      if (result.success) {
         console.log("Available templates:");
-        if (response.data.templates.length === 0) {
+        if (result.data.templates.length === 0) {
           console.log("  (no templates)");
         } else {
-          response.data.templates.forEach((template) => {
+          result.data.templates.forEach((template) => {
             console.log(`  - ${template}`);
           });
         }
       } else {
-        console.error("Failed to fetch templates");
+        console.error(`Failed to fetch templates: ${result.error.message}`);
         process.exit(1);
       }
     } catch (error) {
@@ -136,16 +144,16 @@ clientCommand
   .description("Start a server")
   .argument("<name>", "Name of the server to start")
   .action(async (name, _, cmd) => {
-    const url = cmd.parent?.parent?.opts().url || "http://localhost:9009";
-    const api = getTreaty(url);
+    const url = clientCommand.opts().url;
+    const client = getClient(url);
 
     try {
-      const response = await api.servers({ name }).start.post();
+      const result = await client.mutate("startServer", { name });
 
-      if (response.data?.success) {
+      if (result.success) {
         console.log(`Server "${name}" started successfully`);
       } else {
-        console.error(`Failed to start server: ${response.data?.error}`);
+        console.error(`Failed to start server: ${result.error.message}`);
         process.exit(1);
       }
     } catch (error) {
@@ -160,16 +168,16 @@ clientCommand
   .description("Stop a server")
   .argument("<name>", "Name of the server to stop")
   .action(async (name, _, cmd) => {
-    const url = cmd.parent?.parent?.opts().url || "http://localhost:9009";
-    const api = getTreaty(url);
+    const url = clientCommand.opts().url;
+    const client = getClient(url);
 
     try {
-      const response = await api.servers({ name }).stop.post();
+      const result = await client.mutate("stopServer", { name });
 
-      if (response.data?.success) {
+      if (result.success) {
         console.log(`Server "${name}" stopped successfully`);
       } else {
-        console.error(`Failed to stop server: ${response.data?.error}`);
+        console.error(`Failed to stop server: ${result.error.message}`);
         process.exit(1);
       }
     } catch (error) {
@@ -184,17 +192,17 @@ clientCommand
   .description("Restart a server")
   .argument("<name>", "Name of the server to restart")
   .action(async (name, _, cmd) => {
-    const url = cmd.parent?.parent?.opts().url || "http://localhost:9009";
-    const api = getTreaty(url);
+    const url = clientCommand.opts().url;
+    const client = getClient(url);
 
     try {
       console.log(`Restarting server "${name}"...`);
-      const response = await api.servers({ name }).restart.post();
+      const result = await client.mutate("restartServer", { name });
 
-      if (response.data?.success) {
+      if (result.success) {
         console.log(`Server "${name}" restarted successfully`);
       } else {
-        console.error(`Failed to restart server: ${response.data?.error}`);
+        console.error(`Failed to restart server: ${result.error.message}`);
         process.exit(1);
       }
     } catch (error) {
@@ -210,17 +218,17 @@ clientCommand
   .argument("<name>", "Name of the server")
   .argument("<command...>", "Command to send (everything after the server name)")
   .action(async (name, commandParts, _, cmd) => {
-    const url = cmd.parent?.parent?.opts().url || "http://localhost:9009";
-    const api = getTreaty(url);
+    const url = clientCommand.opts().url;
+    const client = getClient(url);
     const command = commandParts.join(" ");
 
     try {
-      const response = await api.servers({ name }).command.post({ command });
+      const result = await client.mutate("sendCommand", { name, command });
 
-      if (response.data?.success) {
+      if (result.success) {
         console.log(`Command sent to "${name}": ${command}`);
       } else {
-        console.error(`Failed to send command: ${response.data?.error}`);
+        console.error(`Failed to send command: ${result.error.message}`);
         process.exit(1);
       }
     } catch (error) {
@@ -236,24 +244,25 @@ clientCommand
   .argument("<name>", "Name of the server")
   .option("-n, --lines <number>", "Number of lines to retrieve", "100")
   .action(async (name, options, cmd) => {
-    const url = cmd.parent?.opts().url || "http://localhost:9009";
-    const api = getTreaty(url);
+    const url = clientCommand.opts().url;
+    const client = getClient(url);
 
     try {
-      const response = await api.servers({ name }).logs.get({
-        query: { lines: options.lines },
+      const result = await client.query("getLogs", {
+        name,
+        lines: parseInt(options.lines, 10),
       });
 
-      if (response.data?.success) {
-        if (response.data.logs.length === 0) {
+      if (result.success) {
+        if (result.data.logs.length === 0) {
           console.log("(no logs)");
         } else {
-          response.data.logs.forEach((log) => {
+          result.data.logs.forEach((log) => {
             console.log(log);
           });
         }
       } else {
-        console.error(`Failed to get logs: ${response.data?.error}`);
+        console.error(`Failed to get logs: ${result.error.message}`);
         process.exit(1);
       }
     } catch (error) {
@@ -268,47 +277,42 @@ clientCommand
   .description("Stream logs from a server in real-time")
   .argument("<name>", "Name of the server")
   .action(async (name, _, cmd) => {
-    const url = cmd.parent?.parent?.opts().url || "http://localhost:9009";
+    const url = clientCommand.opts().url;
+    const client = getClient(url);
 
     console.log(`Streaming logs from "${name}" (press Ctrl+C to stop)...`);
 
     try {
-      const response = await fetch(`${url}/servers/${name}/logs/stream`);
+      const connectResult = await client.connect(
+        "serverLogs",
+        { serverName: name },
+        {}
+      );
 
-      if (!response.ok) {
-        const error = await response.json();
-        console.error(`Failed to stream logs: ${error.error}`);
+      if (!connectResult.success) {
+        console.error(`Failed to connect: ${connectResult.error.message}`);
         process.exit(1);
       }
 
-      if (!response.body) {
-        console.error("No response body");
-        process.exit(1);
-      }
+      const token = connectResult.token;
 
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        const text = decoder.decode(value, { stream: true });
-        const lines = text.split("\n");
-
-        for (const line of lines) {
-          if (line.startsWith("data:")) {
-            try {
-              const data = JSON.parse(line.slice(5).trim());
-              console.log(data.log);
-            } catch (e) {
-              // Ignore parse errors for incomplete SSE messages
-            }
-          }
+      const unsub = await client.subscribe(
+        "serverLogs",
+        { serverName: name },
+        token,
+        (msg) => {
+          console.log(msg.log);
         }
-      }
+      );
+
+      await new Promise<never>((_, reject) => {
+        process.on("SIGINT", () => {
+          unsub();
+          reject(new Error("SIGINT"));
+        });
+      });
     } catch (error) {
-      if (error instanceof Error && error.message.includes("aborted")) {
+      if (error instanceof Error && error.message === "SIGINT") {
         console.log("\nStream closed");
       } else {
         console.error(`Error: ${error}`);

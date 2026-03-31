@@ -1,4 +1,4 @@
-import { covenantServer, manager } from "../api";
+import { covenantServer, getManager } from "../api";
 
 export default function defineServerData() {
   covenantServer.defineProcedure("getLogs", {
@@ -40,9 +40,10 @@ export default function defineServerData() {
 
   covenantServer.defineChannel("serverLogs", {
     onConnect: ({ params, reject }) => {
+      const manager = getManager();
       if (manager === null) reject("Server not initialized", "server");
 
-      const [srv, serverErr] = manager!.getServer(params.serverName);
+      const [srv, serverErr] = manager!.getServer(params.serverName!);
       if (serverErr) reject(serverErr, "client");
 
       const stream = srv!.streamLogs();
@@ -61,7 +62,7 @@ export default function defineServerData() {
               if (line.trim()) {
                 await covenantServer.postChannelMessage(
                   "serverLogs",
-                  { serverName: params.serverName },
+                  { serverName: params.serverName! },
                   { log: line }
                 );
               }
@@ -74,7 +75,7 @@ export default function defineServerData() {
         }
       })();
 
-      return { serverName: params.serverName };
+      return { serverName: params.serverName! };
     },
     onMessage: () => {},
   });

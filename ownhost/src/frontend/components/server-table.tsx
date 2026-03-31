@@ -22,7 +22,7 @@ interface AddressDisplayProps {
 export function AddressDisplay({ addresses }: AddressDisplayProps) {
   if (addresses.length === 0) return <span>N/A</span>;
 
-  const first = addresses[0];
+  const first = addresses[0]!;
   let display = first.remoteAddress
     ? `${first.localPort} -> ${first.remoteAddress}:${first.remotePort}`
     : `localhost:${first.localPort}`;
