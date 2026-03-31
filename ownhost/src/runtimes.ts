@@ -1,6 +1,6 @@
 import type { FileSystem } from "./filesystem";
 import { z } from "zod";
-import { success, err, type EmptyFallible, type AsyncFallible, ok } from "./fallible";
+import { success, err, type EmptyFallible, type Fallible, ok } from "./fallible";
 import { writeConfig, type OwnhostConfig } from "./config";
 
 export const runtimeSchema = z.object({
@@ -32,7 +32,10 @@ export class RuntimesManager {
     }
   }
 
-  async getRuntimes(): AsyncFallible<Runtime[]> {
+  initializeRuntimes() {
+  }
+
+  getRuntimes(): Fallible<Runtime[]> {
     if (!this.fs.exists(RUNTIMES_FILE)) {
       return ok([]);
     }
@@ -54,14 +57,14 @@ export class RuntimesManager {
     }
   }
 
-  async getRuntimeNames(): Promise<string[]> {
-    const [runtimes, e] = await this.getRuntimes();
+  getRuntimeNames(): string[] {
+    const [runtimes, e] = this.getRuntimes();
     if (e !== null) return [];
     return runtimes.map((r) => r.name);
   }
 
-  async deleteRuntime(name: string): Promise<EmptyFallible> {
-    const [runtimes, e] = await this.getRuntimes();
+  deleteRuntime(name: string): EmptyFallible {
+    const [runtimes, e] = this.getRuntimes();
     if (e !== null) return err(e);
 
     const index = runtimes.findIndex((r) => r.name === name);
@@ -79,8 +82,8 @@ export class RuntimesManager {
     }
   }
 
-  async addRuntime(runtime: Runtime): Promise<EmptyFallible> {
-    const [runtimes, e] = await this.getRuntimes();
+  addRuntime(runtime: Runtime): EmptyFallible {
+    const [runtimes, e] = this.getRuntimes();
     if (e !== null) return err(e);
 
     if (runtimes.some((r) => r.name === runtime.name)) {
@@ -97,8 +100,8 @@ export class RuntimesManager {
     }
   }
 
-  async setupServer(runtimeName: string, serverName: string): AsyncFallible<Runtime> {
-    const [runtimes, e] = await this.getRuntimes();
+  setupServer(runtimeName: string, serverName: string): Fallible<Runtime> {
+    const [runtimes, e] = this.getRuntimes();
     if (e !== null) {
       return err(`Failed to get runtimes: ${e}`);
     }

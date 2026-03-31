@@ -127,38 +127,6 @@ export class ServerManager {
     return Array.from(this.servers.keys());
   }
 
-  private copyDirectory(fromPath: string, toPath: string): EmptyFallible {
-    try {
-      this.fs.createDirectory(toPath, { recursive: true });
-
-      const entries = this.fs.readDirectory(fromPath);
-
-      for (const entry of entries) {
-        const fromEntry = this.fs.joinPath(fromPath, entry);
-        const toEntry = this.fs.joinPath(toPath, entry);
-
-        const stats = this.fs.stat(fromEntry);
-        if (!stats) {
-          return err(`Cannot stat ${fromEntry}`);
-        }
-
-        if (stats.isDirectory) {
-          const [, dirErr] = this.copyDirectory(fromEntry, toEntry);
-          if (dirErr) {
-            return err(dirErr);
-          }
-        } else {
-          const content = this.fs.readFileBytes(fromEntry);
-          this.fs.writeFile(toEntry, content);
-        }
-      }
-
-      return success();
-    } catch (e) {
-      return err(`Failed to copy directory: ${e}`);
-    }
-  }
-
   async create(name: string, runtimeName: string): Promise<EmptyFallible> {
     if (this.servers.has(name)) {
       return err(`Server "${name}" already exists`);
@@ -167,7 +135,7 @@ export class ServerManager {
     const serverPath = this.fs.joinPath("/servers", name);
 
     try {
-      const [runtime, setupErr] = await this.runtimes.setupServer(runtimeName, name);
+      const [runtime, setupErr] = this.runtimes.setupServer(runtimeName, name);
       if (setupErr !== null) {
         if (this.cleanupOnFailure && this.fs.exists(serverPath)) {
           this.fs.deleteDirectory(serverPath, { recursive: true });
