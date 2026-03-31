@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import type { ServerDetails, ServerAddress, ServerStatus } from "../lib/mock-api";
+import type { ServerDetails, ServerAddress, ServerStatus } from "../lib/types";
 
 interface StatusBadgeProps {
   status: ServerStatus;

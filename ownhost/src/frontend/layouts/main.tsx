@@ -23,6 +23,14 @@ export function MainLayout() {
             </li>
             <li>
               <NavLink
+                to="/runtimes"
+                className={({ isActive }) => (isActive ? "active" : "")}
+              >
+                Runtimes
+              </NavLink>
+            </li>
+            <li>
+              <NavLink
                 to="/authentication"
                 className={({ isActive }) => (isActive ? "active" : "")}
               >

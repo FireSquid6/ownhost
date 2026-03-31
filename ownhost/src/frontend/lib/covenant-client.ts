@@ -1,10 +1,10 @@
-import { CovenantClient } from "@covenant-rpc/client";
+import { CovenantReactClient } from "@covenant-rpc/react";
 import { httpClientToServer, httpClientToSidekick } from "@covenant-rpc/client/interfaces/http";
 import { covenant } from "../../covenant";
 
 const wsOrigin = window.location.origin.replace(/^http/, "ws");
 
-export const covenantClient = new CovenantClient(covenant, {
+export const covenantClient = new CovenantReactClient(covenant, {
   serverConnection: httpClientToServer("/api/covenant", {}),
   sidekickConnection: httpClientToSidekick(`${wsOrigin}/socket`),
 });

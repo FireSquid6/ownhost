@@ -1,165 +1,72 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import type { ServerDetails, LogEntry } from "./mock-api";
 import { covenantClient } from "./covenant-client";
+import type { ServerDetails, LogEntry } from "./types";
 
 export function useServers() {
-  return useQuery({
-    queryKey: ["servers"],
-    queryFn: async () => {
-      const result = await covenantClient.query("getServers", null);
-      if (!result.success) throw new Error(result.error.message);
-      return result.data.servers;
-    },
-  });
+  const { data, loading } = covenantClient.useListenedQuery("getServers", null, true);
+  return { data: data?.servers, loading };
 }
 
 export function useServerDetails(name: string) {
-  return useQuery({
-    queryKey: ["servers", name],
-    queryFn: async (): Promise<ServerDetails | null> => {
-      const [serversResult, statusResult] = await Promise.all([
-        covenantClient.query("getServers", null),
-        covenantClient.query("getServerStatus", { name }),
-      ]);
-      if (!serversResult.success || !serversResult.data.servers.includes(name)) return null;
-      const status = statusResult.success ? statusResult.data.status : "stopped";
-      return { ...minimalServerDetails(name), status };
-    },
-    enabled: !!name,
-  });
+  const { data, loading } = covenantClient.useListenedQuery("getServerStatus", { name }, true);
+  const details: ServerDetails = { ...minimalServerDetails(name), status: data?.status ?? "stopped" };
+  return { data: details, loading };
 }
 
 export function useAllServerDetails() {
-  return useQuery({
-    queryKey: ["servers", "all-details"],
-    queryFn: async (): Promise<ServerDetails[]> => {
-      const serversResult = await covenantClient.query("getServers", null);
-      if (!serversResult.success) throw new Error(serversResult.error.message);
-      const names = serversResult.data.servers;
-      const statuses = await Promise.all(
-        names.map((name) => covenantClient.query("getServerStatus", { name }))
-      );
-      return names.map((name, i) => {
-        const statusResult = statuses[i];
-        const status = statusResult?.success ? statusResult.data.status : "stopped";
-        return { ...minimalServerDetails(name), status };
-      });
-    },
-  });
+  const { data, loading } = covenantClient.useListenedQuery("getAllServerStatuses", null, true);
+  const servers: ServerDetails[] = (data?.servers ?? []).map(({ name, status }) => ({
+    ...minimalServerDetails(name),
+    status,
+  }));
+  return { data: servers, loading };
 }
 
-export function useTemplates() {
-  return useQuery({
-    queryKey: ["templates"],
-    queryFn: async () => {
-      const result = await covenantClient.query("getTemplates", null);
-      if (!result.success) throw new Error(result.error.message);
-      return result.data.templates;
-    },
-  });
+export function useRuntimes() {
+  const { data, loading } = covenantClient.useListenedQuery("getRuntimes", null, true);
+  return { data: data?.runtimes, loading };
+}
+
+export function useRuntimeDetails() {
+  const { data, loading } = covenantClient.useListenedQuery("getRuntimeDetails", null, true);
+  return { data: data?.runtimes, loading };
 }
 
 export function useLogs(name: string, lines: number = 100) {
-  return useQuery({
-    queryKey: ["logs", name, lines],
-    queryFn: async (): Promise<LogEntry[]> => {
-      const result = await covenantClient.query("getLogs", { name, lines });
-      if (!result.success) throw new Error(result.error.message);
-      return result.data.logs.map((message) => ({
-        timestamp: new Date().toISOString(),
-        level: "INFO" as const,
-        message,
-      }));
-    },
-    enabled: !!name,
-  });
-}
-
-export function useCreateServer() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ name, template }: { name: string; template: string }) => {
-      const result = await covenantClient.mutate("createServer", { name, template });
-      if (result.success) return { success: true as const };
-      return { success: false as const, error: result.error.message };
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["servers"] });
-    },
-  });
-}
-
-export function useDeleteServer() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (name: string) => {
-      const result = await covenantClient.mutate("deleteServer", { name });
-      if (result.success) return { success: true as const };
-      return { success: false as const, error: result.error.message };
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["servers"] });
-    },
-  });
+  const { data, loading } = covenantClient.useQuery("getLogs", { name, lines });
+  const logs: LogEntry[] = (data?.logs ?? []).map((message) => ({
+    timestamp: new Date().toISOString(),
+    level: "INFO" as const,
+    message,
+  }));
+  return { data: logs, loading };
 }
 
 export function useStartServer() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (name: string) => {
-      const result = await covenantClient.mutate("startServer", { name });
-      if (result.success) return { success: true as const };
-      return { success: false as const, error: result.error.message };
-    },
-    onSuccess: (_, name) => {
-      queryClient.invalidateQueries({ queryKey: ["servers", name] });
-      queryClient.invalidateQueries({ queryKey: ["servers", "all-details"] });
-    },
-  });
+  return covenantClient.useMutation("startServer");
 }
 
 export function useStopServer() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (name: string) => {
-      const result = await covenantClient.mutate("stopServer", { name });
-      if (result.success) return { success: true as const };
-      return { success: false as const, error: result.error.message };
-    },
-    onSuccess: (_, name) => {
-      queryClient.invalidateQueries({ queryKey: ["servers", name] });
-      queryClient.invalidateQueries({ queryKey: ["servers", "all-details"] });
-    },
-  });
+  return covenantClient.useMutation("stopServer");
 }
 
 export function useRestartServer() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (name: string) => {
-      const result = await covenantClient.mutate("restartServer", { name });
-      if (result.success) return { success: true as const };
-      return { success: false as const, error: result.error.message };
-    },
-    onSuccess: (_, name) => {
-      queryClient.invalidateQueries({ queryKey: ["servers", name] });
-      queryClient.invalidateQueries({ queryKey: ["servers", "all-details"] });
-    },
-  });
+  return covenantClient.useMutation("restartServer");
 }
 
 export function useSendCommand() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ name, command }: { name: string; command: string }) => {
-      const result = await covenantClient.mutate("sendCommand", { name, command });
-      if (result.success) return { success: true as const };
-      return { success: false as const, error: result.error.message };
-    },
-    onSuccess: (_, { name }) => {
-      queryClient.invalidateQueries({ queryKey: ["logs", name] });
-    },
-  });
+  return covenantClient.useMutation("sendCommand");
+}
+
+export function useCreateServer() {
+  return covenantClient.useMutation("createServer");
+}
+
+export function useDeleteServer() {
+  return covenantClient.useMutation("deleteServer");
+}
+
+export function useDeleteRuntime() {
+  return covenantClient.useMutation("deleteRuntime");
 }
 
 function minimalServerDetails(name: string): ServerDetails {

@@ -78,6 +78,11 @@ export class MockFileSystem implements FileSystem {
     this.stats.delete(path);
   }
 
+  copyFile(src: string, dest: string): void {
+    const content = this.readFileBytes(src);
+    this.writeFile(dest, content);
+  }
+
   createDirectory(path: string, options?: { recursive?: boolean }): void {
     if (options?.recursive) {
       const parts = path.split("/").filter(p => p);
@@ -200,6 +205,10 @@ class MockScopedFileSystem implements FileSystem {
 
   deleteFile(path: string): void {
     return this.parent.deleteFile(this.resolvePath(path));
+  }
+
+  copyFile(src: string, dest: string): void {
+    return this.parent.copyFile(this.resolvePath(src), this.resolvePath(dest));
   }
 
   createDirectory(path: string, options?: { recursive?: boolean }): void {

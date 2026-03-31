@@ -8,17 +8,46 @@ export default function defineServerManagement() {
     },
   });
 
-  covenantServer.defineProcedure("getTemplates", {
-    resources: () => ["templates"],
+  covenantServer.defineProcedure("getRuntimes", {
+    resources: () => ["runtimes"],
+    procedure: async ({ derived: { manager } }) => {
+      const runtimes = await manager.getRuntimeNames();
+      return { runtimes };
+    },
+  });
+
+  covenantServer.defineProcedure("getAllServerStatuses", {
+    resources: () => ["servers", "server-statuses"],
     procedure: ({ derived: { manager } }) => {
-      return { templates: manager.getTemplateNames() };
+      const servers = manager.getAllWithNames().map(({ name, server }) => ({
+        name,
+        status: (server.isRunning() ? "started" : "stopped") as "started" | "stopped",
+      }));
+      return { servers };
+    },
+  });
+
+  covenantServer.defineProcedure("getRuntimeDetails", {
+    resources: () => ["runtimes"],
+    procedure: async ({ derived: { manager } }) => {
+      const [runtimes] = await manager.runtimes.getRuntimes();
+      return { runtimes: runtimes ?? [] };
+    },
+  });
+
+  covenantServer.defineProcedure("deleteRuntime", {
+    resources: () => ["runtimes"],
+    procedure: async ({ inputs, derived: { manager }, error }) => {
+      const [, err] = await manager.runtimes.deleteRuntime(inputs.name);
+      if (err !== null) error(err, 500);
+      return { success: true };
     },
   });
 
   covenantServer.defineProcedure("createServer", {
     resources: () => ["servers"],
     procedure: async ({ inputs, derived: { manager }, error }) => {
-      const [, err] = await manager.create(inputs.name, inputs.template);
+      const [, err] = await manager.create(inputs.name, inputs.runtime);
       if (err !== null) error(err, 500);
       return { success: true };
     },

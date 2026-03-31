@@ -6,8 +6,9 @@ export const remoteTemplateSchema = z.object({
   runtime: z.string(),
   runtimeVersion: z.string(),
   minecraftVersion: z.string(),
+  stable: z.boolean(),
   description: z.optional(z.string()),
-  zipUrl: z.string(),
+  downloadUrl: z.string(),
 });
 
 

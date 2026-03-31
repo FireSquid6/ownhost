@@ -6,7 +6,8 @@ import {
   mkdirSync,
   rmSync,
   readdirSync,
-  statSync
+  statSync,
+  copyFileSync
 } from "node:fs";
 import { join } from "node:path";
 
@@ -16,6 +17,7 @@ export interface FileSystem {
   writeFile(path: string, data: string | Uint8Array): void;
   exists(path: string): boolean;
   deleteFile(path: string): void;
+  copyFile(src: string, dest: string): void;
   createDirectory(path: string, options?: { recursive?: boolean }): void;
   deleteDirectory(path: string, options?: { recursive?: boolean }): void;
   readDirectory(path: string): string[];
@@ -61,6 +63,10 @@ class ScopedFileSystem implements FileSystem {
 
   deleteFile(path: string): void {
     return this.parent.deleteFile(this.resolvePath(path));
+  }
+
+  copyFile(src: string, dest: string): void {
+    return this.parent.copyFile(this.resolvePath(src), this.resolvePath(dest));
   }
 
   createDirectory(path: string, options?: { recursive?: boolean }): void {
@@ -111,6 +117,10 @@ export class BunFileSystem implements FileSystem {
 
   deleteFile(path: string): void {
     unlinkSync(path);
+  }
+
+  copyFile(src: string, dest: string): void {
+    copyFileSync(src, dest);
   }
 
   createDirectory(path: string, options?: { recursive?: boolean }): void {

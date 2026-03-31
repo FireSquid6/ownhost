@@ -51,16 +51,16 @@ clientCommand
 // Create a new server
 clientCommand
   .command("create")
-  .description("Create a new server from a template")
+  .description("Create a new server from a runtime")
   .argument("<name>", "Name of the new server")
-  .argument("<template>", "Name of the template to use")
-  .action(async (name, template, _, cmd) => {
+  .argument("<runtime>", "Name of the runtime to use")
+  .action(async (name, runtime, _, cmd) => {
     const url = clientCommand.opts().url;
     const client = getClient(url);
 
     try {
-      console.log(`Creating server "${name}" from template "${template}"...`);
-      const result = await client.mutate("createServer", { name, template });
+      console.log(`Creating server "${name}" with runtime "${runtime}"...`);
+      const result = await client.mutate("createServer", { name, runtime });
 
       if (result.success) {
         console.log(`Server "${name}" created successfully`);
@@ -108,28 +108,28 @@ clientCommand
     }
   });
 
-// List available templates
+// List available runtimes
 clientCommand
-  .command("templates")
-  .description("List available server templates")
+  .command("runtimes")
+  .description("List available server runtimes")
   .action(async (_, cmd) => {
     const url = clientCommand.opts().url;
     const client = getClient(url);
 
     try {
-      const result = await client.query("getTemplates", null);
+      const result = await client.query("getRuntimes", null);
 
       if (result.success) {
-        console.log("Available templates:");
-        if (result.data.templates.length === 0) {
-          console.log("  (no templates)");
+        console.log("Available runtimes:");
+        if (result.data.runtimes.length === 0) {
+          console.log("  (no runtimes)");
         } else {
-          result.data.templates.forEach((template) => {
-            console.log(`  - ${template}`);
+          result.data.runtimes.forEach((runtime) => {
+            console.log(`  - ${runtime}`);
           });
         }
       } else {
-        console.error(`Failed to fetch templates: ${result.error.message}`);
+        console.error(`Failed to fetch runtimes: ${result.error.message}`);
         process.exit(1);
       }
     } catch (error) {

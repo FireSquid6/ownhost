@@ -2,7 +2,7 @@ import { covenantServer } from "../api";
 
 export default function defineServerControl() {
   covenantServer.defineProcedure("startServer", {
-    resources: ({ inputs }) => [`server/${inputs.name}/status`],
+    resources: ({ inputs }) => [`server/${inputs.name}/status`, "server-statuses"],
     procedure: ({ inputs, derived: { manager }, error }) => {
       const [srv, serverErr] = manager.getServer(inputs.name);
       if (serverErr) error(serverErr, 404);
@@ -15,7 +15,7 @@ export default function defineServerControl() {
   });
 
   covenantServer.defineProcedure("stopServer", {
-    resources: ({ inputs }) => [`server/${inputs.name}/status`],
+    resources: ({ inputs }) => [`server/${inputs.name}/status`, "server-statuses"],
     procedure: async ({ inputs, derived: { manager }, error }) => {
       const [srv, serverErr] = manager.getServer(inputs.name);
       if (serverErr) error(serverErr, 404);
@@ -28,7 +28,7 @@ export default function defineServerControl() {
   });
 
   covenantServer.defineProcedure("restartServer", {
-    resources: ({ inputs }) => [`server/${inputs.name}/status`],
+    resources: ({ inputs }) => [`server/${inputs.name}/status`, "server-statuses"],
     procedure: async ({ inputs, derived: { manager }, error }) => {
       const [srv, serverErr] = manager.getServer(inputs.name);
       if (serverErr) error(serverErr, 404);

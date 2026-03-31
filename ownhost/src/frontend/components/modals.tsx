@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { useTemplates, useCreateServer } from "../lib/queries";
+import { useRuntimes } from "../lib/queries";
+import { covenantClient } from "../lib/covenant-client";
 
 interface CreateServerModalProps {
   isOpen: boolean;
@@ -9,13 +10,22 @@ interface CreateServerModalProps {
 
 export function CreateServerModal({ isOpen, onClose, onSuccess }: CreateServerModalProps) {
   const [serverName, setServerName] = useState("");
-  const [selectedTemplate, setSelectedTemplate] = useState("");
+  const [selectedRuntime, setSelectedRuntime] = useState("");
   const [error, setError] = useState("");
 
-  const { data: templates, isLoading: templatesLoading } = useTemplates();
-  const createServerMutation = useCreateServer();
+  const { data: runtimes, loading: runtimesLoading } = useRuntimes();
+  const [createServer, { loading: createLoading }] = covenantClient.useMutation("createServer", {
+    onSuccess: () => {
+      const name = serverName.trim();
+      setServerName("");
+      setSelectedRuntime("");
+      onSuccess(name);
+      onClose();
+    },
+    onError: (err) => setError(err.message || "Failed to create server"),
+  });
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
 
@@ -24,33 +34,17 @@ export function CreateServerModal({ isOpen, onClose, onSuccess }: CreateServerMo
       return;
     }
 
-    if (!selectedTemplate) {
-      setError("Please select a template");
+    if (!selectedRuntime) {
+      setError("Please select a runtime");
       return;
     }
 
-    try {
-      const result = await createServerMutation.mutateAsync({
-        name: serverName.trim(),
-        template: selectedTemplate,
-      });
-
-      if (result.success) {
-        setServerName("");
-        setSelectedTemplate("");
-        onSuccess(serverName.trim());
-        onClose();
-      } else {
-        setError(result.error || "Failed to create server");
-      }
-    } catch (err) {
-      setError("An error occurred while creating the server");
-    }
+    createServer({ name: serverName.trim(), runtime: selectedRuntime });
   };
 
   const handleClose = () => {
     setServerName("");
-    setSelectedTemplate("");
+    setSelectedRuntime("");
     setError("");
     onClose();
   };
@@ -79,18 +73,18 @@ export function CreateServerModal({ isOpen, onClose, onSuccess }: CreateServerMo
 
           <div className="form-control w-full mt-4">
             <label className="label">
-              <span className="label-text">Template</span>
+              <span className="label-text">Runtime</span>
             </label>
             <select
               className="select select-bordered w-full"
-              value={selectedTemplate}
-              onChange={(e) => setSelectedTemplate(e.target.value)}
-              disabled={templatesLoading}
+              value={selectedRuntime}
+              onChange={(e) => setSelectedRuntime(e.target.value)}
+              disabled={runtimesLoading}
             >
-              <option value="">Select a template...</option>
-              {templates?.map((template) => (
-                <option key={template} value={template}>
-                  {template}
+              <option value="">Select a runtime...</option>
+              {runtimes?.map((runtime) => (
+                <option key={runtime} value={runtime}>
+                  {runtime}
                 </option>
               ))}
             </select>
@@ -107,16 +101,16 @@ export function CreateServerModal({ isOpen, onClose, onSuccess }: CreateServerMo
               type="button"
               className="btn"
               onClick={handleClose}
-              disabled={createServerMutation.isPending}
+              disabled={createLoading}
             >
               Cancel
             </button>
             <button
               type="submit"
               className="btn btn-primary"
-              disabled={createServerMutation.isPending}
+              disabled={createLoading}
             >
-              {createServerMutation.isPending ? "Creating..." : "Create"}
+              {createLoading ? "Creating..." : "Create"}
             </button>
           </div>
         </form>

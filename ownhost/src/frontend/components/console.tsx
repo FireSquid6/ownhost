@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { Play, Square, RotateCw } from "lucide-react";
-import type { LogEntry, ServerStatus } from "../lib/mock-api";
+import type { LogEntry, ServerStatus } from "../lib/types";
 import { useStartServer, useStopServer, useRestartServer, useSendCommand } from "../lib/queries";
 
 interface ConsoleWindowProps {
@@ -55,22 +55,13 @@ interface CommandInputProps {
 
 export function CommandInput({ serverName, disabled = false }: CommandInputProps) {
   const [command, setCommand] = useState("");
-  const sendCommandMutation = useSendCommand();
+  const [sendCommand, { loading }] = useSendCommand();
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-
     if (!command.trim() || disabled) return;
-
-    try {
-      await sendCommandMutation.mutateAsync({
-        name: serverName,
-        command: command.trim(),
-      });
-      setCommand("");
-    } catch (error) {
-      console.error("Failed to send command:", error);
-    }
+    sendCommand({ name: serverName, command: command.trim() });
+    setCommand("");
   };
 
   return (
@@ -81,12 +72,12 @@ export function CommandInput({ serverName, disabled = false }: CommandInputProps
         className="input input-bordered flex-1 font-mono text-sm"
         value={command}
         onChange={(e) => setCommand(e.target.value)}
-        disabled={disabled || sendCommandMutation.isPending}
+        disabled={disabled || loading}
       />
       <button
         type="submit"
         className="btn btn-primary btn-sm sm:btn-md"
-        disabled={disabled || !command.trim() || sendCommandMutation.isPending}
+        disabled={disabled || !command.trim() || loading}
       >
         Send
       </button>
@@ -100,25 +91,12 @@ interface ServerControlButtonProps {
 }
 
 export function ServerControlButton({ serverName, status }: ServerControlButtonProps) {
-  const startMutation = useStartServer();
-  const stopMutation = useStopServer();
-  const restartMutation = useRestartServer();
+  const [startServer, { loading: startLoading }] = useStartServer();
+  const [stopServer, { loading: stopLoading }] = useStopServer();
+  const [restartServer, { loading: restartLoading }] = useRestartServer();
 
   const isPending = status === "pending";
   const isRunning = status === "started";
-  const isStopped = status === "stopped";
-
-  const handleStart = () => {
-    startMutation.mutate(serverName);
-  };
-
-  const handleStop = () => {
-    stopMutation.mutate(serverName);
-  };
-
-  const handleRestart = () => {
-    restartMutation.mutate(serverName);
-  };
 
   if (isPending) {
     return (
@@ -134,16 +112,16 @@ export function ServerControlButton({ serverName, status }: ServerControlButtonP
       <div className="flex flex-col sm:flex-row gap-2">
         <button
           className="btn btn-warning btn-sm sm:btn-md"
-          onClick={handleRestart}
-          disabled={restartMutation.isPending}
+          onClick={() => restartServer({ name: serverName })}
+          disabled={restartLoading}
         >
           <RotateCw size={16} />
           <span className="hidden sm:inline">Restart</span>
         </button>
         <button
           className="btn btn-error btn-sm sm:btn-md"
-          onClick={handleStop}
-          disabled={stopMutation.isPending}
+          onClick={() => stopServer({ name: serverName })}
+          disabled={stopLoading}
         >
           <Square size={16} />
           <span className="hidden sm:inline">Stop</span>
@@ -155,8 +133,8 @@ export function ServerControlButton({ serverName, status }: ServerControlButtonP
   return (
     <button
       className="btn btn-success btn-sm sm:btn-md"
-      onClick={handleStart}
-      disabled={startMutation.isPending}
+      onClick={() => startServer({ name: serverName })}
+      disabled={startLoading}
     >
       <Play size={16} />
       <span className="hidden sm:inline">Start</span>

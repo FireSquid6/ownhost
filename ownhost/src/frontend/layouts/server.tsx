@@ -9,7 +9,7 @@ import { useServerDetails } from "../lib/queries";
 
 export function ServerLayout() {
   const { serverName } = useParams<{ serverName: string }>();
-  const { data: server, isLoading } = useServerDetails(serverName || "");
+  const { data: server, loading } = useServerDetails(serverName || "");
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   if (!serverName) {

@@ -3,11 +3,11 @@ import { useState, useEffect } from "react";
 import { ConsoleWindow, CommandInput } from "../components/console";
 import { useLogs, useServerDetails } from "../lib/queries";
 import { covenantClient } from "../lib/covenant-client";
-import type { LogEntry } from "../lib/mock-api";
+import type { LogEntry } from "../lib/types";
 
 export function ServerConsole() {
   const { serverName } = useParams<{ serverName: string }>();
-  const { data: initialLogs, isLoading } = useLogs(serverName || "", 100);
+  const { data: initialLogs, loading } = useLogs(serverName || "", 100);
   const { data: server } = useServerDetails(serverName || "");
   const [logs, setLogs] = useState<LogEntry[]>([]);
 
@@ -63,7 +63,7 @@ export function ServerConsole() {
 
   return (
     <div className="flex flex-col h-auto md:h-full">
-      {isLoading ? (
+      {loading ? (
         <div className="flex-1 flex items-center justify-center p-8">
           <span className="loading loading-spinner loading-lg"></span>
         </div>

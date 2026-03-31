@@ -13,12 +13,14 @@ import { readConfig, defaultConfig } from "./config";
 import { err, ok, success } from "./fallible";
 import path from "node:path";
 import type { SubprocessFactory } from "./subprocess";
+import { RuntimesManager } from "./runtimes";
 
 export class ServerManager {
   private servers: Map<string, MinecraftServer> = new Map();
   private fs: FileSystem;
   private cleanupOnFailure: boolean;
   private subprocessFactory?: SubprocessFactory;
+  readonly runtimes: RuntimesManager;
 
   constructor(
     fs: FileSystem,
@@ -28,11 +30,9 @@ export class ServerManager {
     this.fs = fs;
     this.cleanupOnFailure = cleanupOnFailure;
     this.subprocessFactory = subprocessFactory;
+    this.runtimes = new RuntimesManager(fs);
 
     // Create required directory structure
-    if (!this.fs.exists("/templates")) {
-      this.fs.createDirectory("/templates", { recursive: true });
-    }
     if (!this.fs.exists("/java")) {
       this.fs.createDirectory("/java", { recursive: true });
     }
@@ -159,45 +159,26 @@ export class ServerManager {
     }
   }
 
-  async create(name: string, templateName: string): Promise<EmptyFallible> {
+  async create(name: string, runtimeName: string): Promise<EmptyFallible> {
     if (this.servers.has(name)) {
       return err(`Server "${name}" already exists`);
     }
 
-    const templatePath = this.fs.joinPath("/templates", templateName);
-    if (!this.fs.exists(templatePath)) {
-      return err(`Template "${templateName}" not found`);
-    }
-
-    const [configResult, configErr] = readConfig(this.fs, templatePath);
-    if (configErr || !configResult) {
-      return err(`Failed to read template config: ${configErr}`);
-    }
-    const config = configResult;
-
     const serverPath = this.fs.joinPath("/servers", name);
 
     try {
-      const [, copyErr] = this.copyDirectory(templatePath, serverPath);
-      if (copyErr) {
-        if (this.cleanupOnFailure) {
+      const [runtime, setupErr] = await this.runtimes.setupServer(runtimeName, name);
+      if (setupErr !== null) {
+        if (this.cleanupOnFailure && this.fs.exists(serverPath)) {
           this.fs.deleteDirectory(serverPath, { recursive: true });
         }
-        return err(`Failed to copy template: ${copyErr}`);
-      }
-
-      const serverJarPath = this.fs.joinPath(serverPath, "server.jar");
-      if (!this.fs.exists(serverJarPath)) {
-        if (this.cleanupOnFailure) {
-          this.fs.deleteDirectory(serverPath, { recursive: true });
-        }
-        return err("Template does not contain server.jar");
+        return err(setupErr);
       }
 
       const serverFs = this.fs.subsystem(serverPath);
       const minecraftServer = new MinecraftServer({
         filesystem: serverFs,
-        javaVersion: config.javaVersion,
+        javaVersion: runtime!.javaVersion,
         subprocessFactory: this.subprocessFactory,
       });
 
@@ -206,9 +187,11 @@ export class ServerManager {
       const [_, e] = await minecraftServer.setupJava(javaInstallDirectory);
 
       if (e !== null) {
-        return err(`Error insalling server: ${e}`);
+        if (this.cleanupOnFailure && this.fs.exists(serverPath)) {
+          this.fs.deleteDirectory(serverPath, { recursive: true });
+        }
+        return err(`Error installing server: ${e}`);
       }
-
 
       this.servers.set(name, minecraftServer);
 
@@ -253,28 +236,7 @@ export class ServerManager {
     }
   }
 
-  getTemplateNames(): string[] {
-    if (!this.fs.exists("/templates")) {
-      return [];
-    }
-
-    try {
-      const entries = this.fs.readDirectory("/templates");
-
-      const templateNames: string[] = [];
-      for (const entry of entries) {
-        const entryPath = this.fs.joinPath("/templates", entry);
-        const stats = this.fs.stat(entryPath);
-
-        if (stats?.isDirectory) {
-          templateNames.push(entry);
-        }
-      }
-
-      return templateNames;
-    } catch (e) {
-      console.warn(`Failed to read templates: ${e}`);
-      return [];
-    }
+  async getRuntimeNames(): Promise<string[]> {
+    return this.runtimes.getRuntimeNames();
   }
 }

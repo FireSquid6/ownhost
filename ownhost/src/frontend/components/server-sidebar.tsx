@@ -26,10 +26,10 @@ export function ServerSidebarItem({ name, status }: ServerSidebarItemProps) {
 }
 
 export function ServerSidebar() {
-  const { data: serverNames, isLoading } = useServers();
+  const { data: serverNames, loading } = useServers();
   const { data: serverDetails } = useAllServerDetails();
 
-  if (isLoading) {
+  if (loading) {
     return (
       <div className="w-60 bg-base-200 p-4 h-full flex-shrink-0">
         <h2 className="font-bold text-lg mb-4">Servers</h2>

@@ -7,9 +7,42 @@ export const covenant = declareCovenant({
       input: z.null(),
       output: z.object({ servers: z.array(z.string()) }),
     }),
-    getTemplates: query({
+    getAllServerStatuses: query({
       input: z.null(),
-      output: z.object({ templates: z.array(z.string()) }),
+      output: z.object({
+        servers: z.array(
+          z.object({
+            name: z.string(),
+            status: z.enum(["started", "stopped"]),
+          })
+        ),
+      }),
+    }),
+    getRuntimes: query({
+      input: z.null(),
+      output: z.object({ runtimes: z.array(z.string()) }),
+    }),
+    getRuntimeDetails: query({
+      input: z.null(),
+      output: z.object({
+        runtimes: z.array(
+          z.object({
+            name: z.string(),
+            jarFileName: z.string(),
+            javaVersion: z.union([
+              z.literal(8),
+              z.literal(16),
+              z.literal(17),
+              z.literal(21),
+            ]),
+            defaultRam: z.string(),
+          })
+        ),
+      }),
+    }),
+    deleteRuntime: mutation({
+      input: z.object({ name: z.string() }),
+      output: z.object({ success: z.boolean() }),
     }),
     startServer: mutation({
       input: z.object({ name: z.string() }),
@@ -32,7 +65,7 @@ export const covenant = declareCovenant({
       output: z.object({ logs: z.array(z.string()) }),
     }),
     createServer: mutation({
-      input: z.object({ name: z.string(), template: z.string() }),
+      input: z.object({ name: z.string(), runtime: z.string() }),
       output: z.object({ success: z.boolean() }),
     }),
     deleteServer: mutation({

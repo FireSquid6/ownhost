@@ -25,18 +25,22 @@ beforeAll(() => {
   fs = new MockFileSystem();
   subprocessFactory = new MockSubprocessFactory();
 
-  fs.createDirectory("/templates", { recursive: true });
   fs.createDirectory("/java", { recursive: true });
   fs.createDirectory("/servers", { recursive: true });
+  fs.createDirectory("/runtimes", { recursive: true });
 
-  fs.createDirectory("/templates/vanilla", { recursive: true });
-  fs.addFile("/templates/vanilla/server.jar", "mock jar content");
-  writeConfig(fs, "/templates/vanilla", {
-    javaVersion: 17,
-    ram: "4G",
-    localServerPort: 25565,
-    proxies: [],
-  });
+  fs.addFile("/runtimes/vanilla.jar", "mock jar content");
+  fs.addFile(
+    "/runtimes.json",
+    JSON.stringify([
+      {
+        name: "vanilla",
+        jarFileName: "vanilla.jar",
+        javaVersion: 17,
+        defaultRam: "4G",
+      },
+    ])
+  );
 
   fs.createDirectory("/servers/test-server", { recursive: true });
   fs.addFile("/servers/test-server/server.jar", "mock jar content");

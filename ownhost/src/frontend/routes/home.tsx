@@ -8,7 +8,7 @@ import { useAllServerDetails } from "../lib/queries";
 export function Home() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const navigate = useNavigate();
-  const { data: servers, isLoading } = useAllServerDetails();
+  const { data: servers, loading } = useAllServerDetails();
 
   const handleServerCreated = (serverName: string) => {
     navigate(`/servers/${serverName}`);
@@ -27,7 +27,7 @@ export function Home() {
         </button>
       </div>
 
-      {isLoading ? (
+      {loading ? (
         <div className="text-center p-8">
           <span className="loading loading-spinner loading-lg"></span>
         </div>
