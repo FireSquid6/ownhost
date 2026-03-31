@@ -2,7 +2,7 @@ import { useParams } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { ConsoleWindow, CommandInput } from "../components/console";
 import { useLogs, useServerDetails } from "../lib/queries";
-import { subscribeToLogs } from "../lib/mock-api";
+import { covenantClient } from "../lib/covenant-client";
 import type { LogEntry } from "../lib/mock-api";
 
 export function ServerConsole() {
@@ -18,16 +18,42 @@ export function ServerConsole() {
   }, [initialLogs]);
 
   useEffect(() => {
-    if (!serverName || !server || server.status !== "started") {
-      return;
-    }
+    if (!serverName) return;
 
-    const unsubscribe = subscribeToLogs(serverName, (newLog) => {
-      setLogs((prev) => [...prev, newLog]);
-    });
+    let unsub: (() => void) | null = null;
+    let cancelled = false;
 
-    return unsubscribe;
-  }, [serverName, server?.status]);
+    (async () => {
+      const connectResult = await covenantClient.connect(
+        "serverLogs",
+        { serverName },
+        {}
+      );
+      if (!connectResult.success || cancelled) return;
+
+      const token = connectResult.token;
+      unsub = await covenantClient.subscribe(
+        "serverLogs",
+        { serverName },
+        token,
+        (msg) => {
+          setLogs((prev) => [
+            ...prev,
+            {
+              timestamp: new Date().toISOString(),
+              level: "INFO" as const,
+              message: msg.log,
+            },
+          ]);
+        }
+      );
+    })();
+
+    return () => {
+      cancelled = true;
+      unsub?.();
+    };
+  }, [serverName]);
 
   if (!serverName) {
     return <div className="p-4">No server selected</div>;

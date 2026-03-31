@@ -39,6 +39,10 @@ export const covenant = declareCovenant({
       input: z.object({ name: z.string() }),
       output: z.object({ success: z.boolean() }),
     }),
+    getServerStatus: query({
+      input: z.object({ name: z.string() }),
+      output: z.object({ status: z.enum(["started", "stopped"]) }),
+    }),
     getProperty: query({
       input: z.object({ name: z.string(), key: z.string() }),
       output: z.object({ value: z.string().optional() }),

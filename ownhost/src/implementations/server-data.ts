@@ -1,6 +1,15 @@
 import { covenantServer, getManager } from "../api";
 
 export default function defineServerData() {
+  covenantServer.defineProcedure("getServerStatus", {
+    resources: ({ inputs }) => [`server/${inputs.name}/status`],
+    procedure: ({ inputs, derived: { manager }, error }) => {
+      const [srv, serverErr] = manager.getServer(inputs.name);
+      if (serverErr) error(serverErr, 404);
+      return { status: srv!.isRunning() ? "started" : "stopped" } as const;
+    },
+  });
+
   covenantServer.defineProcedure("getLogs", {
     resources: () => [],
     procedure: ({ inputs, derived: { manager }, error }) => {
