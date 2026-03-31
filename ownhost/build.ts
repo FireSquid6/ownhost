@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import tailwind from "bun-plugin-tailwind";
 
 
 const outdir = path.join(__dirname, "out");
@@ -15,4 +16,7 @@ await Bun.build({
     outfile: "./out/ownhost"
   },
   sourcemap: "inline",
+  plugins: [
+    tailwind,
+  ]
 });

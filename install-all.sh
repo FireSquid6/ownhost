@@ -5,7 +5,7 @@ cd "$(dirname "$0")" || exit
 
 mkdir -p ~/.local/bin
 
-cd ownhost
+cd ownhost || exit
 bun run build.ts
 cp out/ownhost ~/.local/bin
 cd .. 
@@ -13,7 +13,7 @@ cd ..
 echo "Built and installed ownhost"
 
 
-cd brp 
+cd brp || exit
 
 bun run build.ts
 

@@ -1,4 +1,5 @@
 import { Command } from "@commander-js/extra-typings";
+import os from "os";
 import path from "path";
 import fs from "fs";
 import { reinstallJava } from "./java";
@@ -7,7 +8,9 @@ import { ServerManager } from "./manager";
 import { startApp } from "./api";
 import { clientCommand } from "./client-cli";
 import { setupProxy } from "./proxy";
+import { dir } from "console";
 
+const defaultDirectory = path.join(os.homedir(), ".ownhost");
 
 
 function toAbsolute(filepath: string) {
@@ -20,13 +23,14 @@ const javaCommand = new Command()
   .option("--javaDir <directory>", "The java directory to use")
   .action(async ({ javaDir }) => {
     if (javaDir === undefined) {
-      console.error("Must specify a directory (java)");
+      console.error("You must specify a directory. If you usually use ~/.ownhost, run this command with ~/.ownhost/java");
       process.exit(1);
     }
 
     fs.mkdirSync(javaDir, { recursive: true });
 
     const absolutePath = toAbsolute(javaDir);
+    console.log("Installing... (this might take a while!)");
     const [_, err] = await reinstallJava(absolutePath);
 
     if (err !== null) {
@@ -44,8 +48,7 @@ const serverCommand = new Command()
   .option("-d, --directory <directory>", "The directory to use")
   .action(async ({ port: portString, directory, proxy }) => {
     if (!directory) {
-      console.error("Must specify a directory");
-      process.exit(1);
+      directory = defaultDirectory;
     }
 
     if (typeof portString !== "string") {
@@ -81,7 +84,7 @@ const serverCommand = new Command()
 
     fs.mkdirSync(directory, { recursive: true });
     if (!fs.existsSync(path.join(directory, "java"))) {
-      console.log("No java installation detected. Reinstalling.");
+      console.log("No java installation detected. Reinstalling (this might take a while!)");
       const absoluteJavaPath = toAbsolute(path.join(directory, "java"));
       const [_, javaErr] = await reinstallJava(absoluteJavaPath);
 
