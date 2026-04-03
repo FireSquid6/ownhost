@@ -12,12 +12,14 @@ import { Authentication } from "./routes/authentication";
 import { Runtimes } from "./routes/runtimes";
 import { MainLayout } from "./layouts/main";
 import { ServerLayout } from "./layouts/server";
+import { ErrorProvider } from "./lib/error-context";
 
 const rootElement = document.getElementById("root")!
 if (!rootElement.innerHTML) {
   const root = ReactDOM.createRoot(rootElement)
   root.render(
     <StrictMode>
+      <ErrorProvider>
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<MainLayout />}>
@@ -34,6 +36,7 @@ if (!rootElement.innerHTML) {
           </Route>
         </Routes>
       </BrowserRouter>
+      </ErrorProvider>
     </StrictMode>,
   )
 }

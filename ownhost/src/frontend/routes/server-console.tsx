@@ -3,10 +3,12 @@ import { useState, useEffect } from "react";
 import { ConsoleWindow, CommandInput } from "../components/console";
 import { useLogs, useServerDetails } from "../lib/queries";
 import { covenantClient } from "../lib/covenant-client";
+import { usePushError } from "../lib/error-context";
 import type { LogEntry } from "../lib/types";
 
 export function ServerConsole() {
   const { serverName } = useParams<{ serverName: string }>();
+  const pushError = usePushError();
   const { data: initialLogs, loading } = useLogs(serverName || "", 100);
   const { data: server } = useServerDetails(serverName || "");
   const [logs, setLogs] = useState<LogEntry[]>([]);
@@ -29,7 +31,11 @@ export function ServerConsole() {
         { serverName },
         {}
       );
-      if (!connectResult.success || cancelled) return;
+      if (cancelled) return;
+      if (!connectResult.success) {
+        pushError(`Failed to connect to log stream: ${connectResult.error?.message ?? "unknown error"}`);
+        return;
+      }
 
       const token = connectResult.token;
       unsub = await covenantClient.subscribe(
