@@ -127,6 +127,15 @@ export class RuntimesManager {
     }
   }
 
+  saveJar(fileName: string, data: Uint8Array): EmptyFallible {
+    try {
+      this.fs.writeFile(`/runtimes/${fileName}`, data);
+      return success();
+    } catch (e) {
+      return err(`Failed to save jar: ${e}`);
+    }
+  }
+
   addRuntime(runtime: Runtime): EmptyFallible {
     const [runtimes, e] = this.getRuntimes();
     if (e !== null) return err(e);
