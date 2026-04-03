@@ -16,11 +16,30 @@ export const runtimeSchema = z.object({
   defaultRam: z.string(),
 });
 
+
 export type Runtime = z.infer<typeof runtimeSchema>;
 
 const runtimesListSchema = z.array(runtimeSchema);
 
 const RUNTIMES_FILE = "/runtimes.json";
+
+
+interface DefaultRuntime {
+  runtimeConfig: Runtime;
+  downloadUrl: string;
+}
+
+const defaultRuntimes: DefaultRuntime[] = [
+  {
+    runtimeConfig: {
+      name: "fabric-1.26-0.18.5",
+      jarFileName: "fabric-1.26-0.18.5-server.jar",
+      javaVersion: 21,
+      defaultRam: "4G"
+    },
+    downloadUrl: "https://meta.fabricmc.net/v2/versions/loader/26.1/0.18.5/1.1.1/server/jar"
+  },
+]
 
 export class RuntimesManager {
   private fs: FileSystem;
@@ -32,7 +51,33 @@ export class RuntimesManager {
     }
   }
 
-  initializeRuntimes() {
+  async initializeRuntimes(): Promise<EmptyFallible> {
+    const [runtimes, runtimeError] = this.getRuntimes();
+    if (runtimeError !== null) {
+      return err(`Couldn't find runtime: ${runtimeError}`);
+    }
+
+    // don't initialize if we have stuff already
+    if (runtimes.length !== 0) {
+      return success();
+    }
+
+    for (const { runtimeConfig, downloadUrl } of defaultRuntimes) {
+      const jarPath = `/runtimes/${runtimeConfig.jarFileName}`;
+      const response = await fetch(downloadUrl);
+      if (!response.ok) {
+        return err(`Failed to download ${runtimeConfig.name}: HTTP ${response.status}`);
+      }
+      const buffer = await response.arrayBuffer();
+      this.fs.writeFile(jarPath, new Uint8Array(buffer));
+
+      const [, addErr] = this.addRuntime(runtimeConfig);
+      if (addErr !== null) {
+        return err(`Failed to register ${runtimeConfig.name}: ${addErr}`);
+      }
+    }
+
+    return success();
   }
 
   getRuntimes(): Fallible<Runtime[]> {

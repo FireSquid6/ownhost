@@ -27,7 +27,11 @@ export function useRuntimes() {
 }
 
 export function useRuntimeDetails() {
-  const { data, loading } = covenantClient.useListenedQuery("getRuntimeDetails", null, true);
+  const { data, loading, error } = covenantClient.useListenedQuery("getRuntimeDetails", null, true);
+  console.log("Got runtimes: ");
+  console.log(loading);
+  console.log(data);
+  console.log(error);
   return { data: data?.runtimes, loading };
 }
 

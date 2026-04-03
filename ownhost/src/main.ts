@@ -99,7 +99,13 @@ const serverCommand = new Command()
     const filesystem = new BunFileSystem();
     const scoped = filesystem.subsystem(absoluteDirectory);
     const manager = new ServerManager(scoped);
-    
+
+    const [, runtimesErr] = await manager.runtimes.initializeRuntimes();
+    if (runtimesErr) {
+      console.error(`Error initializing runtimes: ${runtimesErr}`);
+      process.exit(1);
+    }
+
     startApp(manager, port);
   })
 

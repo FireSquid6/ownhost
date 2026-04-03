@@ -11,7 +11,10 @@ export default function defineServerManagement() {
   covenantServer.defineProcedure("getRuntimes", {
     resources: () => ["runtimes"],
     procedure: async ({ derived: { manager } }) => {
+      console.log("Getting runtimes");
       const runtimes = await manager.getRuntimeNames();
+      console.log("Got: ");
+      console.log(runtimes);
       return { runtimes };
     },
   });
@@ -30,7 +33,10 @@ export default function defineServerManagement() {
   covenantServer.defineProcedure("getRuntimeDetails", {
     resources: () => ["runtimes"],
     procedure: async ({ derived: { manager } }) => {
-      const [runtimes] = await manager.runtimes.getRuntimes();
+      console.log("Getting runtime details");
+      const [runtimes, e] = manager.runtimes.getRuntimes();
+      console.log(runtimes);
+      console.log(e);
       return { runtimes: runtimes ?? [] };
     },
   });
@@ -38,7 +44,7 @@ export default function defineServerManagement() {
   covenantServer.defineProcedure("deleteRuntime", {
     resources: () => ["runtimes"],
     procedure: async ({ inputs, derived: { manager }, error }) => {
-      const [, err] = await manager.runtimes.deleteRuntime(inputs.name);
+      const [, err] = manager.runtimes.deleteRuntime(inputs.name);
       if (err !== null) error(err, 500);
       return { success: true };
     },
