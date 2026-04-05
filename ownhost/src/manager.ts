@@ -87,7 +87,7 @@ export class ServerManager {
 
   async checkHealth() {
     // Check Java installations
-    const javaVersions = [8, 16, 17, 21];
+    const javaVersions = [8, 16, 17, 21, 25];
     for (const version of javaVersions) {
       const javaPath = `/java/java-${version}`;
       if (!this.fs.exists(javaPath)) {

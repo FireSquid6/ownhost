@@ -15,7 +15,7 @@ export const clientCommand = new Command()
   .description("Client CLI for interacting with the ownhost server")
   .option("-u, --url <url>", "The URL of the ownhost server", "http://localhost:9009")
   .action(() => {
-    console.log("Use a subcommand. Run 'client --help' for more information.");
+    clientCommand.help();
   });
 
 // List all servers
@@ -46,6 +46,28 @@ clientCommand
       console.error(`Error: ${error}`);
       process.exit(1);
     }
+    client.disconnect();
+  });
+
+clientCommand
+  .command("status")
+  .description("Get the status of a server")
+  .argument("<name>", "The name of the server")
+  .action(async (name, _) => {
+    const url = clientCommand.opts().url;
+    const client = getClient(url);
+
+    const result = await client.query("getServerStatus", {
+      name: name,
+    });
+
+    if (result.success) {
+      console.log(`Server ${name} is ${result.data.status}`);
+    } else {
+      console.log(`Failed to fetch status: ${result.error.code} - ${result.error.message}`);
+    }
+
+    client.disconnect();
   });
 
 // Create a new server
@@ -72,6 +94,7 @@ clientCommand
       console.error(`Error: ${error}`);
       process.exit(1);
     }
+    client.disconnect();
   });
 
 // Delete a server
@@ -106,6 +129,7 @@ clientCommand
       console.error(`Error: ${error}`);
       process.exit(1);
     }
+    client.disconnect();
   });
 
 // List available runtimes
@@ -136,6 +160,7 @@ clientCommand
       console.error(`Error: ${error}`);
       process.exit(1);
     }
+    client.disconnect();
   });
 
 // Start a server
@@ -160,6 +185,7 @@ clientCommand
       console.error(`Error: ${error}`);
       process.exit(1);
     }
+    client.disconnect();
   });
 
 // Stop a server
@@ -184,6 +210,7 @@ clientCommand
       console.error(`Error: ${error}`);
       process.exit(1);
     }
+    client.disconnect();
   });
 
 // Restart a server
@@ -209,6 +236,7 @@ clientCommand
       console.error(`Error: ${error}`);
       process.exit(1);
     }
+    client.disconnect();
   });
 
 // Send a command to a server
@@ -235,6 +263,7 @@ clientCommand
       console.error(`Error: ${error}`);
       process.exit(1);
     }
+    client.disconnect();
   });
 
 // Get logs from a server
@@ -269,6 +298,7 @@ clientCommand
       console.error(`Error: ${error}`);
       process.exit(1);
     }
+    client.disconnect();
   });
 
 // Stream logs from a server
@@ -319,4 +349,5 @@ clientCommand
         process.exit(1);
       }
     }
+    client.disconnect();
   });

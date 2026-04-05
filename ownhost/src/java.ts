@@ -40,7 +40,7 @@ function detectPlatform(): Fallible<PlatformInfo> {
 }
 
 async function downloadJRE(
-  version: 8 | 16 | 17 | 21,
+  version: 8 | 16 | 17 | 21 | 25,
   platform: PlatformInfo,
   downloadPath: string
 ): AsyncEmptyFallible {
@@ -153,7 +153,7 @@ export async function reinstallJava(directory: string): AsyncEmptyFallible {
     return err(`Failed to create temp directory: ${e}`);
   }
 
-  const versions = [8, 17, 21] as const;
+  const versions = [8, 17, 21, 25] as const;
   const downloadResults = await Promise.all(
     versions.map(async (version) => {
       const downloadPath = join(tempDir, `java-${version}.archive`);
@@ -212,7 +212,7 @@ export async function reinstallJava(directory: string): AsyncEmptyFallible {
 }
 
 export async function createJavaSymlink(
-  targetVersion: 8 | 16 | 17 | 21,
+  targetVersion: 8 | 16 | 17 | 21 | 25,
   baseDirectory: string,
   symlinkPath: string
 ): AsyncEmptyFallible {

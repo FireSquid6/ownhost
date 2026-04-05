@@ -9,6 +9,7 @@ const OwnhostConfigSchema = z.object({
     z.literal(16),
     z.literal(17),
     z.literal(21),
+    z.literal(25),
   ]),
   ram: z.string(),
   // when starting, the server.properties needs to be updated with this

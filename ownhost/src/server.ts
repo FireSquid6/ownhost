@@ -9,7 +9,7 @@ import path from "path";
 import { addCleanup } from "./cleanup";
 import { parsePropertiesFileWithComments, serializePropertiesFileWithComments } from "./properties-reader";
 
-export type SupportedJavaVersion = 8 | 16 | 17 | 21;
+export type SupportedJavaVersion = 8 | 16 | 17 | 21 | 25;
 
 export interface MinecraftServerOptions {
   filesystem: FileSystem;
@@ -23,7 +23,7 @@ export class MinecraftServer {
   private fs: FileSystem;
   private subprocess: Subprocess | null = null;
   private subprocessFactory: SubprocessFactory;
-  private javaVersion: 8 | 16 | 17 | 21;
+  private javaVersion: 8 | 16 | 17 | 21 | 25;
   private logBuffer: string[] = [];
   private readonly MAX_LOG_LINES = 10000;
   private stopTimeoutMs: number;

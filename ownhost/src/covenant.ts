@@ -34,6 +34,7 @@ export const covenant = declareCovenant({
               z.literal(16),
               z.literal(17),
               z.literal(21),
+              z.literal(25),
             ]),
             defaultRam: z.string(),
           })

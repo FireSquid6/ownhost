@@ -3,7 +3,7 @@ import { Trash2, Upload } from "lucide-react";
 import { useRuntimeDetails, useDeleteRuntime } from "../lib/queries";
 import { covenantClient } from "../lib/covenant-client";
 
-const JAVA_VERSIONS = [8, 16, 17, 21] as const;
+const JAVA_VERSIONS = [8, 16, 17, 21, 25] as const;
 
 function UploadRuntimeModal({ onClose }: { onClose: () => void }) {
   const [name, setName] = useState("");

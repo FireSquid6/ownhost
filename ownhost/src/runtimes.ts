@@ -12,6 +12,8 @@ export const runtimeSchema = z.object({
     z.literal(16),
     z.literal(17),
     z.literal(21),
+    z.literal(25),
+    z.literal(25),
   ]),
   defaultRam: z.string(),
 });
@@ -34,7 +36,7 @@ const defaultRuntimes: DefaultRuntime[] = [
     runtimeConfig: {
       name: "fabric-1.26-0.18.5",
       jarFileName: "fabric-1.26-0.18.5-server.jar",
-      javaVersion: 21,
+      javaVersion: 25,
       defaultRam: "4G"
     },
     downloadUrl: "https://meta.fabricmc.net/v2/versions/loader/26.1/0.18.5/1.1.1/server/jar"
