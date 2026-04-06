@@ -14,10 +14,10 @@ export function ServerConsole() {
   const [logs, setLogs] = useState<LogEntry[]>([]);
 
   useEffect(() => {
-    if (initialLogs) {
+    if (!loading && initialLogs) {
       setLogs(initialLogs);
     }
-  }, [initialLogs]);
+  }, [loading]);
 
   useEffect(() => {
     if (!serverName) return;

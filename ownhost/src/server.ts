@@ -227,6 +227,13 @@ export class MinecraftServer {
     return this.streamableOutput;
   }
 
+  getPortInfo(): { localPort: number; proxies: { localPort: number; remotePort: number; remoteAddress: string }[] } {
+    const [config] = readConfig(this.fs, ".");
+    const localPort = config?.localServerPort ?? 25565;
+    const proxies = config?.proxies ?? [];
+    return { localPort, proxies };
+  }
+
   getLogs(n: number): string[] {
     if (n <= 0) {
       return [];

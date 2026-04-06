@@ -21,6 +21,7 @@ export const clientCommand = new Command()
 // List all servers
 clientCommand
   .command("list")
+  .alias("servers")
   .description("List all servers")
   .action(async (_, cmd) => {
     const url = clientCommand.opts().url;
@@ -62,7 +63,15 @@ clientCommand
     });
 
     if (result.success) {
-      console.log(`Server ${name} is ${result.data.status}`);
+      const { status, localPort, proxies } = result.data;
+      console.log(`Server ${name} is ${status}`);
+      console.log(`  Local port: ${localPort}`);
+      if (proxies.length > 0) {
+        console.log(`  Forwarded ports:`);
+        for (const proxy of proxies) {
+          console.log(`    ${proxy.remoteAddress}:${proxy.remotePort} -> localhost:${proxy.localPort}`);
+        }
+      }
     } else {
       console.log(`Failed to fetch status: ${result.error.code} - ${result.error.message}`);
     }

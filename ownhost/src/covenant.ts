@@ -75,7 +75,15 @@ export const covenant = declareCovenant({
     }),
     getServerStatus: query({
       input: z.object({ name: z.string() }),
-      output: z.object({ status: z.enum(["started", "stopped"]) }),
+      output: z.object({
+        status: z.enum(["started", "stopped"]),
+        localPort: z.number(),
+        proxies: z.array(z.object({
+          localPort: z.number(),
+          remotePort: z.number(),
+          remoteAddress: z.string(),
+        })),
+      }),
     }),
     getProperty: query({
       input: z.object({ name: z.string(), key: z.string() }),

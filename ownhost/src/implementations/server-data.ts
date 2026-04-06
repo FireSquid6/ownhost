@@ -6,7 +6,12 @@ export default function defineServerData() {
     procedure: ({ inputs, derived: { manager }, error }) => {
       const [srv, serverErr] = manager.getServer(inputs.name);
       if (serverErr) error(serverErr, 404);
-      return { status: srv!.isRunning() ? "started" : "stopped" } as const;
+      const portInfo = srv!.getPortInfo();
+      return {
+        status: (srv!.isRunning() ? "started" : "stopped") as "started" | "stopped",
+        localPort: portInfo.localPort,
+        proxies: portInfo.proxies,
+      };
     },
   });
 
