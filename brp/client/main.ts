@@ -5,7 +5,8 @@ const command = new Command()
   .option("--remoteAddress <address>", "The remote address to connect to")
   .option("--remotePort <port>", "The remote port to connect to")
   .option("--forward <forwardedPorts>", "The list of forwarded ports in the format <local>:<remote>:<protocol>,... (protocol: tcp|udp|both, default: both)")
-  .action(async ({ remoteAddress, remotePort, forward }) => {
+  .option("--authToken <token>", "Auth token required by the server")
+  .action(async ({ remoteAddress, remotePort, forward, authToken }) => {
     if (!remoteAddress) {
       console.error("No remote address specified");
       process.exit(1);
@@ -70,7 +71,7 @@ const command = new Command()
 
     for (const { local, remote, protocol } of forwardedPorts) {
       console.log(`Forwarding ${local} -> ${remote} (${protocol})`);
-      client.openPort(local, remote, protocol);
+      client.openPort(local, remote, authToken, protocol);
     }
 
     console.log("All ports forwarded. Press Ctrl+C to stop.");
