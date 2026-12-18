@@ -1,8 +1,0 @@
-@import "tailwindcss";
-@plugin "daisyui";
-
-
-
-body {
-  @apply bg-black text-white
-}
