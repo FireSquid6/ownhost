@@ -1,0 +1,43 @@
+:root {
+  --sl-color-white: #edf2f7;
+  --sl-color-gray-1: #dce5ef;
+  --sl-color-gray-2: #b6c3d3;
+  --sl-color-gray-3: #a0adbc;
+  --sl-color-gray-4: #687b90;
+  --sl-color-gray-5: #2b343f;
+  --sl-color-gray-6: #171b22;
+  --sl-color-black: #101318;
+  --sl-color-accent-low: #1e3554;
+  --sl-color-accent: #518ee5;
+  --sl-color-accent-high: #a4c9ff;
+  --sl-color-text-invert: #101318;
+}
+
+.site-title {
+  color: var(--sl-color-white);
+  letter-spacing: -0.035em;
+}
+
+[data-has-hero] {
+  background: radial-gradient(ellipse at 76% 12rem, #1c2b43, transparent 38rem),
+    var(--sl-color-bg);
+}
+
+[data-has-hero] .hero h1 {
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+[data-has-hero] .hero img {
+  filter: drop-shadow(0 1rem 2rem #080c1390);
+}
+
+[data-has-hero] .sl-markdown-content h2 {
+  letter-spacing: -0.025em;
+}
+
+@media (max-width: 49.999rem) {
+  [data-has-hero] .hero > img {
+    width: min(48%, 13rem);
+  }
+}
