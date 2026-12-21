@@ -15,6 +15,7 @@ The build emits only `packages/web/dist/index.html`. The runtime embeds it and s
 
 - M03/M04: rejection of invalid credentials, cookie sign-in/out, invitation registration, a configuration edit and a one-time API key display/revocation.
 - Proxy: installer command and clipboard, failed pairing and retry, live connection and version alerts, replacement cancellation, and disabling without losing the pairing details.
+- Server networking: route links, enabling and disabling while running, hostname validation, preserving unrelated configuration, and copying saved addresses with default and custom public ports.
 - M05/M07/M08: telemetry updates with synthetic fixture values and an advanced browser clock, six server rows, lifecycle controls, a separate WebSocket update, activity, backup jobs and narrow-screen containment.
 - M09/M10/M12: console replay and stdin acknowledgment, authenticated native browser download and upload, CodeMirror file edit, and snapshot browsing.
 - Java and software: startup and installation progress, server/template provisioning, launch settings, Modrinth discovery and binary upload, managed Java and cache operations at narrow widths.

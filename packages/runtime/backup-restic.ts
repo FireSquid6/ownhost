@@ -58,7 +58,8 @@ async function repository(root: string, destination: Destination) {
   }
   if (!destination.credentialsFile) throw new Error('S3 credentials file is required')
   const env = await credentials(resolve(root, destination.credentialsFile))
-  return { location: `s3:${endpoint.href.replace(/\/$/, '')}/${destination.bucket}`, env }
+  const suffix = destination.prefix ? `/${destination.prefix}` : ''
+  return { location: `s3:${endpoint.href.replace(/\/$/, '')}/${destination.bucket}${suffix}`, env }
 }
 
 function decode(line: string): Line {

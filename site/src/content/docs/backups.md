@@ -5,7 +5,9 @@ description: Set up Restic destinations, check what will be saved, and test reco
 
 Ownhost uses `restic` from the runtime's `PATH`. A world snapshot is not a full installation backup. Keep a separate copy of the data root, launch software, templates and external secrets.
 
-## Configure a destination
+For off-site storage, follow [Set up S3 backups](../s3-backups/) for bucket permissions, credentials, optional subdirectories and a test restore.
+
+## Configure a local destination
 
 Create a private password file with a long random repository password. Keep an independent copy; if you lose it, you can't recover the snapshots. Never put credentials or the repository itself inside a server/template directory. Restrict secret files to the runtime user.
 
@@ -21,7 +23,7 @@ backups:
   destinations: [local]
 ```
 
-Relative paths resolve from the Ownhost root. The first backup can initialize a missing repository; listing snapshots can't. Keep a copy on separate storage so a failed disk doesn't take both the original and its backup. For an S3-compatible destination, use `type: s3`, `endpoint`, `bucket`, `credentialsFile` (AWS shared credentials format) and `passwordFile`; see the [S3 example](https://github.com/FireSquid6/ownhost/blob/main/docs/recovery.md#configure-a-repository).
+Relative paths resolve from the Ownhost root. The first backup can initialize a missing repository; listing snapshots can't. Keep a copy on separate storage so a failed disk doesn't take both the original and its backup.
 
 ## Preview, run and verify
 

@@ -66,6 +66,7 @@ export function pairProxy(root: string, input: unknown) {
       exposeAdmin: false,
       host: target.host,
       port: sshPort,
+      minecraftPort,
       keyFile,
       hostKey: fingerprint.parse(serverKey),
     },

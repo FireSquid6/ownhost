@@ -18,9 +18,17 @@ Home opens an outgoing authenticated SSH tunnel. Players connect to the VPS; don
 2. Run the generated command in a **trusted SSH session on the VPS**, not at home. Use an Ubuntu or Debian x86-64 or ARM64 VPS with systemd, curl and root access. The command contains just a public key and public routing details. The installer generates a separate relay identity and runs the service as `ownhost-proxy`. It doesn't edit system SSH.
 3. When prompted, allow the rules in active UFW if appropriate. In the provider firewall (e.g. DigitalOcean Cloud Firewall), allow inbound TCP `2222` (tunnel), `25565` (Java) and `443` (HTTPS). Restrict `2222` to home egress IPs if practical. UFW can also open UDP `19132`, but this relay **does not forward Bedrock or other UDP traffic**. Never disable your regular SSH access.
 4. Copy the whole `ownhost-proxy-v1 …` line from the VPS session back to **Config → Proxy → Pair proxy** or run `ownhost proxy pair 'PASTE THE WHOLE LINE HERE'` on home. This pins the VPS identity, replaces existing relay settings and turns public admin forwarding **off**. Do not accept a pairing line from an untrusted source. Check for **Proxy connected**; saving a pairing is not proof of connectivity.
-5. Create a DNS-only wildcard A record `*.mc.example.com` pointing to the VPS IPv4 address (or a CNAME to a separate VPS hostname). Don't enable an HTTP-only CDN proxy. Set a route with `ownhost servers set survival minecraft.hostname survival` and start the server. Players join `survival.mc.example.com` using Minecraft Java.
+5. Create a DNS-only wildcard A record `*.mc.example.com` pointing to the VPS IPv4 address (or a CNAME to a separate VPS hostname). Don't enable an HTTP-only CDN proxy. Then [publish a Minecraft server](#publish-a-minecraft-server).
 
 For unattended installation, append `--non-interactive --ufw` to the generated command to configure active UFW, or `--non-interactive --no-ufw` to skip firewall changes. For cloud-init running as root, omit `sudo`. The installer never enables an inactive firewall. For custom ports and managed file paths see the [installer reference](https://github.com/FireSquid6/ownhost/blob/main/docs/proxy-installer.md). For other operating systems, see [manual relay setup](https://github.com/FireSquid6/ownhost/blob/main/packages/proxy/README.md).
+
+## Publish a Minecraft server
+
+**Using v0.2.0?** The Networking tab and `proxy.minecraftPort` setting are not in that release. Use `ownhost servers set survival minecraft.hostname survival` or edit `minecraft.hostname` under **Servers → your server → Configuration**.
+
+On builds with the Networking tab, open **Servers → your server → Networking**. Check **Enable public Minecraft**, enter just the hostname label (for example, `survival`), and select **Save networking**. This works while the server is running and does not restart it. To remove the public route, uncheck the box and save again. The server's loopback port and other settings are unchanged.
+
+Copy the **Saved Java join address** to share with players. A nondefault public Minecraft port from pairing is included (for example, `survival.mc.example.com:25575`). If you paired an older version with a custom port, pair again or set `proxy.minecraftPort` in global configuration to match the VPS. The saved address is not a connectivity check: the proxy must be connected, the server must be running, and DNS and firewall settings must be correct. The **Network** page links configured Minecraft routes back to their server's Networking tab.
 
 ## Update or remove the relay
 

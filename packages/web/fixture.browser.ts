@@ -106,7 +106,7 @@ const relay = {
   host: 'relay.example.test',
   port: 2222,
   domain: 'play.example.test',
-  minecraftPort: 25565,
+  minecraftPort: 25575,
   httpsPort: 443,
 }
 const publicKey = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFixturePublicKeyNotForRealUse'
@@ -154,6 +154,7 @@ async function action(name: Action, args: Args, signalChange: () => void) {
         exposeAdmin: false,
         host: relay.host,
         port: relay.port,
+        minecraftPort: relay.minecraftPort,
         keyFile: '/fixture/proxy-key',
         hostKey: 'fixture-host-key',
       }
@@ -491,6 +492,82 @@ async function testSoftware(page: Page) {
   await page.getByText('Software installed', { exact: true }).waitFor()
 }
 
+async function testNetworking(page: Page) {
+  const survival = state.servers.find((server) => server.id === 'survival')!
+  const address = page.getByLabel('Saved Java join address')
+  const enabled = page.getByRole('checkbox', { name: 'Enable public Minecraft' })
+  const hostname = page.getByLabel('Minecraft hostname label')
+  const save = page.getByRole('button', { name: 'Save networking' })
+  const network = page.getByRole('link', { name: 'Network', exact: true })
+  const savedAddress = `survival.${relay.domain}:${relay.minecraftPort}`
+  const route = page.getByRole('link', { name: `survival.${relay.domain}`, exact: true })
+
+  await network.click()
+  await route.click()
+  assert.match(page.url(), /tab=networking/)
+  await address.waitFor()
+  await page.getByText('Server: running', { exact: true }).waitFor()
+  await page.getByRole('status').getByText('Proxy connected', { exact: true }).waitFor()
+  assert(await enabled.isChecked())
+  assert.equal(await hostname.inputValue(), 'survival')
+  assert.equal(await address.inputValue(), savedAddress)
+  await hostname.fill('unsaved')
+  await page.getByRole('button', { name: 'Copy', exact: true }).click()
+  await page.getByRole('button', { name: 'Copied', exact: true }).waitFor()
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), savedAddress)
+  if (screenshots) {
+    await page.clock.runFor(5600)
+    await page.screenshot({ path: `${screenshots}/networking-1280.png`, fullPage: true })
+  }
+  await checkWidth(page, 320, 'Server networking')
+  if (screenshots) await page.screenshot({ path: `${screenshots}/networking-320.png`, fullPage: true })
+
+  // A change after opening the tab must survive a networking-only save.
+  survival.config = serverSchema.parse({
+    ...survival.config,
+    autostart: true,
+    launch: { ...survival.config.launch, jvmArgs: ['-Dfixture=true'] },
+    http: [{ hostname: 'map', port: 8123 }],
+    backups: { destinations: ['vault'], timeoutSeconds: 45 },
+  })
+  const original = structuredClone(survival.config)
+  const { hostname: _removed, ...privateMinecraft } = original.minecraft
+  await enabled.uncheck()
+  assert(await hostname.isDisabled())
+  await save.click()
+  await page.getByText('Public Minecraft is disabled for this server.').waitFor()
+  assert.deepEqual(survival.config, { ...original, minecraft: privateMinecraft })
+  assert.equal(survival.status, 'running')
+  await network.click()
+  await route.waitFor({ state: 'detached' })
+  const mapRoute = await page.getByRole('link', { name: `map.${relay.domain}` }).getAttribute('href')
+  assert(mapRoute?.includes('tab=config'))
+
+  await page.goto(`${fixture.url.href}#/server/survival?tab=networking`)
+  await enabled.check()
+  await hostname.fill('not.a.label')
+  await save.click()
+  await page.getByRole('alert').getByText(/Use 1–63 lowercase/).waitFor()
+  assert.deepEqual(survival.config, { ...original, minecraft: privateMinecraft })
+  await hostname.fill('new-survival')
+  await save.click()
+  await address.waitFor()
+  assert.equal(await address.inputValue(), `new-survival.${relay.domain}:${relay.minecraftPort}`)
+  assert.deepEqual(survival.config, {
+    ...original,
+    minecraft: { ...privateMinecraft, hostname: 'new-survival' },
+  })
+  assert.equal(survival.status, 'running')
+  state.host.proxy = 'disconnected'
+  publishChange()
+  await page.getByRole('status').getByText('Proxy disconnected', { exact: true }).waitFor()
+  await page.getByText('Public forwarding requires a connected proxy.').waitFor()
+  assert(await address.isVisible())
+  state.host.proxy = 'connected'
+  publishChange()
+  await page.setViewportSize({ width: 1280, height: 800 })
+}
+
 async function testProxy(page: Page) {
   await page.getByRole('link', { name: 'Config', exact: true }).click()
   await page.getByRole('link', { name: 'Proxy', exact: true }).click()
@@ -553,11 +630,14 @@ async function testProxy(page: Page) {
   await page.getByText(`*.${relay.domain}`, { exact: true }).waitFor()
   assert.equal(await page.getByLabel('Proxy update command').inputValue(), updateCommand)
   if (screenshots) await page.screenshot({ path: `${screenshots}/proxy-settings-1280.png`, fullPage: true })
+  await testNetworking(page)
+  await page.getByRole('link', { name: 'Proxy settings', exact: true }).click()
   await page.getByRole('button', { name: 'Disable proxy' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Disable proxy' }).click()
   await page.getByRole('status').getByText('Proxy unconfigured').waitFor()
   assert.equal(state.config.proxy.enabled, false)
   assert.equal(state.config.proxy.keyFile, '/fixture/proxy-key')
+  assert.equal(state.config.proxy.minecraftPort, relay.minecraftPort)
   assert.deepEqual(state.config.backups.destinations, ['vault'])
 }
 
@@ -661,6 +741,11 @@ try {
     await page.getByRole('button', { name: 'Send', exact: true }).click()
     await page.getByText('Delivered to server stdin.', { exact: true }).waitFor()
     assert.deepEqual(consoleInputs, ['list'])
+    await page.getByRole('link', { name: 'Networking', exact: true }).click()
+    const defaultAddress = page.getByLabel('Saved Java join address')
+    await defaultAddress.waitFor()
+    assert.equal(await defaultAddress.inputValue(), `survival.${config.domain}`)
+    await page.getByRole('link', { name: 'Console', exact: true }).click()
     await page.getByText('Manage Java', { exact: true }).click()
     await page.getByRole('button', { name: 'Install Java', exact: true }).waitFor()
     await page.getByRole('link', { name: 'Files', exact: true }).click()

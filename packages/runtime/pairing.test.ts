@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test } from 'bun:test'
 import { mkdtempSync, readdirSync, rmSync, statSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { configSchema } from '../common'
 import { keyFingerprint, publicKey, relayVersion } from '../proxy/transport'
 import { pairProxy, prepareProxy } from './pairing'
 
@@ -21,20 +22,31 @@ test('prepare returns only a reusable public key and a literal installation comm
   )
   expect(prepareProxy(root, target)).toEqual(result)
   const pin = keyFingerprint(publicKey(Buffer.from(result.publicKey)).getPublicSSH())
-  const line = `ownhost-proxy-v1 ${target.host} ${target.domain} 2222 25565 443 ${relayPin} ${pin}`
+  const line = `ownhost-proxy-v1 ${target.host} ${target.domain} 2222 25575 443 ${relayPin} ${pin}`
   const { proxy, details } = pairProxy(root, line)
   expect(statSync(join(root, proxy.keyFile)).mode & 0o777).toBe(0o600)
-  expect(details).toEqual({ ...target, port: 2222, minecraftPort: 25565, httpsPort: 443 })
-  expect(proxy).toMatchObject({ enabled: true, exposeAdmin: false, hostKey: relayPin })
+  expect(details).toEqual({ ...target, port: 2222, minecraftPort: 25575, httpsPort: 443 })
+  const saved = configSchema.parse({ eulaAccepted: true, proxy }).proxy
+  expect(saved).toMatchObject({
+    enabled: true,
+    exposeAdmin: false,
+    hostKey: relayPin,
+    minecraftPort: 25575,
+  })
   for (const bad of [
     line.replace('2222', '443'),
-    line.replace('25565', '65536'),
+    line.replace('25575', '65536'),
     line.replace(pin, relayPin),
     line.replace(relayPin, 'bad'),
     line + ' extra',
   ]) {
     expect(() => pairProxy(root, bad)).toThrow()
   }
+})
+
+test('proxy configs without a public Minecraft port use the standard port', () => {
+  const legacy = configSchema.parse({ eulaAccepted: true, proxy: { port: 2222 } })
+  expect(legacy.proxy.minecraftPort).toBe(25565)
 })
 
 test('bad host, domain and missing or linked keys fail before command generation', () => {

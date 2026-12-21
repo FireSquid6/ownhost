@@ -8,6 +8,7 @@ import { ConfigEditor } from './config.tsx'
 import { FilesPanel } from './files.tsx'
 import { ConsoleJava } from './java.tsx'
 import { PropertiesPanel, PlayersPanel } from './minecraft.tsx'
+import { NetworkingPanel } from './networking.tsx'
 import { SoftwarePanel } from './software.tsx'
 import { Lifecycle, ServerTable, StartupProgress } from './telemetry.tsx'
 import {
@@ -204,6 +205,7 @@ export function ServerPage({ id, tab, path }: { id: string; tab?: string; path?:
           properties: 'Properties',
           players: 'Players',
           backups: 'Backups',
+          networking: 'Networking',
           config: 'Configuration',
         }).map(([value, label]) => (
           <Link
@@ -238,6 +240,7 @@ export function ServerPage({ id, tab, path }: { id: string; tab?: string; path?:
       {current === 'properties' && <PropertiesPanel key={id} server={server} />}
       {current === 'players' && <PlayersPanel key={id} server={server} />}
       {current === 'backups' && <BackupsPanel key={id} server={server} />}
+      {current === 'networking' && <NetworkingPanel server={server} />}
       {current === 'config' && (
         <>
           <ConfigEditor key={id} resource="servers" id={id} />

@@ -356,7 +356,11 @@ export function NetworkPage() {
             {routes.map((route) => (
               <li key={`${route.scheme}:${route.hostname}`}>
                 <div>
-                  <Link to="/server/$id" params={{ id: route.id }} search={{ tab: 'config' }}>
+                  <Link
+                    to="/server/$id"
+                    params={{ id: route.id }}
+                    search={{ tab: route.scheme === 'Minecraft' ? 'networking' : 'config' }}
+                  >
                     {route.hostname}.{config.domain}
                   </Link>
                   <small> · {route.scheme}</small>

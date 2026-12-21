@@ -19,7 +19,7 @@ export default defineConfig({
     sidebar: [
       { label: 'Get started', items: ['install', 'first-server'] },
       { label: 'Manage servers', items: ['software', 'templates', 'cli'] },
-      { label: 'Operate Ownhost', items: ['backups', 'networking', 'troubleshooting'] },
+      { label: 'Operate Ownhost', items: ['backups', 's3-backups', 'networking', 'troubleshooting'] },
     ],
   })],
 });

@@ -11,9 +11,10 @@ const destination = z.strictObject({
   path: z.string().optional(),
   endpoint: z.string().optional(),
   bucket: z.string().optional(),
+  prefix: z.string().regex(/^[\w-][\w.-]*(?:\/[\w-][\w.-]*)*$/, 'Expected a relative S3 prefix such as minecraft/home').optional(),
   credentialsFile: z.string().optional(),
   passwordFile: z.string().min(1),
-})
+}).refine((dest) => dest.type === 's3' || dest.prefix === undefined, 'Use path for local backups, not prefix')
 const retention = z.strictObject({
   keepLast: z.int().positive().default(4),
   keepDaily: z.int().nonnegative().default(7),
@@ -54,6 +55,7 @@ export const configSchema = z.strictObject({
       exposeAdmin: z.boolean().default(false),
       host: z.string().default(''),
       port: port.default(2222),
+      minecraftPort: port.default(25565),
       keyFile: z.string().default(''),
       hostKey: z.string().default(''),
     })

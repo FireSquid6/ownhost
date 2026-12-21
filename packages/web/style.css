@@ -757,6 +757,9 @@ progress::-moz-progress-bar {
 }
 .software-panel,
 .java-workflow,
+.networking-details,
+.networking-details .stack,
+.networking-details .field,
 .proxy-details,
 .proxy-details .stack,
 .proxy-details .field {
@@ -925,6 +928,7 @@ dialog > .end {
 }
 .copy-value input {
   flex: 1;
+  min-width: 0;
   font-family: var(--mono);
 }
 .auth-page {

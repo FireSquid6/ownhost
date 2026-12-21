@@ -206,6 +206,18 @@ test('runtime startup recovers the original directory after an interrupted resto
   })
 })
 
+test('S3 prefixes are optional relative paths, not URLs or traversal', () => {
+  const parse = (prefix?: string, type = 's3') => configSchema.safeParse({
+    eulaAccepted: true, backupDestinations: { cloud: { type, prefix, passwordFile: 'password' } },
+  }).success
+  expect(parse()).toBe(true)
+  expect(parse('minecraft/home-1.2')).toBe(true)
+  expect(parse('home', 'local')).toBe(false)
+  for (const invalid of ['', '/home', 'home/', 'a//b', '..', 'a/../b', 'a/./b', 'a%2fb', 'a?b', 'a#b', 'a\\b']) {
+    expect(parse(invalid)).toBe(false)
+  }
+})
+
 async function readyS3(stream: ReadableStream<Uint8Array>) {
   const reader = stream.getReader()
   const decoder = new TextDecoder()
@@ -236,12 +248,14 @@ test('real Restic uses local and S3 destinations, reports partial failure, downl
       const preview = await service.call('backups.preview', { id })
       expect(preview).toMatchObject({ include: ['data/custom world', 'data/mods', 'data/server.properties'] })
       config.backupDestinations.remote = {
-        type: 's3', endpoint: await readyS3(s3.stderr), bucket: 'backup-bucket',
+        type: 's3', endpoint: await readyS3(s3.stderr), bucket: 'backup-bucket', prefix: 'minecraft/home',
         passwordFile: 'password', credentialsFile: 'aws.ini',
       }
       await writeFile(join(hooks.root, 'aws.ini'), '[default]\naws_access_key_id=fixturekey\naws_secret_access_key=fixturesecret\n')
       source.config.backups.destinations = ['local', 'remote', 'broken']
       await expect(service.call('backups.create', { id })).rejects.toThrow('Completed: local, remote. Backup to broken')
+      expect(existsSync(join(root, 'backup-bucket/minecraft/home/config'))).toBe(true)
+      expect(existsSync(join(root, 'backup-bucket/config'))).toBe(false)
       const remote = await service.call('backups.list', { id, destination: 'remote' }) as { id: string }[]
       expect(remote).toMatchObject([{ destination: 'remote' }])
       const remoteFile = await service.download({ id, destination: 'remote', snapshot: remote[0]!.id, path: region })
