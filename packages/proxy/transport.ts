@@ -3,6 +3,7 @@ import { once } from 'node:events'
 import { createServer, type Server as Listener, type Socket } from 'node:net'
 import type { Duplex } from 'node:stream'
 import { Client, Server, utils, type Connection } from 'ssh2'
+import { version } from '../../package.json'
 
 export const loopback = '127.0.0.1'
 export const username = 'ownhost'
@@ -50,7 +51,7 @@ export function relay(hostKey: Buffer, authorized: ReturnType<typeof publicKey>)
   const registered = new Set<Lane>()
   const expected = authorized.getPublicSSH()
   let active: Connection | undefined
-  const ssh = new Server({ hostKeys: [hostKey] }, (client, info) => {
+  const ssh = new Server({ hostKeys: [hostKey], banner: `Ownhost/1 ${version}` }, (client, info) => {
     const pending = sockets.get(`${info.ip}:${info.port}`)
     client.on('error', () => pending?.socket.destroy())
     client.once('close', () => {
@@ -113,17 +114,29 @@ export function relay(hostKey: Buffer, authorized: ReturnType<typeof publicKey>)
   }
 }
 
+export function relayVersion(banner: string) {
+  // Banners are untrusted display hints, never an authorization or routing input.
+  const match = /^Ownhost\/(\d+) (\d{1,8}\.\d{1,8}\.\d{1,8}(?:-[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*)?)$/.exec(banner)
+  if (!match) {
+    return { warning: 'Proxy version unknown. Update the VPS to enable version checks.' }
+  }
+  const remote = match[2]
+  if (match[1] !== '1') return { version: remote, warning: 'Incompatible proxy protocol. Use matching Ownhost versions.' }
+  if (Bun.semver.order(remote, version) < 0) return { version: remote, warning: `Proxy ${remote} is older than home ${version}. Update the VPS.` }
+  return { version: remote }
+}
+
 export function tunnel(options: { host: string; port: number; key: Buffer; fingerprint: string },
-    handle: (lane: Lane, stream: Duplex) => void, status: (connected: boolean) => void) {
+    handle: (lane: Lane, stream: Duplex) => void, status: (connected: boolean, banner?: string) => void) {
   let client: Client | undefined
   let retry: ReturnType<typeof setTimeout> | undefined
   let stopped = false
   let connected = false
   const streams = new Set<Duplex>()
-  const setStatus = (next: boolean) => {
+  const setStatus = (next: boolean, banner?: string) => {
     if (next === connected) return
     connected = next
-    status(next)
+    status(next, banner)
   }
   const dropStreams = () => {
     for (const stream of streams) stream.destroy()
@@ -131,6 +144,8 @@ export function tunnel(options: { host: string; port: number; key: Buffer; finge
   }
   function dial() {
     const peer = new Client()
+    let banner = ''
+    peer.once('banner', message => { if (message.length <= 100) banner = message.trim() })
     client = peer
     peer.on('error', () => peer.destroy())
     peer.once('close', () => {
@@ -155,7 +170,7 @@ export function tunnel(options: { host: string; port: number; key: Buffer; finge
         await Promise.all(lanePorts.map(lane => new Promise<void>((resolve, reject) => {
           peer.forwardIn(loopback, lane, error => error ? reject(error) : resolve())
         })))
-        if (!stopped && client === peer) setStatus(true)
+        if (!stopped && client === peer) setStatus(true, banner)
       } catch {
         peer.destroy()
       }

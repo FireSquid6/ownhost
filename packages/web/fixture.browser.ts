@@ -102,6 +102,22 @@ let invitationUsed = false
 let tokenRevoked = false
 const cookie = 'ownhost=fixture-session'
 const response = (result: unknown) => Response.json({ result })
+const relay = {
+  host: 'relay.example.test',
+  port: 2222,
+  domain: 'play.example.test',
+  minecraftPort: 25565,
+  httpsPort: 443,
+}
+const publicKey = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFixturePublicKeyNotForRealUse'
+const installerCommand =
+  `curl -fsSL https://firesquid6.github.io/ownhost/install-proxy.sh | sudo sh -s -- --host '${relay.host}' ` +
+  `--domain '${relay.domain}' --public-key '${publicKey}'`
+const pairingOutput =
+  `ownhost-proxy-v1 ${relay.host} ${relay.domain} ${relay.port} ${relay.minecraftPort} ${relay.httpsPort} ` +
+  `SHA256:${'A'.repeat(43)} SHA256:${'B'.repeat(42)}A`
+const proxyWarning = 'The proxy is outdated.'
+let pairingAttempts = 0
 
 async function action(name: Action, args: Args, signalChange: () => void) {
   const instance = state.servers.find((server) => server.id === args.id)!
@@ -117,9 +133,33 @@ async function action(name: Action, args: Args, signalChange: () => void) {
       return response(state.config)
     case 'config.apply':
       state.config = configSchema.parse(args.config)
+      if (!state.config.proxy.enabled) {
+        state.host.proxy = 'disabled'
+        delete state.host.proxyVersion
+        delete state.host.proxyWarning
+      }
       applied = true
       signalChange()
       return response(state.config)
+    case 'proxy.prepare':
+      assert.deepEqual(args, { host: relay.host, domain: relay.domain })
+      return response({ command: installerCommand, publicKey })
+    case 'proxy.pair':
+      pairingAttempts++
+      if (args.pairing !== pairingOutput)
+        return Response.json({ error: 'Invalid proxy pairing output' }, { status: 400 })
+      state.config.domain = relay.domain
+      state.config.proxy = {
+        enabled: true,
+        exposeAdmin: false,
+        host: relay.host,
+        port: relay.port,
+        keyFile: '/fixture/proxy-key',
+        hostKey: 'fixture-host-key',
+      }
+      state.host.proxy = 'disconnected'
+      signalChange()
+      return response(relay)
     case 'servers.create': {
       const id = String(args.id)
       const source = templateConfig.get(String(args.template))
@@ -451,6 +491,76 @@ async function testSoftware(page: Page) {
   await page.getByText('Software installed', { exact: true }).waitFor()
 }
 
+async function testProxy(page: Page) {
+  await page.getByRole('link', { name: 'Config', exact: true }).click()
+  await page.getByRole('link', { name: 'Proxy', exact: true }).click()
+  const tabs = page.getByRole('navigation', { name: 'Settings sections' })
+  await tabs.locator('a[aria-current="page"]').filter({ hasText: 'Proxy' }).waitFor()
+  assert.equal(await tabs.locator('[aria-current="page"]').count(), 1)
+  await page.getByLabel('VPS address').fill(relay.host)
+  await page.getByLabel('Base domain', { exact: true }).fill(relay.domain)
+  await page.getByRole('button', { name: 'Generate installer command' }).click()
+  const command = page.getByLabel('VPS installer command')
+  await command.waitFor()
+  assert.equal(await command.inputValue(), installerCommand)
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.getByRole('button', { name: 'Copy', exact: true }).click()
+  await page.getByRole('button', { name: 'Copied', exact: true }).waitFor()
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), installerCommand)
+  await checkWidth(page, 320, 'Proxy pairing')
+  if (screenshots) await page.screenshot({ path: `${screenshots}/proxy-pairing-320.png`, fullPage: true })
+
+  const output = page.getByLabel('Pairing output')
+  const pair = page.getByRole('button', { name: 'Pair proxy' })
+  await output.fill('invalid fixture output')
+  await pair.click()
+  await page.getByRole('alert').getByText('Invalid proxy pairing output').waitFor()
+  assert.equal(await output.inputValue(), 'invalid fixture output')
+  await output.fill(` ${pairingOutput} `)
+  await pair.click()
+  await page.getByText('Proxy settings saved. Check the connection status above.').waitFor()
+  await page.getByText('Ownhost retries automatically.', { exact: false }).waitFor()
+  assert.equal(await output.inputValue(), '')
+  assert.equal(state.config.proxy.exposeAdmin, false)
+  assert.equal(state.config.domain, relay.domain)
+  await page.getByRole('button', { name: 'Check status' }).click()
+  await output.fill(pairingOutput)
+  const replacement = page.waitForEvent('dialog').then(async (dialog) => {
+    assert.match(dialog.message(), /replaces the active proxy settings/)
+    await dialog.dismiss()
+  })
+  await Promise.all([pair.click(), replacement])
+  assert.equal(pairingAttempts, 2)
+
+  await page.getByRole('link', { name: 'Overview', exact: true }).click()
+  await page.getByRole('alert').getByText('Public routes are unavailable.', { exact: false }).waitFor()
+  Object.assign(state.host, { proxy: 'connected', proxyWarning })
+  publishChange()
+  await page.getByRole('alert').getByText(proxyWarning).waitFor()
+  assert.equal(await page.getByText('Proxy version:', { exact: false }).count(), 0)
+  state.host.proxyVersion = '0.1.0'
+  publishChange()
+  await page.getByText('Proxy version: 0.1.0', { exact: true }).waitFor()
+  const updateCommand = 'curl -fsSL https://firesquid6.github.io/ownhost/install-proxy.sh | sudo sh'
+  assert.equal(await page.getByLabel('Proxy update command').inputValue(), updateCommand)
+  await checkWidth(page, 320, 'Proxy dashboard alert')
+  await page.setViewportSize({ width: 1280, height: 800 })
+  if (screenshots) await page.screenshot({ path: `${screenshots}/proxy-dashboard-1280.png`, fullPage: true })
+
+  await page.getByRole('link', { name: 'Proxy settings', exact: true }).click()
+  await page.getByText('Proxy version: 0.1.0', { exact: true }).waitFor()
+  await page.getByRole('alert').getByText(proxyWarning).waitFor()
+  await page.getByText(`*.${relay.domain}`, { exact: true }).waitFor()
+  assert.equal(await page.getByLabel('Proxy update command').inputValue(), updateCommand)
+  if (screenshots) await page.screenshot({ path: `${screenshots}/proxy-settings-1280.png`, fullPage: true })
+  await page.getByRole('button', { name: 'Disable proxy' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Disable proxy' }).click()
+  await page.getByRole('status').getByText('Proxy unconfigured').waitFor()
+  assert.equal(state.config.proxy.enabled, false)
+  assert.equal(state.config.proxy.keyFile, '/fixture/proxy-key')
+  assert.deepEqual(state.config.backups.destinations, ['vault'])
+}
+
 async function testJava(page: Page) {
   await page.getByRole('link', { name: 'Manage Java and cache' }).click()
   await page.getByRole('heading', { name: 'Java and cache' }).waitFor()
@@ -588,7 +698,7 @@ try {
     await page.getByRole('link', { name: 'Overview', exact: true }).click()
     await testSoftware(page)
     await testJava(page)
-    await page.setViewportSize({ width: 1280, height: 800 })
+    await testProxy(page)
     await page.getByRole('link', { name: 'Config', exact: true }).click()
     const editor = page.getByRole('textbox', { name: 'config.yaml editor' })
     await editor.fill('eulaAccepted: true\ndomain: fixture.example.test\n')

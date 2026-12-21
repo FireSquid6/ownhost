@@ -10,6 +10,7 @@ import {
   HardDrive,
   ListChecks,
   MemoryStick,
+  Network,
   Play,
   Plus,
   RotateCw,
@@ -31,6 +32,7 @@ import {
   timestamp,
 } from './model.ts'
 import type { Point } from './model.ts'
+import { ProxyStatus } from './proxy.tsx'
 import {
   Badge,
   Confirm,
@@ -43,12 +45,6 @@ import {
   useTask,
   useWorkspace,
 } from './ui.tsx'
-
-export const proxyText = {
-  connected: 'Proxy connected',
-  disconnected: 'Proxy disconnected',
-  disabled: 'Proxy unconfigured',
-}
 
 function Metric({
   metric,
@@ -153,6 +149,26 @@ export function Overview({ points }: { points: Point[] }) {
           </span>
         </div>
       </PageTitle>
+      {host.proxy !== 'disabled' && (
+        <Panel
+          title="Proxy"
+          icon={<Network />}
+          action={
+            <Link className="quiet-link" to="/settings" search={{ tab: 'proxy' }}>
+              Proxy settings
+            </Link>
+          }
+        >
+          <div className="panel-body stack proxy-details">
+            <ProxyStatus />
+            {host.proxy === 'disconnected' && (
+              <p className="warn-text" role="alert">
+                Public routes are unavailable. Ownhost retries automatically.
+              </p>
+            )}
+          </div>
+        </Panel>
+      )}
       <div className="metric-grid">
         <Metric
           metric="cpu"

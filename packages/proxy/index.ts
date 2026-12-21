@@ -8,7 +8,7 @@ import { port } from '../common'
 import type { NetworkHooks } from '../runtime/contracts'
 import { publicHttps, validPort } from './https'
 import { hostname, minecraftLimit, minecraftName, readPreface, tlsLimit, tlsName } from './preface'
-import { bridge, lanes, listen, loopback, privateKey, publicKey, relay, tunnel, type Lane } from './transport'
+import { bridge, lanes, listen, loopback, privateKey, publicKey, relay, relayVersion, tunnel, type Lane } from './transport'
 
 const proxySchema = z.strictObject({
   host: z.string().min(1).default('0.0.0.0'),
@@ -125,8 +125,9 @@ export async function connect(hooks: NetworkHooks): Promise<{ stop(): void; revo
     })
   }
   let announcedConnection = false
-  const stopTunnel = tunnel({ host, port: sshPort, key, fingerprint: hostKey }, incoming, connected => {
-    hooks.status(connected)
+  const stopTunnel = tunnel({ host, port: sshPort, key, fingerprint: hostKey }, incoming, (connected, banner) => {
+    const reported = connected ? relayVersion(banner ?? '') : undefined
+    hooks.status(connected, reported?.version, reported?.warning)
     hooks.change()
     if (connected) hooks.event('info', 'Proxy connected')
     else if (announcedConnection) hooks.event('warn', 'Proxy disconnected')

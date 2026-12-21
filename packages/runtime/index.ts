@@ -23,6 +23,7 @@ import { files } from './files'
 import { jobs, historyStore } from './jobs'
 import { live, listeners } from './listeners'
 import { processes } from './processes'
+import { pairProxy, prepareProxy } from './pairing'
 import { telemetry } from './telemetry'
 import { cacheInfo, clearCache } from './download'
 import { ensureJava, listJava, removeJava } from './java'
@@ -140,10 +141,14 @@ async function serve(root: string, html: string, db: Database, close: () => void
     await registry.apply(key, template, value)
   }
   const fs = files({ ...hooks, apply, runningConfig: manager.runningConfig })
+  let proxyVersion: string | undefined
+  let proxyWarning: string | undefined
   const network = {
     ...hooks,
-    status(value: boolean) {
+    status(value: boolean, version?: string, warning?: string) {
       connected = value
+      proxyVersion = version
+      proxyWarning = warning
       events.change()
     },
   }
@@ -161,7 +166,7 @@ async function serve(root: string, html: string, db: Database, close: () => void
       const next = configSchema.parse(value)
       const restart =
         JSON.stringify(next.admin) !== JSON.stringify(listenerConfig.admin) ||
-        JSON.stringify(next.tls) !== JSON.stringify(listenerConfig.tls)
+        (listenerConfig.admin.tls && JSON.stringify(next.tls) !== JSON.stringify(listenerConfig.tls))
       if (restart && next.proxy.enabled)
         throw Error('Disable the proxy, apply listener changes and restart before enabling the proxy')
       registry.global(next)
@@ -252,7 +257,7 @@ async function serve(root: string, html: string, db: Database, close: () => void
       templates: registry.templates(),
       events: store.events(),
       jobs: store.recent(),
-      host: metrics.host(config().proxy.enabled ? proxy : 'disabled'),
+      host: { ...metrics.host(config().proxy.enabled ? proxy : 'disabled'), proxyVersion, proxyWarning },
       nextBackups: backup.next(),
     }
   }
@@ -336,6 +341,13 @@ async function serve(root: string, html: string, db: Database, close: () => void
             false,
             release,
           )
+        }
+        case 'proxy.prepare':
+          return prepareProxy(root, args)
+        case 'proxy.pair': {
+          const { details, proxy } = pairProxy(root, args.pairing)
+          await global({ ...config(), domain: details.domain, proxy })
+          return details
         }
         case 'config.get':
           return config()

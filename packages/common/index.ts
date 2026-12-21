@@ -195,6 +195,8 @@ export interface Snapshot {
     diskGB: number
     totalDiskGB: number
     proxy: 'connected' | 'disconnected' | 'disabled'
+    proxyVersion?: string
+    proxyWarning?: string
   }
   nextBackups: Record<string, number>
 }
@@ -207,6 +209,8 @@ export const actions = [
   'cache.clear',
   'modrinth.search',
   'software.install',
+  'proxy.prepare',
+  'proxy.pair',
   'config.get',
   'config.apply',
   'servers.create',
@@ -283,6 +287,8 @@ type Results = Record<JobAction | 'jobs.get' | 'jobs.cancel', Job> & {
   'java.list': JavaEntry[]
   'cache.info': { bytes: number; files: number }
   'modrinth.search': Pack[]
+  'proxy.prepare': { command: string; publicKey: string }
+  'proxy.pair': { host: string; domain: string; port: number; minecraftPort: number; httpsPort: number }
   'config.get': Config
   'config.apply': Config
   'servers.get': ServerConfig

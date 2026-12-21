@@ -2,7 +2,13 @@
 
 Keep administration private unless you specifically need public access. A private-only installation needs no VPS or TLS for the tunnel: leave `proxy.enabled` and `proxy.exposeAdmin` false. Use the owner-only local socket for administration and credential recovery; use SSH to the home OS account to recover remotely. An authenticated LAN/Tailscale TCP admin listener is a separate setting and should use HTTPS.
 
-## Bootstrap
+## Pair a managed VPS
+
+For Debian and Ubuntu, use the [VPS installer and pairing guide](../../docs/proxy-installer.md). **Config → Proxy** or `ownhost proxy prepare --host VPS --domain DOMAIN` creates a reusable, private `proxy-client.ed25519` at home. Only its public key goes into the generated VPS command. Copy the resulting pairing line from a trusted console, never from an unverified address. `ownhost proxy pair 'PAIRING LINE'` validates the home key, pins the relay fingerprint and initiates the connection with public admin disabled. Check `ownhost status` for actual connectivity. The SSH banner is an advisory version hint, not a source of permissions. The dashboard compares the advertised version to the local binary, not the GitHub release feed.
+
+See [optional wildcard TLS at home](../../site/src/content/docs/networking.md#automatic-wildcard-tls-at-home) for DNS-01 issuance and renewal. The VPS never needs access to the DNS API or certificate key.
+
+## Manual bootstrap
 
 Run on the VPS in the directory that will hold `proxy.yaml`:
 

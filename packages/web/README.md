@@ -14,6 +14,7 @@ The build emits only `packages/web/dist/index.html`. The runtime embeds it and s
 `fixture.browser.ts` serves the actual built HTML from an ephemeral loopback port with an in-memory test API. No installation, EULA acceptance, Minecraft process, world, or backup repository is required. It shuts down Chromium and the fixture listener on completion. Set `OWNHOST_SCREENSHOTS=/absolute/directory` for full-page 1280/390/320px screenshots. Set `OWNHOST_HEADFUL=1` and run inside a fresh `adm` workspace for isolated Wayland testing. This fixture verifies:
 
 - M03/M04: rejection of invalid credentials, cookie sign-in/out, invitation registration, a configuration edit and a one-time API key display/revocation.
+- Proxy: installer command and clipboard, failed pairing and retry, live connection and version alerts, replacement cancellation, and disabling without losing the pairing details.
 - M05/M07/M08: telemetry updates with synthetic fixture values and an advanced browser clock, six server rows, lifecycle controls, a separate WebSocket update, activity, backup jobs and narrow-screen containment.
 - M09/M10/M12: console replay and stdin acknowledgment, authenticated native browser download and upload, CodeMirror file edit, and snapshot browsing.
 - Java and software: startup and installation progress, server/template provisioning, launch settings, Modrinth discovery and binary upload, managed Java and cache operations at narrow widths.

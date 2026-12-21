@@ -17,7 +17,7 @@ import {
   useTask,
   useWorkspace,
 } from './ui.tsx'
-import { proxyText } from './telemetry.tsx'
+import { ProxySettings, proxyText } from './proxy.tsx'
 
 type Resource = 'config' | 'servers' | 'templates'
 
@@ -262,7 +262,7 @@ function LaunchGuide() {
   )
 }
 
-export function SettingsPage() {
+export function SettingsPage({ proxy }: { proxy: boolean }) {
   const { snapshot } = useWorkspace()
   return (
     <>
@@ -271,7 +271,15 @@ export function SettingsPage() {
         title="Configuration"
         description={`Installation settings for ${snapshot.host.name}.`}
       />
-      <ConfigEditor resource="config" />
+      <nav className="tabs" aria-label="Settings sections">
+        <Link to="/settings" search={{ tab: undefined }} activeOptions={{ explicitUndefined: true }}>
+          YAML
+        </Link>
+        <Link to="/settings" search={{ tab: 'proxy' }}>
+          Proxy
+        </Link>
+      </nav>
+      {proxy ? <ProxySettings /> : <ConfigEditor resource="config" />}
     </>
   )
 }
@@ -301,7 +309,15 @@ export function NetworkPage() {
         description="Private administration and optional public routing."
       />
       <div className="two-col">
-        <Panel title="Reverse tunnel" icon={<Network />}>
+        <Panel
+          title="Reverse tunnel"
+          icon={<Network />}
+          action={
+            <Link className="quiet-link" to="/settings" search={{ tab: 'proxy' }}>
+              Proxy settings
+            </Link>
+          }
+        >
           <div className="panel-body stack">
             <Badge state={host.proxy}>{proxyText[host.proxy]}</Badge>
             <dl>

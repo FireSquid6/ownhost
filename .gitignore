@@ -6,3 +6,4 @@ ownhostd-experimentation
 /packages/web/dist/
 /site/dist/
 /site/.astro/
+/tests/__pycache__/

@@ -2,9 +2,9 @@ name: Documentation
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'scripts/install.sh', '.github/workflows/docs.yml']
+    paths: ['site/**', 'scripts/install*.sh', '.github/workflows/docs.yml']
   pull_request:
-    paths: ['site/**', 'scripts/install.sh', '.github/workflows/docs.yml']
+    paths: ['site/**', 'scripts/install*.sh', '.github/workflows/docs.yml']
   workflow_dispatch:
 
 permissions:
@@ -28,7 +28,9 @@ jobs:
           ASTRO_TELEMETRY_DISABLED: '1'
       - run: |
           sh -n scripts/install.sh
-          cp scripts/install.sh site/dist/install.sh
+          sh -n scripts/install-proxy.sh
+          python3 tests/proxy-installer.py
+          cp scripts/install.sh scripts/install-proxy.sh site/dist/
           test -s site/dist/index.html
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:

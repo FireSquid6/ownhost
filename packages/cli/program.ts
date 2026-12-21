@@ -16,14 +16,8 @@ import {
   yaml,
 } from './io'
 import { logs, reportJob, snapshots } from './live'
-import {
-  connection,
-  dataRoot,
-  profiles,
-  remoteUrl,
-  type Connection,
-  type GlobalOptions,
-} from './profiles'
+import { proxyTls } from './proxy-tls'
+import { connection, dataRoot, profiles, remoteUrl, type Connection, type GlobalOptions } from './profiles'
 
 interface Options extends GlobalOptions {
   acceptEula?: boolean
@@ -36,6 +30,8 @@ interface Options extends GlobalOptions {
   extract?: boolean
   file?: string
   follow?: boolean
+  host?: string
+  domain?: string
   hostname?: string
   list?: string
   memoryMb?: number
@@ -76,8 +72,7 @@ function number(value: string) {
 const yes = (cmd: Command) => cmd.option('--yes', 'Confirm the operation')
 const follow = (cmd: Command) => cmd.option('--follow', 'Stream live changes')
 const detach = (cmd: Command) => cmd.option('--detach', 'Return the job without waiting')
-const templateTarget = (cmd: Command) =>
-  cmd.option('--template', 'Target a template rather than a server')
+const templateTarget = (cmd: Command) => cmd.option('--template', 'Target a template rather than a server')
 const templateArg = (options: Options) => (options.template === true ? true : undefined)
 const file = (cmd: Command) => cmd.requiredOption('-f, --file <path>', 'YAML file, or - for stdin')
 const passwordFile = (cmd: Command) =>
@@ -160,21 +155,46 @@ export function program(deps: Dependencies) {
     await deps.init(dir, email, await password(options), true)
     print({ dataDir: dir })
   })
+  bind(root.command('runtime').description('Run the local Ownhost installation'), async ({ options }) => {
+    await runRuntime(deps.runtime, dataRoot(options))
+  })
+  const proxy = root
+    .command('proxy')
+    .description('Run or pair a public reverse-tunnel relay')
+    .option('--config <path>', 'Run the relay with this YAML file')
+  bind(proxy, async ({ options }) => {
+    if (!options.config) throw new CliError('Running the relay requires --config <path>.')
+    await deps.proxy(options.config)
+    console.error('Ownhost proxy ready')
+  })
   bind(
-    root.command('runtime').description('Run the local Ownhost installation'),
-    async ({ options }) => {
-      await runRuntime(deps.runtime, dataRoot(options))
+    proxy
+      .command('prepare')
+      .description('Generate a VPS installation command at home')
+      .requiredOption('--host <host>', 'VPS hostname or public IPv4 address')
+      .requiredOption('--domain <domain>', 'Base domain for the public routes'),
+    async ({ api, options, print }) => {
+      const result = await (await api()).call('proxy.prepare', { host: options.host, domain: options.domain })
+      if (options.json) print(result)
+      else console.log(result.command)
     },
   )
   bind(
-    root
-      .command('proxy')
-      .description('Run the public reverse-tunnel relay')
-      .requiredOption('--config <path>', 'Relay YAML file'),
-    async ({ options }) => {
-      await deps.proxy(options.config!)
-      console.error('Ownhost proxy ready')
-    },
+    proxy
+      .command('pair <pairing>')
+      .description('Replace the home proxy settings from a trusted VPS pairing line'),
+    async ({ send }, pairing) => send('proxy.pair', { pairing }),
+  )
+
+  bind(
+    proxy
+      .command('tls')
+      .description('Issue or renew a wildcard certificate at home with lego v5 (--local only)')
+      .requiredOption('--dns <provider>', 'lego DNS-01 provider code')
+      .requiredOption('--email <address>', 'ACME account contact')
+      .requiredOption('--credentials <file>', 'Private lego provider environment file on the home machine')
+      .option('--accept-tos', 'Accept the Let’s Encrypt terms of service'),
+    async ({ api, options, print }) => print(await proxyTls(await api(), options)),
   )
 
   const login = root
@@ -220,9 +240,8 @@ export function program(deps: Dependencies) {
     .command('profiles')
     .alias('profile')
     .description('Manage locally stored CLI profiles')
-  bind(
-    profileGroup.command('list').description('List stored profiles without tokens'),
-    async ({ print }) => print(await store.list()),
+  bind(profileGroup.command('list').description('List stored profiles without tokens'), async ({ print }) =>
+    print(await store.list()),
   )
   bind(
     profileGroup.command('use <name>').description('Select the default stored profile'),
@@ -231,19 +250,12 @@ export function program(deps: Dependencies) {
       print({ profile: name })
     },
   )
+  bind(profileGroup.command('local').description('Use the local socket by default'), async ({ print }) => {
+    await store.local()
+    print({ local: true })
+  })
   bind(
-    profileGroup.command('local').description('Use the local socket by default'),
-    async ({ print }) => {
-      await store.local()
-      print({ local: true })
-    },
-  )
-  bind(
-    yes(
-      profileGroup
-        .command('remove <name>')
-        .description('Forget a profile without revoking its session'),
-    ),
+    yes(profileGroup.command('remove <name>').description('Forget a profile without revoking its session')),
     async ({ options, print }, name) => {
       await confirm(options.yes, !!options.json, `Forget profile ${name}?`)
       await store.remove(name)
@@ -292,9 +304,7 @@ export function program(deps: Dependencies) {
         group
           .command(verb + target)
           .description(
-            verb === 'get'
-              ? 'Inspect current YAML configuration'
-              : 'Export current configuration as YAML',
+            verb === 'get' ? 'Inspect current YAML configuration' : 'Export current configuration as YAML',
           ),
         async ({ send }, id?: string) => send(`${resource}.get`, args(id)),
       )
@@ -365,12 +375,7 @@ export function program(deps: Dependencies) {
 
   async function startJob(context: Context, action: JobAction, args: Args) {
     const client = await context.api()
-    await reportJob(
-      client,
-      await client.call(action, args),
-      !!context.options.json,
-      context.options.detach,
-    )
+    await reportJob(client, await client.call(action, args), !!context.options.json, context.options.detach)
   }
   for (const action of ['start', 'stop', 'restart'] as const) {
     bind(
@@ -406,9 +411,7 @@ export function program(deps: Dependencies) {
   )
 
   const cache = root.command('cache').description('Manage the shared download cache')
-  bind(cache.command('info').description('Show cache size and file count'), ({ send }) =>
-    send('cache.info'),
-  )
+  bind(cache.command('info').description('Show cache size and file count'), ({ send }) => send('cache.info'))
   bind(
     yes(cache.command('clear').description('Clear the shared download cache')),
     async ({ options, send }) => {
@@ -447,8 +450,7 @@ export function program(deps: Dependencies) {
         throw new CliError('Choose exactly one of --project, --file or --upload for Modrinth.')
       if (type !== 'modrinth' && sources.length)
         throw new CliError('--project, --file and --upload are only for Modrinth.')
-      if (type !== 'modrinth' && !minecraft)
-        throw new CliError('--minecraft is required for this software.')
+      if (type !== 'modrinth' && !minecraft) throw new CliError('--minecraft is required for this software.')
       const target = { id, template: templateArg(options) }
       const uploadPath = upload === undefined ? undefined : `install-${crypto.randomUUID()}.mrpack`
       const spec = softwareSchema.safeParse({
@@ -458,8 +460,7 @@ export function program(deps: Dependencies) {
         project,
         file: uploadPath ?? file,
       })
-      if (!spec.success)
-        throw new CliError(`Invalid software options: ${spec.error.issues[0].message}`)
+      if (!spec.success) throw new CliError(`Invalid software options: ${spec.error.issues[0].message}`)
       if (upload !== undefined) {
         const body = await uploadBody(upload)
         if (!options.json) process.stderr.write(`Uploading Modrinth pack to ${id}: ${uploadPath}\n`)
@@ -484,9 +485,7 @@ export function program(deps: Dependencies) {
   )
 
   bind(
-    root
-      .command('exec <id> <command>')
-      .description('Deliver one command to a Minecraft server’s stdin'),
+    root.command('exec <id> <command>').description('Deliver one command to a Minecraft server’s stdin'),
     ({ send }, id, command) => send('console.send', { id, command }),
   )
   bind(
@@ -496,9 +495,7 @@ export function program(deps: Dependencies) {
     },
   )
   bind(
-    root
-      .command('console <id>')
-      .description('Follow console logs and forward each stdin line to Minecraft'),
+    root.command('console <id>').description('Follow console logs and forward each stdin line to Minecraft'),
     async ({ api, options }, id) => {
       await logs(await api(), id, !!options.json, true, true)
     },
@@ -552,21 +549,16 @@ export function program(deps: Dependencies) {
   const files = root.command('files').description('Manage files in a server or template')
   bind(
     templateTarget(
-      files
-        .command('list <id> [path]')
-        .description('List a directory, defaulting to the resource root'),
+      files.command('list <id> [path]').description('List a directory, defaulting to the resource root'),
     ),
-    ({ options, send }, id, path = '') =>
-      send('files.list', { id, template: templateArg(options), path }),
+    ({ options, send }, id, path = '') => send('files.list', { id, template: templateArg(options), path }),
   )
   bind(
     templateTarget(files.command('mkdir <id> <path>').description('Create a directory')),
     ({ options, send }, id, path) => send('files.mkdir', { id, template: templateArg(options), path }),
   )
   bind(
-    yes(
-      templateTarget(files.command('delete <id> <path>').description('Delete a scoped file or directory')),
-    ),
+    yes(templateTarget(files.command('delete <id> <path>').description('Delete a scoped file or directory'))),
     async ({ options, send }, id, path) => {
       await confirm(options.yes, !!options.json, `Delete ${path} from ${id}?`)
       await send('files.delete', { id, template: templateArg(options), path, yes: true })
@@ -581,12 +573,10 @@ export function program(deps: Dependencies) {
       send(`files.${action}`, { id, template: templateArg(options), path, dest }),
     )
   }
-  const to = (cmd: Command) =>
-    cmd.option('-o, --output <path>', 'Write to a file instead of stdout', '-')
+  const to = (cmd: Command) => cmd.option('-o, --output <path>', 'Write to a file instead of stdout', '-')
   async function receive({ options, api, print }: Context, args: Args) {
     const path = options.output ?? '-'
-    if (options.json && path === '-')
-      throw new CliError('Use --output <file> when downloading with --json.')
+    if (options.json && path === '-') throw new CliError('Use --output <file> when downloading with --json.')
     await download(await (await api()).download(args), path)
     if (path !== '-') print({ path })
   }
@@ -650,9 +640,7 @@ export function program(deps: Dependencies) {
   const removePlayer = playerOptions(
     players.command('remove <id> <key>').description('Remove an entry by UUID or IP'),
   )
-  bind(removePlayer, ({ send, options }, id, key) =>
-    send('players.remove', { id, list: options.list, key }),
-  )
+  bind(removePlayer, ({ send, options }, id, key) => send('players.remove', { id, list: options.list, key }))
 
   const backups = root.command('backups').description('Back up and restore Minecraft servers')
   const destination = (cmd: Command) =>
@@ -681,11 +669,7 @@ export function program(deps: Dependencies) {
     bind(cmd, async (context, id) => {
       const { options } = context
       if (action === 'prune')
-        await confirm(
-          options.yes,
-          !!options.json,
-          `Prune backups for ${id} using its retention settings?`,
-        )
+        await confirm(options.yes, !!options.json, `Prune backups for ${id} using its retention settings?`)
       await startJob(context, `backups.${action}`, { id, destination: options.destination })
     })
   }

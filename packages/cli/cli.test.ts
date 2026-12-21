@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
-import { mkdtemp, rm, stat } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -10,9 +10,7 @@ const entry = fileURLToPath(new URL('./index.ts', import.meta.url))
 const testPassword = 'fixture-password'
 const token = 'fixture-token'
 const token2 = 'fixture-second-token'
-const env = Object.fromEntries(
-  Object.entries(process.env).filter(([name]) => !name.startsWith('OWNHOST_')),
-)
+const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('OWNHOST_')))
 let dir: string
 let socket: Bun.Server<unknown>
 let network: Bun.Server<unknown>
@@ -156,11 +154,7 @@ afterEach(async () => {
   await rm(dir, { recursive: true, force: true })
 })
 
-function spawn(
-  args: string[],
-  input?: string | Uint8Array<ArrayBuffer>,
-  extraEnv?: Record<string, string>,
-) {
+function spawn(args: string[], input?: string | Uint8Array<ArrayBuffer>, extraEnv?: Record<string, string>) {
   return Bun.spawn([process.execPath, entry, ...args], {
     env: { ...env, OWNHOST_CONFIG_DIR: join(dir, 'cli-config'), OWNHOST_DATA_DIR: dir, ...extraEnv },
     stdin: input === undefined ? 'ignore' : new Blob([input]),
@@ -186,6 +180,40 @@ async function json(...args: string[]) {
   return JSON.parse(out)
 }
 
+test('proxy tls is local, requires consent, and gives credentials only to the DNS client', async () => {
+  const credentials = join(dir, 'dns.env')
+  await writeFile(credentials, 'DO_AUTH_TOKEN=fixture-secret', { mode: 0o600 })
+  await writeFile(join(dir, 'lego'), `#!/bin/sh\nprintf '%s\\n' "$@" > args\n`, { mode: 0o700 })
+  const args = [
+    'proxy',
+    'tls',
+    '--dns',
+    'digitalocean',
+    '--email',
+    'ops@example.org',
+    '--credentials',
+    credentials,
+    '--json',
+  ]
+  const invoke = (...flags: string[]) => capture(spawn([...args, ...flags], undefined, { PATH: dir }))
+  config = { ...config, domain: 'mc.example.org' }
+  expect((await invoke('--accept-tos')).err).toContain('--local')
+  expect((await invoke('--local')).err).toContain('--accept-tos')
+  expect(requests).toEqual([])
+  const result = await invoke('--local', '--accept-tos')
+  expect(result.code).toBe(0)
+  expect(JSON.parse(result.out)).toEqual({
+    certFile: '.acme/certificates/mc.example.org.crt',
+    keyFile: '.acme/certificates/mc.example.org.key',
+  })
+  const command = await readFile(join(dir, '.acme/args'), 'utf8')
+  expect(command).toContain(`--env-file\n${credentials}\n`)
+  expect(command).toContain('--domains\n*.mc.example.org\n')
+  expect((await invoke('--local', '--accept-tos')).code).toBe(0)
+  expect(requests.filter((request) => request.action === 'config.apply')).toHaveLength(1)
+  expect(JSON.stringify([requests, command, result])).not.toContain('fixture-secret')
+})
+
 test('standalone help, EULA gate, local socket and no partial-remote fallback', async () => {
   expect((await cli('--version')).out.trim()).toBe(version)
   expect((await cli('--help')).out).toContain('runtime')
@@ -210,16 +238,7 @@ test('remote login, named/default selection, protected credentials, recovery and
   expect((await stat(join(dir, 'cli-config', 'profile-default.json'))).mode & 0o777).toBe(0o600)
   const second = await capture(
     spawn(
-      [
-        'login',
-        '--profile',
-        'other',
-        '--email',
-        'second@test.invalid',
-        '--code',
-        'FIXTURE001',
-        ...args,
-      ],
+      ['login', '--profile', 'other', '--email', 'second@test.invalid', '--code', 'FIXTURE001', ...args],
       testPassword,
     ),
   )
@@ -240,10 +259,7 @@ test('remote login, named/default selection, protected credentials, recovery and
 
 test('apply YAML stdin, edit a nested field, reject prototype keys and keep bytes of invalid input out of API', async () => {
   const applied = await capture(
-    spawn(
-      ['config', 'apply', '-f', '-', '--json'],
-      'proxy: { enabled: true }\nhttp: [{ hostname: old }]\n',
-    ),
+    spawn(['config', 'apply', '-f', '-', '--json'], 'proxy: { enabled: true }\nhttp: [{ hostname: old }]\n'),
   )
   expect(applied.code).toBe(0)
   await json('config', 'set', 'http.0.hostname', 'new')
@@ -332,7 +348,9 @@ test('Modrinth browsing, URL selection, existing file and local upload outside d
     {
       action: 'software.install',
       args: {
-        id: 'pack', template: true, software: { type: 'modrinth', project, version: 'version-id' },
+        id: 'pack',
+        template: true,
+        software: { type: 'modrinth', project, version: 'version-id' },
       },
     },
     {

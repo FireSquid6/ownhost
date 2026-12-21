@@ -33,7 +33,8 @@ import { JavaPage } from './java.tsx'
 import { addSample, isUnauthorized, sampledEvery } from './model.ts'
 import type { Point } from './model.ts'
 import { ServerPage, ServersPage, TemplatePage, TemplatesPage } from './servers.tsx'
-import { EventsPage, JobPage, JobsPage, Overview, proxyText } from './telemetry.tsx'
+import { EventsPage, JobPage, JobsPage, Overview } from './telemetry.tsx'
+import { proxyText } from './proxy.tsx'
 import { Badge, Failure, Loading, useTask, useWorkspace, Workspace } from './ui.tsx'
 import './style.css'
 
@@ -172,7 +173,12 @@ const job = createRoute({
 })
 const events = createRoute({ getParentRoute: () => root, path: '/events', component: EventsPage })
 const network = createRoute({ getParentRoute: () => root, path: '/network', component: NetworkPage })
-const settings = createRoute({ getParentRoute: () => root, path: '/settings', component: SettingsPage })
+const settings = createRoute({
+  getParentRoute: () => root,
+  path: '/settings',
+  validateSearch: (search: Record<string, unknown>) => ({ tab: search.tab === 'proxy' ? 'proxy' : undefined }),
+  component: () => <SettingsPage proxy={settings.useSearch().tab === 'proxy'} />,
+})
 const access = createRoute({ getParentRoute: () => root, path: '/access', component: AccessPage })
 const router = createRouter({
   routeTree: root.addChildren([

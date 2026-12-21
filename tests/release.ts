@@ -8,7 +8,8 @@ import { client } from '../packages/common/client'
 import { configSchema } from '../packages/common'
 import { init } from '../packages/runtime'
 import { atomicYaml } from '../packages/runtime/config'
-import { keyFingerprint, privateKey } from '../packages/proxy/transport'
+import { keyFingerprint, privateKey, publicKey } from '../packages/proxy/transport'
+import { version } from '../package.json'
 
 const binary = resolve(process.argv[2] ?? 'dist/ownhost')
 const work = mkdtempSync(join(tmpdir(), 'oh-release-'))
@@ -150,7 +151,7 @@ async function verify() {
   )
   const [port, sshPort, httpsPort, minecraftPort] = sockets.map((s) => s.port)
   sockets.forEach((socket) => socket.stop(true))
-  for (const name of ['relay', 'home']) tool('ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-f', name)
+  tool('ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-f', 'relay')
   tool(
     'openssl',
     'req',
@@ -177,13 +178,6 @@ async function verify() {
     domain: 'localhost',
     admin: { tls: true, port },
     tls: { keyFile: '../key.pem', certFile: '../cert.pem' },
-    proxy: {
-      enabled: true,
-      host: '127.0.0.1',
-      port: sshPort,
-      keyFile: join(work, 'home'),
-      hostKey: keyFingerprint(privateKey(readFileSync(join(work, 'relay'))).getPublicSSH()),
-    },
     backupDestinations: { local: { type: 'local', path: join(work, 'repo'), passwordFile } },
     backups: { destinations: ['local'] },
   })
@@ -196,12 +190,28 @@ async function verify() {
     httpsPort,
     minecraftPort,
   })
+  {
+    await using home = await daemon('runtime')
+    const prepared = await cli('proxy', 'prepare', '--host', '127.0.0.1', '--domain', 'mc.localhost')
+    assert(prepared.command.includes(`--public-key '${prepared.publicKey}'`))
+    writeFileSync(join(work, 'home.pub'), prepared.publicKey + '\n')
+  }
   await using proxy = await daemon('proxy', '--config', 'proxy.yaml')
   const url = `https://admin.localhost:${httpsPort}`
   {
     await using runtime = await daemon('runtime')
+    const relayPin = keyFingerprint(privateKey(readFileSync(join(work, 'relay'))).getPublicSSH())
+    const homePin = keyFingerprint(publicKey(readFileSync(join(work, 'home.pub'))).getPublicSSH())
+    const pairing = `ownhost-proxy-v1 127.0.0.1 mc.localhost ${sshPort} ${minecraftPort} ${httpsPort} ${relayPin} ${homePin}`
+    const details = await cli('proxy', 'pair', pairing)
+    assert.equal(details.port, sshPort)
     await connected()
-    console.log('Verified authenticated reverse tunnel and local socket')
+    const paired = await local.overview()
+    assert.equal(paired.config.proxy.exposeAdmin, false)
+    assert.equal(paired.host.proxyVersion, version)
+    assert.equal(paired.host.proxyWarning, undefined)
+    config.proxy = paired.config.proxy
+    console.log('Verified CLI proxy pairing, authenticated reverse tunnel, version and local socket')
     await cli('templates', 'create', 'fixture')
     const template = join(root, 'templates/fixture')
     writeFileSync(

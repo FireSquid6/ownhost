@@ -27,6 +27,6 @@ Ownhost runs the dashboard and the game servers on your machine. It downloads Ja
 - [Use the CLI](./cli/) for day-to-day administration and automation.
 - [Back up and recover a world](./backups/) before [publishing it through a relay](./networking/).
 
-:::caution[Prerelease v0.1.0]
+:::caution[Prerelease v0.2.0]
 Test with a disposable world first. Verify a restore on your own setup before entrusting Ownhost with irreplaceable data.
 :::

@@ -68,6 +68,7 @@ jobs:
           export PATH="$RUNNER_TEMP:$PATH"
           cd "$GITHUB_WORKSPACE"
           python3 tests/installer.py
+          python3 tests/proxy-installer.py
           bun test packages --timeout 30000
           echo '127.0.0.1 admin.localhost' | sudo tee -a /etc/hosts
           CHROME=$(command -v google-chrome) bun tests/release.ts dist/ownhost
@@ -98,9 +99,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp LICENSE scripts/install.sh dist/
+          cp LICENSE scripts/install.sh scripts/install-proxy.sh dist/
           cd dist
-          sha256sum ownhost-linux-x64 ownhost-linux-arm64 ownhost-darwin-arm64 install.sh LICENSE > SHA256SUMS
+          sha256sum ownhost-linux-x64 ownhost-linux-arm64 ownhost-darwin-arm64 install.sh install-proxy.sh LICENSE > SHA256SUMS
           flags=()
           title="Ownhost $GITHUB_REF_NAME"
           if [[ $GITHUB_REF_NAME == v0.* || $GITHUB_REF_NAME == *-* ]]; then
@@ -110,4 +111,4 @@ jobs:
           if [[ $GITHUB_REF_NAME == v0.1.0 ]]; then title='Ownhost v0.1.0 — Alpha'; fi
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "$title" "${flags[@]}" --generate-notes --notes-file ../docs/release-notes.md \
-            ownhost-* SHA256SUMS install.sh LICENSE
+            ownhost-* SHA256SUMS install.sh install-proxy.sh LICENSE

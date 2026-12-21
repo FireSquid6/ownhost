@@ -39,7 +39,7 @@ export interface FileHooks extends Hooks {
   apply(id: string, template: boolean, config: unknown): Promise<void>
 }
 export interface NetworkHooks extends Hooks {
-  status(connected: boolean): void
+  status(connected: boolean, version?: string, warning?: string): void
 }
 export interface Principal {
   id: string

@@ -1,11 +1,11 @@
 ---
 title: Install Ownhost
-description: Install the v0.1.0 prerelease, read the Minecraft EULA, and initialize a private runtime.
+description: Install the v0.2.0 prerelease, read the Minecraft EULA, and initialize a private runtime.
 ---
 
 ## Before you start
 
-- **Prerelease v0.1.0:** Linux x64 and arm64 (glibc, not Alpine/musl) and macOS on Apple Silicon (use a native terminal, not Rosetta). Windows and Intel Macs are not packaged.
+- **Prerelease v0.2.0:** Linux x64 and arm64 (glibc, not Alpine/musl) and macOS on Apple Silicon (use a native terminal, not Rosetta). Windows and Intel Macs are not packaged.
 - You'll need `curl` and a POSIX shell. The installer checks for Perl with its core modules (process supervision) and Restic (backups). If either is missing, the installer asks before running a supported package manager, including commands that need `sudo`. Without a supported package manager or a terminal, install the dependencies yourself and rerun it.
 - The packaged binary embeds its runtime and dashboard. You don't need Bun, Node.js, a system JVM, or Nix to run it.
 
@@ -15,7 +15,7 @@ Run Ownhost as an unprivileged user. Every Ownhost administrator can run code as
 
 ## Install the binary
 
-Run as the account that will operate Ownhost, without `sudo`. You can [inspect the installer](../install.sh) before running it. Release assets are listed under [v0.1.0 on GitHub](https://github.com/FireSquid6/ownhost/releases/tag/v0.1.0).
+Run as the account that will operate Ownhost, without `sudo`. You can [inspect the installer](../install.sh) before running it. Release assets are listed under [v0.2.0 on GitHub](https://github.com/FireSquid6/ownhost/releases/tag/v0.2.0).
 
 ```sh
 curl -fsSL https://firesquid6.github.io/ownhost/install.sh | sh

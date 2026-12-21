@@ -27,6 +27,8 @@ Each row omits the `ownhost` prefix. Flags in brackets are optional.
 | --- | --- |
 | `init [--email EMAIL] [--password-file PATH\|-] [--accept-eula]` | Initialize one root and its first administrator. Non-interactive use requires all three flags and consent to the [Minecraft EULA](https://aka.ms/MinecraftEULA). |
 | `runtime` · `proxy --config PATH` | Run the home runtime or public relay. Stop the runtime with SIGINT or SIGTERM for graceful shutdown. |
+| `proxy prepare --host VPS --domain DOMAIN` · `proxy pair 'PAIRING LINE'` | Generate a VPS command, then pin its host key and initiate the tunnel. Pairing replaces the current proxy and disables public admin access. Verify `status` afterward. See [VPS setup](../../docs/proxy-installer.md). |
+| `--local proxy tls --dns PROVIDER --email EMAIL --credentials FILE --accept-tos` | Issue or renew a home wildcard certificate using lego v5 DNS-01. Review the [setup and terms](../../site/src/content/docs/networking.md#automatic-wildcard-tls-at-home) first. |
 | `login [--email EMAIL] [--password-file PATH\|-] [--code CODE]` · `logout` | Sign in or accept an invite; revoke and remove a stored CLI session. Login takes an explicit origin or reuses the profile URL. |
 | `profiles list` · `profiles use NAME` · `profiles local` · `profiles remove NAME --yes` | List, select or forget stored credentials. |
 | `users list` · `users invite` · `users reset ID [--password-file PATH\|-]` · `users delete ID --yes` | Manage administrator accounts. Use `--local` for recovery. |

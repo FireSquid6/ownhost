@@ -756,11 +756,15 @@ progress::-moz-progress-bar {
   gap: 12px;
 }
 .software-panel,
-.java-workflow {
+.java-workflow,
+.proxy-details,
+.proxy-details .stack,
+.proxy-details .field {
   grid-template-columns: minmax(0, 1fr);
   overflow-wrap: anywhere;
 }
-.software-panel .field {
+.software-panel .field,
+.proxy-details .field {
   max-width: 32rem;
 }
 .software-panel fieldset {

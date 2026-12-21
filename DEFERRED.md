@@ -2,6 +2,7 @@
 
 These are ideas to revisit, not commitments for the initial release.
 
+- **Bedrock forwarding:** The optional VPS firewall rule for UDP 19132 does not provide a UDP tunnel. The game relay remains Minecraft Java only.
 - **Multiple runtimes or proxies:** Start with one home runtime and at most one VPS proxy.
 - **Administrator roles and per-server permissions:** All administrators are currently trusted to execute arbitrary code on the host. Restricted roles would also require enforcing isolation.
 - **Player IP forwarding:** Preserve real client IPs in proxy logs, but don't require Minecraft servers to support IP forwarding.
