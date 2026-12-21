@@ -1,0 +1,113 @@
+name: Binaries
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-24.04, asset: ownhost-linux-x64 }
+          - { runner: ubuntu-24.04-arm, asset: ownhost-linux-arm64 }
+          - { runner: macos-15, asset: ownhost-darwin-arm64 }
+    name: ${{ matrix.asset }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    env:
+      ASSET: ${{ matrix.asset }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+      - name: Check native target and version
+        run: |
+          test "$ASSET" = "ownhost-$(bun -p 'process.platform + "-" + process.arch')"
+          if [[ $GITHUB_REF_TYPE == tag ]]; then
+            [[ $GITHUB_REF_NAME =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]]
+            test "$GITHUB_REF_NAME" = "v$(node -p 'require("./package.json").version')"
+          fi
+      - run: bun install --frozen-lockfile --linker hoisted --ignore-scripts
+      - run: bun run check
+      - run: bun run build
+      - name: Smoke-test the standalone binary
+        run: |
+          if [[ $RUNNER_OS == macOS ]]; then
+            codesign --force --sign - dist/ownhost
+            codesign --verify dist/ownhost
+          fi
+          test "$(dist/ownhost --version)" = "$(node -p 'require("./package.json").version')"
+          dist/ownhost --help
+          dist/ownhost runtime --help
+          dist/ownhost proxy --help
+      - name: Test runtime, CLI, proxy and web app
+        if: matrix.asset == 'ownhost-linux-x64'
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o restic.bz2 https://github.com/restic/restic/releases/download/v0.20.0/restic_0.20.0_linux_amd64.bz2
+          curl -fsSL --retry 3 -o rclone.zip https://github.com/rclone/rclone/releases/download/v1.76.1/rclone-v1.76.1-linux-amd64.zip
+          echo '0ccd9fa7885074a24603b051e01bf9bd8b5e45d6a1791e9d9887e9e9372107f7  restic.bz2' | sha256sum -c -
+          echo '76e009a1d5d9325eeec3f9e0f6140c48f7b06a8cc66cec4d8ce8f1024ffa6c31  rclone.zip' | sha256sum -c -
+          bunzip2 restic.bz2
+          unzip -j rclone.zip '*/rclone'
+          chmod +x restic rclone
+          export PATH="$RUNNER_TEMP:$PATH"
+          cd "$GITHUB_WORKSPACE"
+          python3 tests/installer.py
+          bun test packages --timeout 30000
+          echo '127.0.0.1 admin.localhost' | sudo tee -a /etc/hosts
+          CHROME=$(command -v google-chrome) bun tests/release.ts dist/ownhost
+      - run: mv dist/ownhost "dist/$ASSET"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.asset }}
+          path: dist/${{ matrix.asset }}
+          if-no-files-found: error
+          retention-days: 3
+
+  publish:
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: ownhost-*
+          path: dist
+          merge-multiple: true
+      - name: Publish verified tag and checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp LICENSE scripts/install.sh dist/
+          cd dist
+          sha256sum ownhost-linux-x64 ownhost-linux-arm64 ownhost-darwin-arm64 install.sh LICENSE > SHA256SUMS
+          flags=()
+          title="Ownhost $GITHUB_REF_NAME"
+          if [[ $GITHUB_REF_NAME == v0.* || $GITHUB_REF_NAME == *-* ]]; then
+            flags+=(--prerelease)
+            title+=" (prerelease)"
+          fi
+          if [[ $GITHUB_REF_NAME == v0.1.0 ]]; then title='Ownhost v0.1.0 — Alpha'; fi
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "$title" "${flags[@]}" --generate-notes --notes-file ../docs/release-notes.md \
+            ownhost-* SHA256SUMS install.sh LICENSE

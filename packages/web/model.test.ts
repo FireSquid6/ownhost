@@ -1,0 +1,76 @@
+import { describe, expect, test } from 'bun:test'
+import { serverSchema } from '../common/index.ts'
+import type { Job, Snapshot } from '../common/index.ts'
+import {
+  addSample,
+  chartPaths,
+  historyLength,
+  isUnauthorized,
+  lifecycle,
+  maintenanceBusy,
+  parseObject,
+  sampledEvery,
+} from './model.ts'
+
+const host: Snapshot['host'] = {
+  name: 'fixture',
+  uptime: 300,
+  cpu: 24,
+  memoryMB: 4096,
+  totalMemoryMB: 8192,
+  diskGB: -1,
+  totalDiskGB: 0,
+  proxy: 'disabled',
+}
+
+describe('telemetry samples', () => {
+  test('bounds history and deduplicates burst updates', () => {
+    const start = 1_000_000
+    const first = addSample([], host, start)
+    expect(addSample(first, host, start)).toBe(first)
+    expect(addSample(first, host, start + 9)).toBe(first)
+    const later = addSample(first, host, start + historyLength + 1)
+    expect(later).toEqual([{ time: start + historyLength + 1, cpu: 24, memory: 50, disk: undefined }])
+  })
+  test('shows missing samples and suspension as gaps rather than zeros', () => {
+    const points = [
+      { time: 0, cpu: 10 },
+      { time: sampledEvery },
+      { time: sampledEvery * 2, cpu: 20 },
+      { time: sampledEvery * 8, cpu: 0 },
+    ]
+    expect(chartPaths(points, 'cpu').map((segment) => segment.length)).toEqual([1, 1, 1])
+    expect(chartPaths(points, 'cpu').at(-1)).toEqual(['400.00,70.00'])
+    expect(chartPaths(points, 'disk')).toEqual([])
+  })
+})
+
+test('configuration editor accepts YAML mappings but refuses arrays and aliases', () => {
+  expect(parseObject('minecraft:\n  port: 25565')).toEqual({ minecraft: { port: 25565 } })
+  expect(() => parseObject('- abc')).toThrow('mapping')
+  expect(() => parseObject('a: &a x\nb: *a')).toThrow()
+})
+
+test('transition buttons do not offer conflicting actions and session errors use status', () => {
+  expect(lifecycle('starting')).toEqual(['stop'])
+  expect(lifecycle('stopping')).toEqual([])
+  expect(lifecycle('running')).toEqual(['stop', 'restart'])
+  expect(isUnauthorized(Object.assign(Error('Expired'), { status: 401 }))).toBe(true)
+  expect(isUnauthorized(Object.assign(Error('Unauthorized path'), { status: 400 }))).toBe(false)
+})
+
+test('Java and cache maintenance waits for provisioning and lifecycle transitions, not backup jobs', () => {
+  const job: Job = {
+    id: 'job',
+    action: 'java.install',
+    state: 'queued',
+    progress: 0,
+    message: '',
+    createdAt: 0,
+  }
+  expect(maintenanceBusy({ jobs: [job], servers: [] })).toBe(true)
+  expect(maintenanceBusy({ jobs: [{ ...job, state: 'failed' }], servers: [] })).toBe(false)
+  expect(maintenanceBusy({ jobs: [{ ...job, action: 'backups.create' }], servers: [] })).toBe(false)
+  const config = serverSchema.parse({ name: 'Fixture', minecraft: { port: 25565 } })
+  expect(maintenanceBusy({ jobs: [], servers: [{ id: 'fixture', status: 'stopping', config }] })).toBe(true)
+})
