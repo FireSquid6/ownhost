@@ -69,6 +69,41 @@ export const yamlText = (value: unknown) => stringify(value, { lineWidth: 0 })
 export const isUnauthorized = (error: unknown) =>
   error instanceof Error &&
   ('status' in error ? error.status === 401 : /\bunauthorized\b/i.test(error.message))
+export function joinAddress(
+  { domain, proxy }: Pick<Snapshot['config'], 'domain' | 'proxy'>,
+  hostname?: string,
+) {
+  if (!hostname) return undefined
+  const { minecraftPort } = proxy
+  return `${hostname}.${domain}${minecraftPort === 25565 ? '' : `:${minecraftPort}`}`
+}
+
+export function attentionJobs({ jobs, servers }: Pick<Snapshot, 'jobs' | 'servers'>) {
+  const latest = new Map<string, Snapshot['jobs'][number]>()
+  for (const job of jobs) {
+    if (!job.server) continue
+    const group = job.action.startsWith('servers.')
+      ? 'lifecycle'
+      : job.action === 'backups.create'
+        ? 'backup'
+        : ''
+    if (!group) continue
+    const key = `${job.server}:${group}`
+    const previous = latest.get(key)
+    if (!previous || previous.createdAt < job.createdAt) latest.set(key, job)
+  }
+  return [...latest.values()].filter((job) => {
+    const server = servers.find(({ id }) => id === job.server)
+    return (
+      server &&
+      job.state === 'failed' &&
+      (job.action === 'backups.create' ||
+        (['servers.start', 'servers.restart'].includes(job.action) &&
+          ['stopped', 'failed'].includes(server.status)))
+    )
+  })
+}
+
 export const joinPath = (path: string, name: string) => (path ? `${path}/${name}` : name)
 export const parentPath = (path: string) => path.split('/').slice(0, -1).join('/')
 export const timestamp = (value: string | number) =>

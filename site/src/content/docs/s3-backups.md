@@ -1,9 +1,9 @@
 ---
 title: Set up S3 backups
-description: Back up Minecraft worlds to a private S3 bucket, optionally under a folder, and verify a restore before scheduling uploads.
+description: Back up worlds to a private S3 bucket and test a restore.
 ---
 
-Ownhost runs Restic on the **home runtime**, not the VPS. Restic encrypts snapshots before uploading them and reuses unchanged data. This guide uses DigitalOcean Spaces, a server named `survival`, and the default data root `~/ownhost`. Substitute your own values.
+Restic runs on the home machine, not the VPS. It encrypts snapshots before uploading and reuses unchanged data. The examples use DigitalOcean Spaces, server `survival`, and data root `~/ownhost`.
 
 ## 1. Create a private bucket and access key
 
@@ -72,11 +72,11 @@ backupDestinations:
     passwordFile: secrets/restic-password
 ```
 
-`cloud` is the name you'll use in Ownhost commands. The file paths resolve from the home data root. You can test this destination explicitly without changing your current schedule.
+Paths are relative to the Ownhost data root. Use `--destination cloud` to test the new repository without changing your schedule.
 
 ### Use a folder inside the bucket
 
-**Ownhost v0.2.0 only supports the bucket root.** On builds with S3 prefix support, add this line under `cloud`, at the same indentation as `bucket`, **before the first backup**:
+**Ownhost v0.2.0 only supports the bucket root.** In v0.3.0 and later, add this line under `cloud`, at the same indentation as `bucket`, **before the first backup**:
 
 ```yaml
     prefix: minecraft/home

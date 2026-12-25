@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Network, Save } from 'lucide-react'
 import { label, type Instance } from '../common/index.ts'
+import { joinAddress } from './model.ts'
 import { proxyText } from './proxy.tsx'
 import { Badge, CopyValue, Failure, Field, Panel, useTask, useWorkspace } from './ui.tsx'
 
@@ -10,8 +11,7 @@ export function NetworkingPanel({ server }: { server: Instance }) {
     snapshot: { config, host },
   } = useWorkspace()
   const { hostname, port } = server.config.minecraft
-  const publicPort = config.proxy.minecraftPort
-  const address = hostname && `${hostname}.${config.domain}${publicPort === 25565 ? '' : `:${publicPort}`}`
+  const address = joinAddress(config, hostname)
   return (
     <Panel
       title="Minecraft networking"

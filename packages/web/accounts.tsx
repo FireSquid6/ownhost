@@ -32,13 +32,7 @@ export function Login({ client, onLogin, notice }: { client: Client; onLogin: ()
         <div className="auth-mark">
           <ShieldCheck />
         </div>
-        <p className="eyebrow">OWNHOST / ADMINISTRATION</p>
-        <h1>{join ? 'Join your installation' : 'Sign in to Ownhost'}</h1>
-        <p className="subtle">
-          {join
-            ? 'Use the one-time code from an existing administrator.'
-            : 'Manage your self-hosted Minecraft servers.'}
-        </p>
+        <h1>{join ? 'Create an account' : 'Sign in to Ownhost'}</h1>
         {notice && (
           <p role="status" className="warn-text">
             {notice}
@@ -86,7 +80,7 @@ export function Login({ client, onLogin, notice }: { client: Client; onLogin: ()
           <Failure>{error}</Failure>
           <button className="primary" disabled={pending}>
             <LockKeyhole />
-            {pending ? 'Connecting…' : join ? 'Create account' : 'Sign in'}
+            {pending ? (join ? 'Creating account…' : 'Signing in…') : join ? 'Create account' : 'Sign in'}
           </button>
         </form>
         <button
@@ -114,11 +108,7 @@ export function AccessPage() {
   const [revision, setRevision] = useState(0)
   return (
     <>
-      <PageTitle
-        eyebrow="SECURITY"
-        title="Access"
-        description="Manage administrators, active sessions and automation keys."
-      />
+      <PageTitle title="Access" />
       <Panel
         title="Administrators"
         icon={<Users />}

@@ -98,8 +98,7 @@ export function ProxySettings() {
             </p>
             {host.proxy === 'disconnected' && (
               <p className="warn-text" role="alert">
-                Ownhost retries automatically. Check that the relay is running and its SSH port is reachable,
-                then check the status again here.
+                Ownhost retries automatically. Check that the relay is running and its SSH port is reachable.
               </p>
             )}
             <div className="toolbar">
@@ -117,8 +116,7 @@ export function ProxySettings() {
           </>
         )}
         <p className="subtle">
-          Pairing replaces the saved proxy settings and base domain.
-          Public admin forwarding is off after pairing.
+          Pairing replaces the proxy settings and base domain. It also disables public admin access.
         </p>
         <form className="stack" onSubmit={prepare}>
           <h3>1. Prepare the VPS command</h3>
@@ -150,14 +148,14 @@ export function ProxySettings() {
         </form>
         <div className="stack">
           <h3>2. Install on the VPS</h3>
-          <p>Copy the generated command and run it in a trusted SSH session on your VPS, for first-time setup only.</p>
+          <p>Run the command in a trusted SSH session on your VPS. Use it only for first-time setup.</p>
           {command && <CopyValue value={command} label="VPS installer command" />}
         </div>
         <form className="stack" onSubmit={pair}>
           <h3>3. Paste pairing output</h3>
           <p>
-            Copy the entire <code>ownhost-proxy-v1</code> line directly from your trusted VPS session.
-            Never paste a line from an untrusted source; it tells Ownhost which relay to trust.
+            Paste the full <code>ownhost-proxy-v1</code> line from your VPS session. Only use output you trust:
+            this line tells Ownhost which relay to trust.
           </p>
           <Field label="Pairing output">
             <textarea
@@ -177,9 +175,8 @@ export function ProxySettings() {
         </form>
         <Failure>{task.error}</Failure>
         <p className="subtle">
-          If pairing fails, check the pasted line and try again. Once connected, point the wildcard DNS
-          record (<code>*.{config.domain}</code> for the saved base domain) at your VPS. Use an A record
-          for an IPv4 address or a CNAME for a hostname. DNS does not configure TLS certificates.
+          After pairing, point <code>*.{config.domain}</code> to your VPS. Use an A record for an IPv4 address
+          or a CNAME for a hostname. Set up TLS separately.
         </p>
       </div>
       {confirmDisable && (

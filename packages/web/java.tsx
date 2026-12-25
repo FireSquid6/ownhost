@@ -10,7 +10,6 @@ import {
   Field,
   Loading,
   onSubmit,
-  PageTitle,
   Panel,
   useQuery,
   useTask,
@@ -20,14 +19,9 @@ import {
 const diskSize = (bytes: number) =>
   bytes < 1024 * 1024 ? `${bytes.toLocaleString()} bytes` : memorySize(bytes / (1024 * 1024))
 
-export function JavaPage() {
+export function JavaSettings() {
   return (
     <>
-      <PageTitle
-        eyebrow="RUNTIME / SOFTWARE"
-        title="Java and cache"
-        description="Manage the runtimes and downloads shared by all servers and templates."
-      />
       <JavaPanel />
       <CachePanel />
     </>
@@ -71,8 +65,8 @@ function JavaPanel() {
     <Panel title="Managed Java" icon={<Coffee />}>
       <div className="panel-body stack java-workflow">
         <p className="subtle">
-          Servers can install Java automatically on start. To use an external Java executable, set{' '}
-          <code>javaPath</code> in the server or template’s Launch settings.
+          Ownhost installs missing Java versions at startup. To use your own Java, set <code>javaPath</code>{' '}
+          under Launch.
         </p>
         {job && <JobStatus job={job} />}
         <Failure>{list.error}</Failure>
@@ -171,8 +165,7 @@ function CachePanel() {
     <Panel title="Shared download cache" icon={<HardDrive />}>
       <div className="panel-body stack">
         <p className="subtle">
-          Cached downloads speed up future installs. Clearing the cache does not remove installed software or
-          Java.
+          Clearing the cache leaves installed software and Java in place.
         </p>
         <Failure>{cache.error}</Failure>
         {cache.data ? (

@@ -11,15 +11,12 @@ import {
 } from '@tanstack/react-router'
 import {
   Activity,
-  Archive,
   Boxes,
-  Coffee,
   LayoutDashboard,
   Layers3,
   ListChecks,
   LogOut,
   Network,
-  Server,
   Settings2,
   ShieldCheck,
 } from 'lucide-react'
@@ -27,12 +24,10 @@ import { client as createClient } from '../common/client.ts'
 import { message } from '../common/index.ts'
 import type { Snapshot } from '../common/index.ts'
 import { AccessPage, Login } from './accounts.tsx'
-import { BackupsPage } from './backups.tsx'
 import { NetworkPage, SettingsPage } from './config.tsx'
-import { JavaPage } from './java.tsx'
 import { addSample, isUnauthorized, sampledEvery } from './model.ts'
 import type { Point } from './model.ts'
-import { ServerPage, ServersPage, TemplatePage, TemplatesPage } from './servers.tsx'
+import { CreateDialog, ServerPage, TemplatePage, TemplatesPage } from './servers.tsx'
 import { EventsPage, JobPage, JobsPage, Overview } from './telemetry.tsx'
 import { proxyText } from './proxy.tsx'
 import { Badge, Failure, Loading, useTask, useWorkspace, Workspace } from './ui.tsx'
@@ -42,10 +37,7 @@ const History = createContext<Point[]>([])
 const client = createClient()
 const navItems = [
   ['/', 'Overview', LayoutDashboard],
-  ['/servers', 'Servers', Server],
   ['/templates', 'Templates', Boxes],
-  ['/java', 'Java', Coffee],
-  ['/backups', 'Backups', Archive],
   ['/jobs', 'Jobs', ListChecks],
   ['/events', 'Events', Activity],
   ['/network', 'Network', Network],
@@ -74,9 +66,7 @@ function Shell() {
             <span className="brand-mark">
               <Layers3 />
             </span>
-            <span>
-              ownhost<small>CONTROL PLANE</small>
-            </span>
+            ownhost
           </Link>
           <nav className="main-nav" aria-label="Main navigation">
             {navItems.map(([to, label, Icon]) => (
@@ -129,13 +119,19 @@ const root = createRootRoute({ component: Shell, notFoundComponent: Missing })
 const home = createRoute({
   getParentRoute: () => root,
   path: '/',
-  component: () => <Overview points={useContext(History)} />,
-})
-const servers = createRoute({
-  getParentRoute: () => root,
-  path: '/servers',
   validateSearch: (search: Record<string, unknown>) => ({ create: search.create === true || undefined }),
-  component: () => <ServersPage create={servers.useSearch().create === true} />,
+  component: function OverviewRoute() {
+    const { create } = home.useSearch()
+    const navigate = home.useNavigate()
+    return (
+      <>
+        <Overview points={useContext(History)} />
+        {create && (
+          <CreateDialog resource="servers" onClose={() => void navigate({ search: {}, replace: true })} />
+        )}
+      </>
+    )
+  },
 })
 const templates = createRoute({ getParentRoute: () => root, path: '/templates', component: TemplatesPage })
 function resourceSearch(search: Record<string, unknown>) {
@@ -156,39 +152,37 @@ const template = createRoute({
   validateSearch: resourceSearch,
   component: () => <TemplatePage {...template.useParams()} {...template.useSearch()} />,
 })
-const backups = createRoute({
-  getParentRoute: () => root,
-  path: '/backups',
-  validateSearch: (search: Record<string, unknown>) => ({
-    id: typeof search.id === 'string' ? search.id : undefined,
-  }),
-  component: () => <BackupsPage {...backups.useSearch()} />,
-})
-const java = createRoute({ getParentRoute: () => root, path: '/java', component: JavaPage })
 const jobs = createRoute({ getParentRoute: () => root, path: '/jobs', component: JobsPage })
 const job = createRoute({
   getParentRoute: () => root,
   path: '/jobs/$id',
   component: () => <JobPage key={job.useParams().id} {...job.useParams()} />,
 })
-const events = createRoute({ getParentRoute: () => root, path: '/events', component: EventsPage })
+const events = createRoute({
+  getParentRoute: () => root,
+  path: '/events',
+  validateSearch: ({ level, server }: Record<string, unknown>) => ({
+    level: level === 'info' || level === 'warn' || level === 'error' ? level : undefined,
+    server: typeof server === 'string' && server ? server : undefined,
+  }),
+  component: () => <EventsPage {...events.useSearch()} />,
+})
 const network = createRoute({ getParentRoute: () => root, path: '/network', component: NetworkPage })
 const settings = createRoute({
   getParentRoute: () => root,
   path: '/settings',
-  validateSearch: (search: Record<string, unknown>) => ({ tab: search.tab === 'proxy' ? 'proxy' : undefined }),
-  component: () => <SettingsPage proxy={settings.useSearch().tab === 'proxy'} />,
+  validateSearch: (search: Record<string, unknown>) => ({
+    tab: search.tab === 'proxy' || search.tab === 'java' ? search.tab : undefined,
+  }),
+  component: () => <SettingsPage tab={settings.useSearch().tab} />,
 })
 const access = createRoute({ getParentRoute: () => root, path: '/access', component: AccessPage })
 const router = createRouter({
   routeTree: root.addChildren([
     home,
-    servers,
     server,
     templates,
     template,
-    java,
-    backups,
     jobs,
     job,
     events,

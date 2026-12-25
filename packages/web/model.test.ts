@@ -3,6 +3,7 @@ import { serverSchema } from '../common/index.ts'
 import type { Job, Snapshot } from '../common/index.ts'
 import {
   addSample,
+  attentionJobs,
   chartPaths,
   historyLength,
   isUnauthorized,
@@ -57,6 +58,29 @@ test('transition buttons do not offer conflicting actions and session errors use
   expect(lifecycle('running')).toEqual(['stop', 'restart'])
   expect(isUnauthorized(Object.assign(Error('Expired'), { status: 401 }))).toBe(true)
   expect(isUnauthorized(Object.assign(Error('Unauthorized path'), { status: 400 }))).toBe(false)
+})
+
+test('attention follows the latest attempt and does not flag deliberately stopped servers', () => {
+  const config = serverSchema.parse({ name: 'World', minecraft: { port: 25565 } })
+  const server = { id: 'world', config, status: 'stopped' } as const
+  const start: Job = {
+    id: 'start',
+    server: 'world',
+    action: 'servers.start',
+    state: 'failed',
+    message: 'Failed',
+    progress: 0,
+    createdAt: 1,
+  }
+  const backup: Job = { ...start, id: 'backup', action: 'backups.create', createdAt: 2 }
+  const stop: Job = { ...start, id: 'stop', action: 'servers.stop', state: 'succeeded', createdAt: 3 }
+  expect(attentionJobs({ jobs: [start, backup], servers: [server] })).toEqual([start, backup])
+  expect(attentionJobs({ jobs: [start, stop, backup], servers: [server] })).toEqual([backup])
+  expect(attentionJobs({ jobs: [start], servers: [{ ...server, status: 'running' }] })).toEqual([])
+  expect(attentionJobs({ jobs: [backup], servers: [] })).toEqual([])
+  expect(
+    attentionJobs({ jobs: [backup, { ...backup, state: 'succeeded', createdAt: 3 }], servers: [server] }),
+  ).toEqual([])
 })
 
 test('Java and cache maintenance waits for provisioning and lifecycle transitions, not backup jobs', () => {

@@ -1,13 +1,13 @@
 ---
 title: Install Ownhost
-description: Install the v0.2.0 prerelease, read the Minecraft EULA, and initialize a private runtime.
+description: Install Ownhost, create an admin account, and sign in.
 ---
 
 ## Before you start
 
-- **Prerelease v0.2.0:** Linux x64 and arm64 (glibc, not Alpine/musl) and macOS on Apple Silicon (use a native terminal, not Rosetta). Windows and Intel Macs are not packaged.
-- You'll need `curl` and a POSIX shell. The installer checks for Perl with its core modules (process supervision) and Restic (backups). If either is missing, the installer asks before running a supported package manager, including commands that need `sudo`. Without a supported package manager or a terminal, install the dependencies yourself and rerun it.
-- The packaged binary embeds its runtime and dashboard. You don't need Bun, Node.js, a system JVM, or Nix to run it.
+- **Prerelease:** Linux x64 and arm64 (glibc, not Alpine/musl) and macOS on Apple Silicon (use a native terminal, not Rosetta). Windows and Intel Macs are not packaged.
+- You need `curl` and a POSIX shell. The installer checks for Perl with its core modules and Restic. If either is missing, it asks before installing them, including before using `sudo`. If the installer can't prompt or doesn't support your package manager, install the missing tools yourself and rerun it.
+- The binary includes the runtime and dashboard. It doesn't require Bun, Node.js, a system JVM, or Nix.
 
 :::caution[Use a dedicated OS account]
 Run Ownhost as an unprivileged user. Every Ownhost administrator can run code as that user by installing server software or setting launch commands. Only give accounts or API tokens to people you'd trust with that OS account's shell.
@@ -15,7 +15,7 @@ Run Ownhost as an unprivileged user. Every Ownhost administrator can run code as
 
 ## Install the binary
 
-Run as the account that will operate Ownhost, without `sudo`. You can [inspect the installer](../install.sh) before running it. Release assets are listed under [v0.2.0 on GitHub](https://github.com/FireSquid6/ownhost/releases/tag/v0.2.0).
+Run as the account that will operate Ownhost, without `sudo`. You can [inspect the installer](../install.sh) before running it. Release assets are listed on [GitHub Releases](https://github.com/FireSquid6/ownhost/releases).
 
 ```sh
 curl -fsSL https://firesquid6.github.io/ownhost/install.sh | sh
@@ -23,11 +23,11 @@ export PATH="$HOME/.local/bin:$PATH"
 ownhost --help
 ```
 
-The installer writes `~/.local/bin/ownhost`. Rerun the same command to update to the highest published release version, including prereleases. It checks the selected release asset against the published checksum and verifies that the binary runs before replacing an existing copy. It doesn't start Ownhost or accept the EULA. Add the `PATH` entry to your shell startup file if you want it in future terminals.
+The installer writes `~/.local/bin/ownhost`. Rerun it to install the latest published version, including prereleases. It checks the checksum and runs the new binary before replacing an existing copy. To keep `ownhost` on your `PATH`, add the `export` line to your shell startup file.
 
 ## Read and accept the Minecraft EULA
 
-Read the [Minecraft End User License Agreement](https://aka.ms/MinecraftEULA) before initializing. Continue only if you accept it. `ownhost init` prompts for the first administrator's email and password and asks you to explicitly accept the EULA. It does not initialize a new root without consent. For unattended initialization, `--accept-eula` records **your** explicit acceptance and must be accompanied by `--email` and `--password-file`; don't use it to bypass reading the terms.
+Read the [Minecraft EULA](https://aka.ms/MinecraftEULA) and continue only if you accept it. `ownhost init` asks for an admin email, password, and EULA acceptance. For unattended setup, pass `--accept-eula` only after accepting the terms, along with `--email` and `--password-file`.
 
 ```sh
 ownhost init

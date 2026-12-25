@@ -19,7 +19,8 @@ export default defineConfig({
     sidebar: [
       { label: 'Get started', items: ['install', 'first-server'] },
       { label: 'Manage servers', items: ['software', 'templates', 'cli'] },
-      { label: 'Operate Ownhost', items: ['backups', 's3-backups', 'networking', 'troubleshooting'] },
+      { label: 'Backups and networking', items: ['backups', 's3-backups', 'proxy', 'networking'] },
+      'troubleshooting',
     ],
   })],
 });

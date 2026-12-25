@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Download, Network, Save, Settings2, Upload } from 'lucide-react'
 import { Link, useBlocker } from '@tanstack/react-router'
 import { configSchema, launchSchema, serverSchema } from '../common/index.ts'
+import { JavaSettings } from './java.tsx'
 import { LaunchJava } from './launch-java.tsx'
 import { parseObject, yamlText } from './model.ts'
 import {
@@ -60,10 +61,10 @@ export function ConfigEditor({
 
 const configDescription = {
   config:
-    'YAML is authoritative. Listener changes may require a runtime restart. For credentials and TLS, use file references, not secret values.',
+    'Listener changes may require restarting Ownhost. Reference credential and TLS files instead of pasting secrets.',
   servers:
-    'Saving does not restart Minecraft. Heap, readiness, managed port and launcher settings apply on the next start. Backup overrides inherit the global defaults when omitted.',
-  templates: 'Templates supply defaults and files for future servers. Changes do not affect existing copies.',
+    'Launch, heap, readiness, and local port changes apply on the next start. Unset backup options use global defaults.',
+  templates: 'Changes apply only to servers created from this template in the future.',
 }
 
 function ConfigDraft({
@@ -242,7 +243,7 @@ function LaunchGuide() {
           <dd>
             Set <code>java: auto</code> to choose from <code>minecraftVersion</code>, enter a Java major, or
             set <code>javaPath</code> to an absolute executable path to override both.{' '}
-            <Link to="/java">Manage Java</Link>.
+            <Link to="/settings" search={{ tab: 'java' }}>Manage Java</Link>.
           </dd>
           <dt>Paths</dt>
           <dd>
@@ -262,15 +263,10 @@ function LaunchGuide() {
   )
 }
 
-export function SettingsPage({ proxy }: { proxy: boolean }) {
-  const { snapshot } = useWorkspace()
+export function SettingsPage({ tab }: { tab?: 'proxy' | 'java' }) {
   return (
     <>
-      <PageTitle
-        eyebrow="RUNTIME / SETTINGS"
-        title="Configuration"
-        description={`Installation settings for ${snapshot.host.name}.`}
-      />
+      <PageTitle title="Configuration" />
       <nav className="tabs" aria-label="Settings sections">
         <Link to="/settings" search={{ tab: undefined }} activeOptions={{ explicitUndefined: true }}>
           YAML
@@ -278,8 +274,11 @@ export function SettingsPage({ proxy }: { proxy: boolean }) {
         <Link to="/settings" search={{ tab: 'proxy' }}>
           Proxy
         </Link>
+        <Link to="/settings" search={{ tab: 'java' }}>
+          Java and cache
+        </Link>
       </nav>
-      {proxy ? <ProxySettings /> : <ConfigEditor resource="config" />}
+      {tab === 'proxy' ? <ProxySettings /> : tab === 'java' ? <JavaSettings /> : <ConfigEditor resource="config" />}
     </>
   )
 }
@@ -303,14 +302,10 @@ export function NetworkPage() {
   ])
   return (
     <>
-      <PageTitle
-        eyebrow="RUNTIME / NETWORK"
-        title="Network"
-        description="Private administration and optional public routing."
-      />
+      <PageTitle title="Network" />
       <div className="two-col">
         <Panel
-          title="Reverse tunnel"
+          title="Proxy"
           icon={<Network />}
           action={
             <Link className="quiet-link" to="/settings" search={{ tab: 'proxy' }}>
@@ -344,8 +339,7 @@ export function NetworkPage() {
               </dd>
             </dl>
             <p className="subtle">
-              Use file references for certificates and tunnel credentials. Exposing administration requires
-              public HTTPS. Keep administration private unless you explicitly need public access.
+              Public admin access requires HTTPS. Keep it disabled unless you need it.
             </p>
           </div>
         </Panel>

@@ -12,7 +12,6 @@ import {
   Field,
   Loading,
   onSubmit,
-  PageTitle,
   Panel,
   downloadUrl,
   useQuery,
@@ -21,48 +20,6 @@ import {
 } from './ui.tsx'
 
 type Backup = { id: string; time: string; paths: string[]; tags: string[]; destination: string }
-
-export function BackupsPage({ id }: { id?: string }) {
-  const { snapshot } = useWorkspace()
-  const navigate = useNavigate()
-  const server = snapshot.servers.find((server) => server.id === id) ?? snapshot.servers[0]
-  return (
-    <>
-      <PageTitle
-        eyebrow="RECOVERY"
-        title="Backups"
-        description="Browse encrypted snapshots, schedule retention, and recover your servers."
-      >
-        <Link className="button" to="/settings">
-          Global backup settings
-        </Link>
-      </PageTitle>
-      {server ? (
-        <>
-          <div className="toolbar">
-            <Field label="Server">
-              <select
-                value={server.id}
-                onChange={(event) => void navigate({ to: '/backups', search: { id: event.target.value } })}
-              >
-                {snapshot.servers.map((server) => (
-                  <option key={server.id} value={server.id}>
-                    {server.config.name}
-                  </option>
-                ))}
-              </select>
-            </Field>
-          </div>
-          <BackupsPanel key={server.id} server={server} />
-        </>
-      ) : (
-        <Panel title="Backups" icon={<Archive />}>
-          <Empty>Create a server to manage its backups.</Empty>
-        </Panel>
-      )}
-    </>
-  )
-}
 
 export function BackupsPanel({ server }: { server: Instance }) {
   const { snapshot, client } = useWorkspace()
@@ -78,18 +35,24 @@ export function BackupsPanel({ server }: { server: Instance }) {
   const args = { id: server.id, ...(destination ? { destination } : {}) }
   const query = useQuery('backups.list', args)
   const next = snapshot.nextBackups[server.id]
+  const latest = query.data?.find((backup) => !backup.tags.includes('ownhost-safety'))
   async function start(action: 'backups.create' | 'backups.prune') {
     const job: Job = await client.call(action, args)
     await navigate({ to: '/jobs/$id', params: { id: job.id } })
   }
   return (
     <Panel
-      title={`${server.config.name} snapshots`}
+      title="Snapshots"
       icon={<Archive />}
       action={
-        <Link className="quiet-link" to="/server/$id" params={{ id: server.id }} search={{ tab: 'config' }}>
-          Server backup settings
-        </Link>
+        <div className="toolbar">
+          <Link className="quiet-link" to="/server/$id" params={{ id: server.id }} search={{ tab: 'config' }}>
+            Server backup settings
+          </Link>
+          <Link className="quiet-link" to="/settings">
+            Global backup settings
+          </Link>
+        </div>
       }
     >
       <div className="panel-body stack">
@@ -121,11 +84,39 @@ export function BackupsPanel({ server }: { server: Instance }) {
             <RefreshCw />
           </button>
         </div>
+        <dl className="backup-timing">
+          <div>
+            <dt>Last successful backup{destination && ` · ${destination}`}</dt>
+            <dd>
+              {query.error ? (
+                'Could not check snapshots'
+              ) : latest ? (
+                <>
+                  <time dateTime={latest.time}>{timestamp(latest.time)}</time>
+                  {!destination && ` · ${latest.destination}`}
+                </>
+              ) : query.data ? (
+                'No regular backup snapshots found'
+              ) : (
+                'Checking snapshots…'
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt>Next scheduled backup</dt>
+            <dd>
+              {next ? (
+                <time dateTime={new Date(next).toISOString()}>{timestamp(next)}</time>
+              ) : (
+                'Not scheduled'
+              )}
+            </dd>
+          </div>
+        </dl>
         <p className="subtle">
-          {next ? `Next scheduled backup: ${timestamp(next)}.` : 'No backup scheduled.'}{' '}
           {destinations.length
             ? `Destinations: ${destinations.join(', ')}.`
-            : 'No backup destinations are selected for this server.'}
+            : 'No backup destinations configured.'}
         </p>
         <Failure>{task.error || query.error}</Failure>
       </div>
@@ -179,7 +170,7 @@ export function BackupsPanel({ server }: { server: Instance }) {
       {prune && (
         <Confirm
           title="Apply snapshot retention?"
-          description="This queues pruning for the selected destinations. Snapshots outside the retention policy may be permanently removed. Pinned snapshots are kept."
+          description="This may permanently delete snapshots outside the retention policy. Pinned snapshots are kept."
           label="Queue pruning"
           onClose={() => setPrune(false)}
           action={() => start('backups.prune')}
@@ -205,7 +196,7 @@ export function BackupsPanel({ server }: { server: Instance }) {
 function PreviewDialog({ id, onClose }: { id: string; onClose: () => void }) {
   const { data, error } = useQuery('backups.preview', { id })
   return (
-    <Dialog title="Effective backup selection" onClose={onClose}>
+    <Dialog title="Backup preview" onClose={onClose}>
       <Failure>{error}</Failure>
       {data ? (
         <div className="two-col">
@@ -318,18 +309,12 @@ function RestoreDialog({
           const newId = String(values.get('newId') ?? '')
           const template = String(values.get('template') ?? '')
           const path = String(values.get('path') ?? '').trim()
-          if (
-            !window.confirm(
-              mode === 'clone'
-                ? `Restore into new server ${newId}?`
-                : `Restore this snapshot into ${server.config.name}?`,
-            )
-          )
-            return
           void task.run(async () => {
             if (mode === 'clone' && !idSchema.safeParse(newId).success)
               throw new Error('Use a valid server ID.')
             if (mode === 'replace' && !stopped) throw new Error('Stop Minecraft before restoring in place.')
+            if (mode === 'replace' && !values.has('replaceConfirmed'))
+              throw new Error('Confirm file replacement first.')
             const job: Job = await client.call('backups.restore', {
               id: server.id,
               destination: backup.destination,
@@ -344,7 +329,8 @@ function RestoreDialog({
         }}
       >
         <p>
-          {server.config.name} · {timestamp(backup.time)} · {backup.destination}
+          <strong>Source:</strong> {server.config.name} · {backup.destination} · {timestamp(backup.time)} (
+          <code>{backup.id.slice(0, 12)}</code>)
         </p>
         <Field label="Restore mode">
           <select value={mode} onChange={(event) => setMode(event.target.value)}>
@@ -356,7 +342,8 @@ function RestoreDialog({
         </Field>
         {mode === 'clone' ? (
           <>
-            <Field label="New server ID">
+            <p>A new server will receive the restored files. The source server’s files won’t change.</p>
+            <Field label="Destination: new server ID">
               <input name="newId" required />
             </Field>
             <Field label="Configuration source">
@@ -370,18 +357,25 @@ function RestoreDialog({
           </>
         ) : (
           <p className="warn-text">
-            A successful safety snapshot is required before affected files are replaced.
+            <strong>Destination:</strong> {server.config.name}. Restored files replace affected files in this
+            server only after a safety snapshot succeeds.
           </p>
         )}
         <Field label="Snapshot path (optional)">
           <input name="path" placeholder="Restore the entire snapshot" />
         </Field>
+        {mode === 'replace' && (
+          <label className="toolbar">
+            <input type="checkbox" name="replaceConfirmed" required disabled={!stopped || task.pending} />I
+            understand that affected files in {server.config.name} will be replaced.
+          </label>
+        )}
         <Failure>{task.error}</Failure>
         <button
           className={mode === 'clone' ? 'primary' : 'danger'}
           disabled={task.pending || (mode === 'replace' && !stopped)}
         >
-          Queue restore
+          {mode === 'clone' ? 'Restore to new server' : 'Replace files and restore'}
         </button>
       </form>
     </Dialog>

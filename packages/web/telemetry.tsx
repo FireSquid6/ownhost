@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import {
   Activity,
+  AlertCircle,
   Archive,
   ArrowUpRight,
   Boxes,
@@ -19,13 +20,15 @@ import {
   Terminal,
   Users,
 } from 'lucide-react'
-import type { EventRecord, Instance, Job } from '../common/index.ts'
+import { launchSchema, type EventRecord, type Instance, type Job } from '../common/index.ts'
 import {
+  attentionJobs,
   chartPaths,
   duration,
   finite,
   historySpan,
   isActiveJob,
+  joinAddress,
   lifecycle,
   memorySize,
   playerTotal,
@@ -77,12 +80,6 @@ function Metric({
       </div>
       <div className="chart">
         <svg viewBox="0 0 400 76" preserveAspectRatio="none" aria-hidden="true">
-          <defs>
-            <linearGradient id={`fill-${metric}`} x2="0" y2="1">
-              <stop stopColor="currentColor" stopOpacity=".3" />
-              <stop offset="1" stopColor="currentColor" stopOpacity="0" />
-            </linearGradient>
-          </defs>
           {[6, 22, 38, 54, 70].map((y) => (
             <line className="chart-grid" key={y} x1="0" x2="400" y1={y} y2={y} />
           ))}
@@ -95,7 +92,11 @@ function Metric({
               last = path.at(-1)!.split(',')[0]
             return (
               <g key={index}>
-                <polygon points={`${first},70 ${path.join(' ')} ${last},70`} fill={`url(#fill-${metric})`} />
+                <polygon
+                  points={`${first},70 ${path.join(' ')} ${last},70`}
+                  fill="currentColor"
+                  opacity={0.14}
+                />
                 <polyline
                   points={path.join(' ')}
                   fill="none"
@@ -124,15 +125,17 @@ export function Overview({ points }: { points: Point[] }) {
   const { servers, host, events, jobs, nextBackups } = snapshot
   const running = servers.filter((server) => server.status === 'running').length
   const heap = servers.reduce((sum, server) => sum + server.config.memoryMB, 0)
-  const backupJobs = jobs.filter((job) => /backup|restore|prune/i.test(job.action)).slice(0, 5)
+  const backupJobs = jobs.filter((job) => job.action.startsWith('backups.')).slice(0, 5)
+  const problems = attentionJobs(snapshot)
+  const failedServers = servers.filter(
+    (server) =>
+      server.status === 'failed' &&
+      !problems.some((job) => job.server === server.id && job.action.startsWith('servers.')),
+  )
   const scheduled = Object.entries(nextBackups).sort((first, second) => first[1] - second[1])
   return (
     <>
-      <PageTitle
-        eyebrow={`RUNTIME / ${host.name}`}
-        title="Host performance"
-        description="Live telemetry and operations for your Minecraft servers."
-      >
+      <PageTitle title="Overview">
         <div className="summary" aria-label="Host summary">
           <span>
             <Server />{' '}
@@ -149,31 +152,86 @@ export function Overview({ points }: { points: Point[] }) {
           </span>
         </div>
       </PageTitle>
-      {host.proxy !== 'disabled' && (
+      {(problems.length > 0 || failedServers.length > 0 || host.proxy === 'disconnected') && (
+        <Panel title="Needs attention" icon={<AlertCircle />}>
+          <ul className="flat-list">
+            {host.proxy === 'disconnected' && (
+              <li>
+                <p className="warn-text" role="alert">
+                  Proxy disconnected. Public routes are unavailable. Ownhost retries automatically.
+                </p>
+                <Link to="/settings" search={{ tab: 'proxy' }}>
+                  Proxy settings
+                </Link>
+              </li>
+            )}
+            {problems.map((job) => (
+              <li key={job.id}>
+                <div>
+                  <strong>
+                    {servers.find(({ id }) => id === job.server)?.config.name} ·{' '}
+                    {job.action === 'backups.create' ? 'Backup failed' : 'Start failed'}
+                  </strong>
+                  <small className="job-message">{job.message}</small>
+                </div>
+                <Link to="/jobs/$id" params={{ id: job.id }}>
+                  View job
+                </Link>
+              </li>
+            ))}
+            {failedServers.map((server) => (
+              <li key={server.id}>
+                <div>
+                  <strong>{server.config.name} · Server failed</strong>
+                  {server.error && <small className="job-message">{server.error}</small>}
+                </div>
+                <Link to="/server/$id" params={{ id: server.id }}>
+                  Open console
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
+      <div className="dashboard-grid">
         <Panel
-          title="Proxy"
-          icon={<Network />}
+          title="Servers"
+          icon={<Server />}
           action={
-            <Link className="quiet-link" to="/settings" search={{ tab: 'proxy' }}>
-              Proxy settings
+            <Link className="button primary" to="/" search={{ create: true }}>
+              <Plus /> New server
             </Link>
           }
         >
-          <div className="panel-body stack proxy-details">
-            <ProxyStatus />
-            {host.proxy === 'disconnected' && (
-              <p className="warn-text" role="alert">
-                Public routes are unavailable. Ownhost retries automatically.
-              </p>
-            )}
-          </div>
+          <ServerTable />
+          {servers.length > 0 && (
+            <div className="panel-foot">
+              <span>
+                {servers.length} servers · {memorySize(heap)} configured heap
+              </span>
+              {host.totalMemoryMB > 0 && heap > host.totalMemoryMB && (
+                <span className="warn-text">Configured heap exceeds host memory</span>
+              )}
+            </div>
+          )}
         </Panel>
-      )}
+        <Panel
+          title="Activity"
+          icon={<Activity />}
+          action={
+            <Link className="quiet-link" to="/events">
+              All events <ArrowUpRight />
+            </Link>
+          }
+        >
+          <EventList events={events.slice(0, 6)} />
+        </Panel>
+      </div>
       <div className="metric-grid">
         <Metric
           metric="cpu"
           name="CPU"
-          detail="Host utilization"
+          detail="Host CPU"
           icon={<Cpu />}
           points={points}
           value={finite(host.cpu) === undefined ? '—' : `${Math.round(host.cpu)}%`}
@@ -195,49 +253,24 @@ export function Overview({ points }: { points: Point[] }) {
           value={finite(host.diskGB) === undefined ? '—' : `${Math.round(host.diskGB)} GB`}
         />
       </div>
-      <div className="dashboard-grid">
+      {(host.proxy === 'connected' || (host.proxy === 'disconnected' && host.proxyWarning)) && (
         <Panel
-          title="Servers"
-          icon={<Server />}
+          title="Proxy"
+          icon={<Network />}
           action={
-            <Link className="button primary" to="/servers" search={{ create: true }}>
-              <Plus /> New server
-            </Link>
+            host.proxy === 'connected' && (
+              <Link className="quiet-link" to="/settings" search={{ tab: 'proxy' }}>
+                Proxy settings
+              </Link>
+            )
           }
         >
-          <ServerTable />
-          {servers.length > 0 && (
-            <div className="panel-foot">
-              <span>
-                {servers.length} managed · {memorySize(heap)} total allocated heap
-              </span>
-              {host.totalMemoryMB > 0 && heap > host.totalMemoryMB && (
-                <span className="warn-text">Configured heap exceeds host memory</span>
-              )}
-            </div>
-          )}
+          <div className="panel-body stack proxy-details">
+            <ProxyStatus />
+          </div>
         </Panel>
-        <Panel
-          title="Activity"
-          icon={<Activity />}
-          action={
-            <Link className="quiet-link" to="/events">
-              All events <ArrowUpRight />
-            </Link>
-          }
-        >
-          <EventList events={events.slice(0, 6)} />
-        </Panel>
-      </div>
-      <Panel
-        title="Backup queue"
-        icon={<Archive />}
-        action={
-          <Link className="quiet-link" to="/backups">
-            Manage backups <ArrowUpRight />
-          </Link>
-        }
-      >
+      )}
+      <Panel title="Backups" icon={<Archive />}>
         <div className="backup-summary">
           <div>
             <h3>Recent jobs</h3>
@@ -249,7 +282,7 @@ export function Overview({ points }: { points: Point[] }) {
               <ul className="flat-list">
                 {scheduled.slice(0, 5).map(([id, time]) => (
                   <li key={id}>
-                    <Link to="/backups" search={{ id }}>
+                    <Link to="/server/$id" params={{ id }} search={{ tab: 'backups' }}>
                       {id}
                     </Link>
                     <time>{timestamp(time)}</time>
@@ -267,7 +300,7 @@ export function Overview({ points }: { points: Point[] }) {
 }
 
 const commandIcons = { start: Play, stop: Square, restart: RotateCw }
-export function Lifecycle({ server }: { server: Instance }) {
+export function Lifecycle({ server, labeled = false }: { server: Instance; labeled?: boolean }) {
   const { client } = useWorkspace()
   const task = useTask()
   return (
@@ -275,46 +308,49 @@ export function Lifecycle({ server }: { server: Instance }) {
       <div className="toolbar server-actions">
         {lifecycle(server.status).map((command) => {
           const Icon = commandIcons[command]
+          const label = command[0]!.toUpperCase() + command.slice(1)
           return (
             <button
               key={command}
-              className="icon-button"
+              className={labeled ? (command === 'start' ? 'primary' : undefined) : 'icon-button'}
               type="button"
-              title={`${command} ${server.config.name}`}
-              aria-label={`${command} ${server.config.name}`}
+              title={`${label} ${server.config.name}`}
+              aria-label={labeled ? undefined : `${command} ${server.config.name}`}
               disabled={task.pending}
               onClick={() =>
                 void task.run(
                   () => client.call(`servers.${command}`, { id: server.id }),
-                  `${command[0]!.toUpperCase()}${command.slice(1)} requested for ${server.config.name}.`,
+                  `${label} requested for ${server.config.name}.`,
                 )
               }
             >
-              <Icon />
+              <Icon /> {labeled && label}
             </button>
           )
         })}
-        <Link
-          className="button icon-button"
-          to="/server/$id"
-          params={{ id: server.id }}
-          search={{ tab: 'console' }}
-          title={`Console: ${server.config.name}`}
-          aria-label={`Console: ${server.config.name}`}
-        >
-          <Terminal />
-        </Link>
+        {!labeled && (
+          <Link
+            className="button icon-button"
+            to="/server/$id"
+            params={{ id: server.id }}
+            search={{ tab: 'console' }}
+            title={`Console: ${server.config.name}`}
+            aria-label={`Console: ${server.config.name}`}
+          >
+            <Terminal />
+          </Link>
+        )}
       </div>
       <Failure>{task.error}</Failure>
     </>
   )
 }
 
-export function ServerTable() {
+function ServerTable() {
   const {
-    snapshot: { servers, config, nextBackups },
+    snapshot: { servers, config, host, nextBackups },
   } = useWorkspace()
-  if (!servers.length) return <Empty>No servers yet. Create one from scratch or copy a template.</Empty>
+  if (!servers.length) return <Empty>No servers yet.</Empty>
   return (
     <table className="server-table">
       <thead>
@@ -340,9 +376,8 @@ export function ServerTable() {
                     {server.config.name}
                   </Link>
                   <small>
-                    {server.config.minecraft.hostname
-                      ? `${server.config.minecraft.hostname}.${config.domain}`
-                      : `${server.id} · :${server.config.minecraft.port}`}
+                    {(host.proxy === 'connected' && joinAddress(config, server.config.minecraft.hostname)) ||
+                      `Local · 127.0.0.1:${server.config.minecraft.port}`}
                   </small>
                   {!!nextBackups[server.id] && (
                     <small title="Next backup">Next backup · {timestamp(nextBackups[server.id]!)}</small>
@@ -402,34 +437,63 @@ export function EventList({ events }: { events: EventRecord[] }) {
   )
 }
 
-export function EventsPage() {
+export function EventsPage({ level, server }: { level?: EventRecord['level']; server?: string }) {
   const { snapshot } = useWorkspace()
-  const [level, setLevel] = useState('all')
-  const events = snapshot.events.filter((event) => level === 'all' || event.level === level)
+  const navigate = useNavigate({ from: '/events' })
+  const servers = [
+    ...new Set([
+      ...snapshot.servers.map(({ id }) => id),
+      ...snapshot.events.flatMap((event) => (event.server ? [event.server] : [])),
+      ...(server ? [server] : []),
+    ]),
+  ].sort()
+  const events = snapshot.events.filter(
+    (event) => (!level || event.level === level) && (!server || event.server === server),
+  )
   return (
     <>
-      <PageTitle
-        eyebrow="OBSERVABILITY"
-        title="Events"
-        description="Runtime activity, failures and network changes."
-      />
+      <PageTitle title="Events" />
       <Panel
         title="Activity"
         icon={<Activity />}
         action={
-          <select
-            aria-label="Event severity"
-            value={level}
-            onChange={(event) => setLevel(event.target.value)}
-          >
-            <option value="all">All severities</option>
-            <option value="info">Information</option>
-            <option value="warn">Warnings</option>
-            <option value="error">Errors</option>
-          </select>
+          <div className="toolbar">
+            <select
+              aria-label="Event server"
+              value={server ?? ''}
+              onChange={(event) =>
+                void navigate({ search: { level, server: event.target.value || undefined } })
+              }
+            >
+              <option value="">All servers</option>
+              {servers.map((id) => (
+                <option key={id} value={id}>
+                  {id}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Event severity"
+              value={level ?? ''}
+              onChange={(event) =>
+                void navigate({
+                  search: { server, level: (event.target.value || undefined) as typeof level },
+                })
+              }
+            >
+              <option value="">All severities</option>
+              <option value="info">Information</option>
+              <option value="warn">Warnings</option>
+              <option value="error">Errors</option>
+            </select>
+          </div>
         }
       >
-        <EventList events={events} />
+        {events.length || (!server && !level) ? (
+          <EventList events={events} />
+        ) : (
+          <Empty>No events match these filters.</Empty>
+        )}
       </Panel>
     </>
   )
@@ -503,15 +567,76 @@ export function JobsPage() {
   const { snapshot } = useWorkspace()
   return (
     <>
-      <PageTitle
-        eyebrow="OBSERVABILITY"
-        title="Jobs"
-        description="Operations keep running after you close this tab."
-      />
+      <PageTitle title="Jobs" />
       <Panel title="Job history" icon={<ListChecks />}>
         <JobList jobs={snapshot.jobs} />
       </Panel>
     </>
+  )
+}
+
+function JobResult({ job }: { job: Job }) {
+  const { action, result } = job
+  let summary
+  if (action === 'java.install' && typeof result === 'string') {
+    summary = (
+      <p>
+        Java executable: <code>{result}</code>
+      </p>
+    )
+  } else if (action === 'software.install') {
+    const launch = launchSchema.safeParse(result)
+    if (launch.success) {
+      const { distribution, minecraftVersion } = launch.data
+      summary = (
+        <p>
+          Installed {distribution ?? 'server software'}
+          {minecraftVersion && ` for Minecraft ${minecraftVersion}`}.
+        </p>
+      )
+    }
+  } else if (
+    action === 'backups.create' &&
+    Array.isArray(result) &&
+    result.length &&
+    result.every((entry) => typeof entry?.destination === 'string' && typeof entry?.snapshot === 'string')
+  ) {
+    summary = (
+      <ul>
+        {result.map(({ destination, snapshot }) => (
+          <li key={destination}>
+            Snapshot <code>{snapshot}</code> saved to <strong>{destination}</strong>.
+          </li>
+        ))}
+      </ul>
+    )
+  } else if (
+    action === 'backups.restore' &&
+    result &&
+    typeof result === 'object' &&
+    'id' in result &&
+    typeof result.id === 'string'
+  ) {
+    summary = (
+      <p>
+        Restored to{' '}
+        <Link to="/server/$id" params={{ id: result.id }}>
+          {result.id}
+        </Link>
+        .
+      </p>
+    )
+  }
+  if (result === undefined) return null
+  return (
+    <div className="stack job-result">
+      <h3>Result</h3>
+      {summary ?? <p>{job.state === 'succeeded' ? 'Operation completed.' : job.message}</p>}
+      <details>
+        <summary>Raw JSON</summary>
+        <pre>{JSON.stringify(result, null, 2)}</pre>
+      </details>
+    </div>
   )
 }
 
@@ -525,7 +650,7 @@ export function JobPage({ id }: { id: string }) {
       <Link className="quiet-link back-link" to="/jobs">
         ← All jobs
       </Link>
-      <PageTitle eyebrow="OPERATIONS / JOB" title={job?.action ?? 'Job details'} description={id}>
+      <PageTitle title={job?.action ?? 'Job details'} description={id}>
         {job && isActiveJob(job.state) && <button onClick={() => setConfirm(true)}>Cancel job</button>}
       </PageTitle>
       <Panel title="Status" icon={<ListChecks />}>
@@ -540,7 +665,7 @@ export function JobPage({ id }: { id: string }) {
                 {job.server && ` · ${job.server}`}
               </small>
               <JobProgress job={job} />
-              {job.result !== undefined && <pre>{JSON.stringify(job.result, null, 2)}</pre>}
+              <JobResult job={job} />
             </>
           ) : (
             !query.error && <Loading />

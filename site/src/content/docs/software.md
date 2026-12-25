@@ -1,6 +1,6 @@
 ---
 title: Software, Java and Modrinth
-description: Install Vanilla, Paper, loaders or Modrinth packs, and choose a JVM or a custom command.
+description: Install server software or a Modrinth pack and choose how to run it.
 ---
 
 ## Install server software
@@ -19,7 +19,7 @@ ownhost software install survival paper --minecraft 1.21.1
 | Forge or NeoForge | Optional `--version` pins the loader. Set any Java override before installing; the installer runs in staging and modern loaders use a Java args file. |
 | Modrinth | Installs Minecraft and supported loaders from the pack metadata. |
 
-If an install fails, read the job error and retry on the empty target. For background installation add `--detach`; use the returned job ID with `ownhost jobs wait JOB_ID --follow`.
+If installation fails, check the job error and retry on an empty target. With `--detach`, follow progress using `ownhost jobs wait JOB_ID --follow`.
 
 ## Install a Modrinth pack
 
@@ -36,7 +36,7 @@ Ownhost supports Modrinth packs based on Vanilla, Fabric, Forge or NeoForge, app
 
 ## Choose Java
 
-In **Launch**, `java: auto` uses `minecraftVersion` as a hint and provisions a managed Temurin JDK if needed. This setting doesn't change the Minecraft version installed on disk.
+In **Launch**, `java: auto` uses `minecraftVersion` to select a Temurin JDK and downloads it if needed. It doesn't change the installed Minecraft version.
 
 | Minecraft release | Automatic Java major |
 | --- | ---: |
@@ -49,7 +49,7 @@ In **Launch**, `java: auto` uses `minecraftVersion` as a hint and provisions a m
 
 If a loader needs a different major, set `launch.java`, for example `21`. To use an existing executable on the runtime host, set `launch.javaPath` to its absolute path instead. External Java takes precedence and isn't managed by Ownhost. Restart the server to apply a launch change.
 
-The console's **Java** pane and the **Java** page show shared JDKs. Existing installs are used offline, and updates are manual. Stop servers that use a major before updating it. Removal requires that no server or template references the major. Clearing the shared download cache does not remove installed JDKs or server files.
+Use **Manage Java** in the console or **Config → Java and cache** to see shared JDKs. Existing installs are used offline, and updates are manual. Stop servers that use a major before updating it. Removal requires that no server or template references the major. Clearing the shared download cache does not remove installed JDKs or server files.
 
 ```sh
 ownhost java list --check

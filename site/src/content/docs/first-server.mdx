@@ -1,0 +1,85 @@
+---
+title: Start your first server
+description: Create a Vanilla server, join from a local client, and manage it from the dashboard or CLI.
+---
+
+import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+
+[Install and initialize Ownhost](../install/) and leave the runtime running. Use a disposable world for this first run. You’ll need a Minecraft Java client on the same machine as Ownhost, using the same version as the server. No proxy, DNS, or inbound port is needed for a local join.
+
+<Steps>
+
+1. **Create a server.**
+
+   <Tabs syncKey="ownhost-interface">
+     <TabItem label="Dashboard">
+       Sign in and select **Overview → New server**. Set the server ID to `survival`, keep **Start empty**, and leave the hostname and local port blank. Select **Create server**.
+     </TabItem>
+     <TabItem label="CLI">
+       Open a second terminal under the same OS account:
+
+       ```sh
+       ownhost servers create survival
+       ```
+     </TabItem>
+   </Tabs>
+
+   **Check:** The `survival` server exists and is stopped. Ownhost assigns its local port.
+
+2. **Install Vanilla.**
+
+   <Tabs syncKey="ownhost-interface">
+     <TabItem label="Dashboard">
+       On the server’s **Software** page, select **Vanilla** and Minecraft version `1.21.1`, then select **Install software**.
+     </TabItem>
+     <TabItem label="CLI">
+       ```sh
+       ownhost software install survival vanilla --minecraft 1.21.1
+       ```
+     </TabItem>
+   </Tabs>
+
+   **Check:** The software installation job succeeds before you start the server.
+
+3. **Start the server.**
+
+   <Tabs syncKey="ownhost-interface">
+     <TabItem label="Dashboard">
+       Select **Start** in the server header. Follow progress in **Console** or open the startup job.
+     </TabItem>
+     <TabItem label="CLI">
+       ```sh
+       ownhost servers start survival
+       ownhost servers get survival
+       ```
+     </TabItem>
+   </Tabs>
+
+   **Check:** The server reaches `running`. The first start can take longer while Ownhost downloads Java. If startup fails, see [troubleshooting](../troubleshooting/#a-server-will-not-start).
+
+4. **Join from Minecraft Java.**
+
+   <Tabs syncKey="ownhost-interface">
+     <TabItem label="Dashboard">
+       Copy the **Join address** marked **Local only** from the server header.
+     </TabItem>
+     <TabItem label="CLI">
+       Find `minecraft.port` in the output of `ownhost servers get survival` and use `127.0.0.1:PORT`, replacing `PORT` with that value.
+     </TabItem>
+   </Tabs>
+
+   On the runtime machine, open Minecraft Java `1.21.1`, choose **Multiplayer → Direct Connection**, and paste the address. Ownhost controls the loopback bind address and port; don’t override them in `server.properties`.
+
+   **You’re done when:** Minecraft loads the world and you can move around in it.
+
+</Steps>
+
+## Operate the server
+
+- Follow logs and send Minecraft commands in **Console** or with `ownhost console survival`. Closing the console doesn’t stop the game. To stop it, select **Stop** or run `ownhost servers stop survival`.
+- Use **Properties** and **Players** to edit saved settings. Use the correct online or offline UUID, then restart Minecraft to load changes. Stop Minecraft before replacing worlds or files it might rewrite.
+- The **Files** editor accepts UTF-8 text up to 2 MiB. Use uploads and downloads for larger or binary files. Keep secrets outside server and template directories.
+
+## Next steps
+
+[Back up your world and test a restore](../backups/), change [software or Java](../software/), or copy the setup with [templates](../templates/). When you’re ready to let friends join over the internet, [set up the VPS proxy](../proxy/). This publishes Minecraft, not the admin dashboard.

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { Boxes, Plus, Server, Trash2 } from 'lucide-react'
+import { Boxes, Plus, Trash2 } from 'lucide-react'
 import { id as idSchema } from '../common/index.ts'
 import Console from './Console.tsx'
 import { BackupsPanel } from './backups.tsx'
@@ -8,12 +8,14 @@ import { ConfigEditor } from './config.tsx'
 import { FilesPanel } from './files.tsx'
 import { ConsoleJava } from './java.tsx'
 import { PropertiesPanel, PlayersPanel } from './minecraft.tsx'
+import { joinAddress } from './model.ts'
 import { NetworkingPanel } from './networking.tsx'
 import { SoftwarePanel } from './software.tsx'
-import { Lifecycle, ServerTable, StartupProgress } from './telemetry.tsx'
+import { Lifecycle, StartupProgress } from './telemetry.tsx'
 import {
   Badge,
   Confirm,
+  CopyValue,
   Dialog,
   Empty,
   Failure,
@@ -25,41 +27,17 @@ import {
   useWorkspace,
 } from './ui.tsx'
 
-export function ServersPage({ create }: { create: boolean }) {
-  const navigate = useNavigate()
-  const close = () => {
-    void navigate({ to: '/servers', search: {}, replace: true })
-  }
-  return (
-    <>
-      <PageTitle eyebrow="RESOURCES" title="Servers" description="Provision and operate Minecraft instances.">
-        <Link className="button primary" to="/servers" search={{ create: true }}>
-          <Plus /> New server
-        </Link>
-      </PageTitle>
-      <Panel title="Managed instances" icon={<Server />}>
-        <ServerTable />
-      </Panel>
-      {create && <CreateDialog resource="servers" onClose={close} />}
-    </>
-  )
-}
-
 export function TemplatesPage() {
   const { snapshot } = useWorkspace()
   const [create, setCreate] = useState(false)
   return (
     <>
-      <PageTitle
-        eyebrow="RESOURCES"
-        title="Templates"
-        description="Reusable configuration and startup files. Server creation makes an independent copy."
-      >
+      <PageTitle title="Templates" description="New servers get an independent copy of the template.">
         <button className="primary" onClick={() => setCreate(true)}>
           <Plus /> New template
         </button>
       </PageTitle>
-      <Panel title="Template library" icon={<Boxes />}>
+      <Panel title="Saved templates" icon={<Boxes />}>
         {snapshot.templates.length ? (
           <ul className="flat-list">
             {snapshot.templates.map((id) => (
@@ -74,7 +52,7 @@ export function TemplatesPage() {
             ))}
           </ul>
         ) : (
-          <Empty>No templates yet. Create one to reuse Minecraft software and configuration.</Empty>
+          <Empty>No templates yet.</Empty>
         )}
       </Panel>
       {create && <CreateDialog resource="templates" onClose={() => setCreate(false)} />}
@@ -82,7 +60,13 @@ export function TemplatesPage() {
   )
 }
 
-function CreateDialog({ resource, onClose }: { resource: 'servers' | 'templates'; onClose: () => void }) {
+export function CreateDialog({
+  resource,
+  onClose,
+}: {
+  resource: 'servers' | 'templates'
+  onClose: () => void
+}) {
   const { client, snapshot } = useWorkspace()
   const task = useTask()
   const navigate = useNavigate()
@@ -170,83 +154,95 @@ export function ServerPage({ id, tab, path }: { id: string; tab?: string; path?:
   const navigate = useNavigate()
   const [remove, setRemove] = useState(false)
   const server = snapshot.servers.find((server) => server.id === id)
-  if (!server)
-    return (
-      <PageTitle eyebrow="SERVERS" title="Server not found">
-        <Link className="button" to="/servers">
-          All servers
-        </Link>
-      </PageTitle>
-    )
+  if (!server) return <PageTitle title="Server not found" />
   const current = tab ?? 'console'
+  const { bind, port, hostname } = server.config.minecraft
+  const publicAddress = joinAddress(snapshot.config, hostname)
+  const viaRelay = snapshot.host.proxy === 'connected' && Boolean(publicAddress)
+  const address = (viaRelay && publicAddress) || `${bind}:${port}`
   return (
     <>
-      <Link className="quiet-link back-link" to="/servers">
-        ← All servers
-      </Link>
-      <PageTitle
-        eyebrow={`SERVER / ${id}`}
-        title={server.config.name}
-        description={`Loopback port ${server.config.minecraft.port}${server.config.minecraft.hostname ? ` · ${server.config.minecraft.hostname}.${snapshot.config.domain}` : ''}`}
-      >
-        <div className="toolbar">
-          <Badge state={server.status} />
-          <Lifecycle server={server} />
+      <div className="stack server-header">
+        <PageTitle title={server.config.name}>
+          <div className="toolbar">
+            <Badge state={server.status} />
+            <Lifecycle key={id} server={server} labeled />
+          </div>
+        </PageTitle>
+        <div className="server-join">
+          <p>
+            <strong>Join address</strong> · {viaRelay ? 'Public via relay' : 'Local only'}
+          </p>
+          <CopyValue key={address} value={address} label="Join address" />
+          {publicAddress && !viaRelay && (
+            <small>
+              Public join unavailable:{' '}
+              {snapshot.host.proxy === 'disabled' ? 'relay disabled' : 'relay disconnected'}.
+            </small>
+          )}
+          {viaRelay && <small>Public join also requires working DNS.</small>}
+          {server.status !== 'running' && (
+            <small>Start the server and wait for it to be running before joining.</small>
+          )}
         </div>
-      </PageTitle>
+      </div>
       {server.error && <Failure>{server.error}</Failure>}
       <StartupProgress id={id} />
-      <nav className="tabs" aria-label="Server sections">
-        {Object.entries({
-          console: 'Console',
-          software: 'Software',
-          launch: 'Launch',
-          files: 'Files',
-          properties: 'Properties',
-          players: 'Players',
-          backups: 'Backups',
-          networking: 'Networking',
-          config: 'Configuration',
-        }).map(([value, label]) => (
-          <Link
-            key={value}
-            to="/server/$id"
-            params={{ id }}
-            search={{ tab: value }}
-            aria-current={current === value ? 'page' : undefined}
-          >
-            {label}
-          </Link>
-        ))}
-      </nav>
-      {current === 'console' && (
-        <>
-          <Console id={id} client={client} />
-          <ConsoleJava key={id} />
-        </>
-      )}
-      {current === 'software' && <SoftwarePanel key={id} id={id} status={server.status} />}
-      {current === 'launch' && <ConfigEditor key={id} resource="servers" id={id} launchOnly />}
-      {current === 'files' && (
-        <FilesPanel
-          key={`${id}:${path ?? ''}`}
-          id={id}
-          path={path ?? ''}
-          onPath={(path) =>
-            void navigate({ to: '/server/$id', params: { id }, search: { tab: 'files', path } })
-          }
-        />
-      )}
-      {current === 'properties' && <PropertiesPanel key={id} server={server} />}
-      {current === 'players' && <PlayersPanel key={id} server={server} />}
-      {current === 'backups' && <BackupsPanel key={id} server={server} />}
-      {current === 'networking' && <NetworkingPanel server={server} />}
-      {current === 'config' && (
-        <>
-          <ConfigEditor key={id} resource="servers" id={id} />
-          <DeletePanel type="server" onDelete={() => setRemove(true)} />
-        </>
-      )}
+      <div className="server-layout">
+        <nav className="server-nav" aria-label="Server sections">
+          {Object.entries({
+            console: 'Console',
+            software: 'Software',
+            launch: 'Launch',
+            files: 'Files',
+            properties: 'Properties',
+            players: 'Players',
+            backups: 'Backups',
+            networking: 'Networking',
+            config: 'Configuration',
+          }).map(([value, label]) => (
+            <Link
+              key={value}
+              to="/server/$id"
+              params={{ id }}
+              search={{ tab: value }}
+              aria-current={current === value ? 'page' : undefined}
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+        <div className="server-content">
+          {current === 'console' && (
+            <>
+              <Console id={id} client={client} />
+              <ConsoleJava key={id} />
+            </>
+          )}
+          {current === 'software' && <SoftwarePanel key={id} id={id} status={server.status} />}
+          {current === 'launch' && <ConfigEditor key={id} resource="servers" id={id} launchOnly />}
+          {current === 'files' && (
+            <FilesPanel
+              key={`${id}:${path ?? ''}`}
+              id={id}
+              path={path ?? ''}
+              onPath={(path) =>
+                void navigate({ to: '/server/$id', params: { id }, search: { tab: 'files', path } })
+              }
+            />
+          )}
+          {current === 'properties' && <PropertiesPanel key={id} server={server} />}
+          {current === 'players' && <PlayersPanel key={id} server={server} />}
+          {current === 'backups' && <BackupsPanel key={id} server={server} />}
+          {current === 'networking' && <NetworkingPanel server={server} />}
+          {current === 'config' && (
+            <>
+              <ConfigEditor key={id} resource="servers" id={id} />
+              <DeletePanel type="server" onDelete={() => setRemove(true)} />
+            </>
+          )}
+        </div>
+      </div>
       {remove && <RemoveResource resource="servers" id={id} onClose={() => setRemove(false)} />}
     </>
   )
@@ -258,7 +254,7 @@ export function TemplatePage({ id, tab, path }: { id: string; tab?: string; path
   const [remove, setRemove] = useState(false)
   if (!snapshot.templates.includes(id))
     return (
-      <PageTitle eyebrow="TEMPLATES" title="Template not found">
+      <PageTitle title="Template not found">
         <Link className="button" to="/templates">
           All templates
         </Link>
@@ -270,7 +266,7 @@ export function TemplatePage({ id, tab, path }: { id: string; tab?: string; path
       <Link className="quiet-link back-link" to="/templates">
         ← All templates
       </Link>
-      <PageTitle eyebrow="TEMPLATE" title={id} />
+      <PageTitle title={id} />
       <nav className="tabs" aria-label="Template sections">
         {Object.entries({
           config: 'Configuration',
@@ -315,7 +311,7 @@ export function TemplatePage({ id, tab, path }: { id: string; tab?: string; path
 
 function DeletePanel({ type, onDelete }: { type: string; onDelete: () => void }) {
   return (
-    <Panel title="Danger zone" icon={<Trash2 />}>
+    <Panel title={type === 'server' ? 'Delete server' : 'Delete template'} icon={<Trash2 />}>
       <div className="panel-body">
         <button className="danger" onClick={onDelete}>
           <Trash2 /> Delete {type}
@@ -348,7 +344,7 @@ function RemoveResource({
       onClose={onClose}
       action={async () => {
         await client.call(`${resource}.delete`, { id, yes: true })
-        await navigate({ to: `/${resource}` })
+        await navigate({ to: resource === 'servers' ? '/' : '/templates' })
       }}
     />
   )

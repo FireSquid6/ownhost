@@ -52,6 +52,15 @@ const state: Snapshot = {
       message: 'Uploading to vault',
       createdAt: now,
     },
+    {
+      id: 'job-failed-backup',
+      server: 'creative',
+      action: 'backups.create',
+      state: 'failed',
+      progress: 0,
+      message: 'Vault unavailable',
+      createdAt: now - 60_000,
+    },
   ],
   events: [
     { id: 1, level: 'error', time: now, message: 'Modded failed to become ready', server: 'modded' },
@@ -239,7 +248,10 @@ async function action(name: Action, args: Args, signalChange: () => void) {
     case 'jobs.get':
       return response(state.jobs.find((job) => job.id === args.id))
     case 'console.logs':
-      return response(['[Server] Fixture ready'])
+      return response([
+        ...Array.from({ length: 80 }, (_, index) => `Log line ${index + 1}`),
+        '[Server] Fixture ready',
+      ])
     case 'console.send':
       consoleInputs.push(String(args.command))
       return response(true)
@@ -264,6 +276,13 @@ async function action(name: Action, args: Args, signalChange: () => void) {
     case 'backups.list':
       return response([
         {
+          id: 'aaaabbbbcccc',
+          time: new Date(now + 60_000).toISOString(),
+          destination: 'vault',
+          tags: ['ownhost-safety', 'ownhost-pin'],
+          paths: ['data/world'],
+        },
+        {
           id: 'abcdef012345',
           time: new Date(now).toISOString(),
           destination: 'vault',
@@ -271,6 +290,19 @@ async function action(name: Action, args: Args, signalChange: () => void) {
           paths: ['data/world'],
         },
       ])
+    case 'backups.restore': {
+      assert.deepEqual(args, {
+        id: 'survival',
+        destination: 'vault',
+        snapshot: 'abcdef012345',
+        yes: true,
+        newId: 'recovery',
+      })
+      const job = newJob(name, 'survival', 100, 'Completed')
+      Object.assign(job, { state: 'succeeded', result: { id: 'recovery', snapshot: 'abcdef012345' } })
+      signalChange()
+      return response(job)
+    }
     case 'backups.browse':
       return response([{ path: 'data/world/level.dat', type: 'file', size: 14 }])
     case 'backups.preview':
@@ -472,7 +504,7 @@ async function testSoftware(page: Page) {
     version: 'version1',
   })
 
-  await page.getByRole('link', { name: 'Servers', exact: true }).click()
+  await page.getByRole('link', { name: 'Overview', exact: true }).click()
   await page.getByRole('link', { name: 'Build Lab', exact: true }).click()
   await page.getByRole('link', { name: 'Software', exact: true }).click()
   await page.getByLabel('Distribution').selectOption('modrinth')
@@ -511,9 +543,13 @@ async function testNetworking(page: Page) {
   assert(await enabled.isChecked())
   assert.equal(await hostname.inputValue(), 'survival')
   assert.equal(await address.inputValue(), savedAddress)
+  await page.getByText('Join address · Public via relay', { exact: true }).waitFor()
+  const headerAddress = page.getByLabel('Join address', { exact: true })
+  assert.equal(await headerAddress.inputValue(), savedAddress)
   await hostname.fill('unsaved')
-  await page.getByRole('button', { name: 'Copy', exact: true }).click()
-  await page.getByRole('button', { name: 'Copied', exact: true }).waitFor()
+  const headerCopy = headerAddress.locator('..')
+  await headerCopy.getByRole('button', { name: 'Copy', exact: true }).click()
+  await headerCopy.getByRole('button', { name: 'Copied', exact: true }).waitFor()
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), savedAddress)
   if (screenshots) {
     await page.clock.runFor(5600)
@@ -536,6 +572,8 @@ async function testNetworking(page: Page) {
   assert(await hostname.isDisabled())
   await save.click()
   await page.getByText('Public Minecraft is disabled for this server.').waitFor()
+  await page.getByText('Join address · Local only', { exact: true }).waitFor()
+  assert.equal(await headerAddress.inputValue(), `127.0.0.1:${survival.config.minecraft.port}`)
   assert.deepEqual(survival.config, { ...original, minecraft: privateMinecraft })
   assert.equal(survival.status, 'running')
   await network.click()
@@ -547,7 +585,10 @@ async function testNetworking(page: Page) {
   await enabled.check()
   await hostname.fill('not.a.label')
   await save.click()
-  await page.getByRole('alert').getByText(/Use 1–63 lowercase/).waitFor()
+  await page
+    .getByRole('alert')
+    .getByText(/Use 1–63 lowercase/)
+    .waitFor()
   assert.deepEqual(survival.config, { ...original, minecraft: privateMinecraft })
   await hostname.fill('new-survival')
   await save.click()
@@ -562,6 +603,8 @@ async function testNetworking(page: Page) {
   publishChange()
   await page.getByRole('status').getByText('Proxy disconnected', { exact: true }).waitFor()
   await page.getByText('Public forwarding requires a connected proxy.').waitFor()
+  await page.getByText('Public join unavailable: relay disconnected.', { exact: true }).waitFor()
+  assert.equal(await headerAddress.inputValue(), `127.0.0.1:${survival.config.minecraft.port}`)
   assert(await address.isVisible())
   state.host.proxy = 'connected'
   publishChange()
@@ -643,7 +686,10 @@ async function testProxy(page: Page) {
 
 async function testJava(page: Page) {
   await page.getByRole('link', { name: 'Manage Java and cache' }).click()
-  await page.getByRole('heading', { name: 'Java and cache' }).waitFor()
+  await page.getByRole('heading', { name: 'Configuration', exact: true }).waitFor()
+  const settings = page.getByRole('navigation', { name: 'Settings sections' })
+  await settings.locator('a[aria-current="page"]').filter({ hasText: 'Java and cache' }).waitFor()
+  assert.match(page.url(), /#\/settings\?tab=java$/)
   const entries = page.locator('.java-entries')
   const java17 = entries.getByRole('listitem').filter({ hasText: 'Java 17' })
   await java17.getByText('Used by: template:fabric').waitFor()
@@ -706,10 +752,38 @@ try {
     await page.getByRole('alert').getByText('Unauthorized').waitFor()
     await login('admin@example.test', 'fixture-password')
     await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-    await page.getByRole('heading', { name: 'Host performance' }).waitFor()
+    await page.getByRole('heading', { name: 'Overview', exact: true }).waitFor()
+    const mainNav = page.getByRole('navigation', { name: 'Main navigation' })
+    assert.equal(await mainNav.getByRole('link', { name: /^(Servers|Backups|Java)$/ }).count(), 0)
+    const scheduled = page.getByRole('link', { name: 'survival', exact: true })
+    assert.equal(await scheduled.getAttribute('href'), '/#/server/survival?tab=backups')
     await page.getByText('Proxy unconfigured').waitFor()
     await page.getByText(/Modded failed to become ready/).waitFor()
+    const headings = await page.getByRole('heading', { level: 2 }).allTextContents()
+    assert(
+      headings.indexOf('Needs attention') < headings.indexOf('Servers') &&
+        headings.indexOf('Servers') < headings.indexOf('CPU'),
+    )
+    const attention = page.getByRole('heading', { name: 'Needs attention' }).locator('../..')
+    await attention.getByText('Modded · Server failed', { exact: true }).waitFor()
+    await attention.getByText('Creative · Backup failed', { exact: true }).waitFor()
+    assert.equal(
+      await attention.getByRole('link', { name: 'View job' }).getAttribute('href'),
+      '/#/jobs/job-failed-backup',
+    )
+    assert.equal(await attention.getByText('Hardcore', { exact: false }).count(), 0)
     await page.getByText('19 GiB', { exact: true }).waitFor()
+    await mainNav.getByRole('link', { name: 'Events' }).click()
+    await page.getByLabel('Event server').selectOption('survival')
+    await page.getByText('Preparing snapshot').waitFor()
+    assert.equal(await page.getByText('Modded failed to become ready').count(), 0)
+    await page.getByLabel('Event severity').selectOption('error')
+    await page.getByText('No events match these filters.', { exact: true }).waitFor()
+    await page.reload()
+    await page.getByText('No events match these filters.', { exact: true }).waitFor()
+    assert.equal(await page.getByLabel('Event server').inputValue(), 'survival')
+    assert.equal(await page.getByLabel('Event severity').inputValue(), 'error')
+    await mainNav.getByRole('link', { name: 'Overview' }).click()
     assert.equal(await page.locator('.server-table tbody tr').count(), 6)
     state.host.cpu = 34
     state.host.memoryMB = 20480
@@ -737,7 +811,34 @@ try {
     await page.getByRole('button', { name: 'stop Survival', exact: true }).waitFor()
     await page.getByLabel('Console: Survival', { exact: true }).click()
     await page.getByText('[Server] Fixture ready', { exact: true }).waitFor()
-    await page.getByLabel('Minecraft command').fill('list')
+    await page.getByRole('button', { name: 'Stop', exact: true }).waitFor()
+    await page.getByText('Join address · Local only', { exact: true }).waitFor()
+    assert.equal(await page.getByLabel('Join address', { exact: true }).inputValue(), '127.0.0.1:25566')
+    const log = page.getByRole('region', { name: 'Recent logs for survival' })
+    await log.evaluate((element) => {
+      element.scrollTop = 0
+    })
+    await page.getByText('Not following latest output', { exact: true }).waitFor()
+    await page.getByRole('button', { name: 'Jump to latest' }).click()
+    await page.getByText('Following latest output', { exact: true }).waitFor()
+    assert(
+      await log.evaluate((element) => element.scrollHeight - element.scrollTop - element.clientHeight <= 8),
+    )
+    const serverNav = page.getByRole('navigation', { name: 'Server sections' })
+    await serverNav.locator('a[aria-current="page"]').filter({ hasText: 'Console' }).waitFor()
+    const sidebar = (await serverNav.boundingBox())!
+    const consoleInput = page.getByLabel('Minecraft command')
+    assert(sidebar.x + sidebar.width < (await consoleInput.boundingBox())!.x)
+    await checkWidth(page, 320, 'Server console')
+    const copyJoinAddress = page.getByLabel('Join address', { exact: true }).locator('..').getByRole('button')
+    assert(
+      await copyJoinAddress.evaluate(
+        (button) => button.getBoundingClientRect().right <= document.documentElement.clientWidth,
+      ),
+    )
+    if (screenshots) await page.screenshot({ path: `${screenshots}/server-console-320.png`, fullPage: true })
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await consoleInput.fill('list')
     await page.getByRole('button', { name: 'Send', exact: true }).click()
     await page.getByText('Delivered to server stdin.', { exact: true }).waitFor()
     assert.deepEqual(consoleInputs, ['list'])
@@ -776,10 +877,38 @@ try {
         throw error
       })
     assert.equal(files.get('data/notes.txt'), 'Fixture upload')
-    await page.getByRole('link', { name: 'Backups', exact: true }).first().click()
-    await page.getByRole('button', { name: 'Browse', exact: true }).click()
+    await serverNav.getByRole('link', { name: 'Backups', exact: true }).click()
+    assert.match(page.url(), /#\/server\/survival\?tab=backups$/)
+    await page.getByText('Last successful backup', { exact: true }).waitFor()
+    await page.getByText('Next scheduled backup', { exact: true }).waitFor()
+    const snapshotRow = page.getByRole('listitem').filter({ hasText: 'abcdef012345' })
+    await snapshotRow.waitFor()
+    assert.deepEqual(
+      await page
+        .locator('.backup-timing time')
+        .evaluateAll((times) => times.map((time) => time.getAttribute('datetime'))),
+      [new Date(now).toISOString(), new Date(state.nextBackups.survival!).toISOString()],
+    )
+    await snapshotRow.getByRole('button', { name: 'Browse', exact: true }).click()
     await page.getByText('data/world/level.dat', { exact: true }).waitFor()
     await page.getByRole('button', { name: 'Close dialog' }).click()
+    await snapshotRow.getByRole('button', { name: 'Restore', exact: true }).click()
+    const restore = page.getByRole('dialog', { name: 'Restore snapshot' })
+    assert.equal(await restore.getByLabel('Restore mode').inputValue(), 'clone')
+    assert.equal(await restore.locator('option[value="replace"]').getAttribute('disabled'), '')
+    await restore.getByText('abcdef012345', { exact: true }).waitFor()
+    await restore.getByLabel('Destination: new server ID').fill('recovery')
+    if (screenshots) await page.screenshot({ path: `${screenshots}/restore-review.png` })
+    await restore.getByRole('button', { name: 'Restore to new server' }).click()
+    await page.getByText('Restored to', { exact: false }).waitFor()
+    assert.equal(
+      await page.getByRole('link', { name: 'recovery', exact: true }).getAttribute('href'),
+      '/#/server/recovery',
+    )
+    const rawResult = page.locator('.job-result pre')
+    assert(!(await rawResult.isVisible()))
+    await page.getByText('Raw JSON', { exact: true }).click()
+    assert.match(await rawResult.innerText(), /"snapshot": "abcdef012345"/)
     await page.getByRole('link', { name: 'Overview', exact: true }).click()
     await testSoftware(page)
     await testJava(page)

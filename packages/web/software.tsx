@@ -122,21 +122,19 @@ export function SoftwarePanel({
   return (
     <Panel title="Install software" icon={<Package />}>
       <div className="panel-body stack software-panel">
-        <p className="subtle">
-          Install into an empty data directory. Existing software cannot be updated here.
-        </p>
+        <p className="subtle">Installation requires an empty data directory. Upgrades aren’t supported here.</p>
         <div className="toolbar">
           <Link className="button" to={target} params={{ id }} search={{ tab: 'launch' }}>
             Edit launch settings
           </Link>
-          <Link className="button" to="/java">
+          <Link className="button" to="/settings" search={{ tab: 'java' }}>
             Manage Java and cache
           </Link>
         </div>
         {job && <JobStatus job={job} />}
         {uploaded && (
           <p>
-            Uploaded archive kept in{' '}
+            Uploaded to{' '}
             <Link to={target} params={{ id }} search={{ tab: 'files' }}>
               Files
             </Link>

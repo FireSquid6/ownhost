@@ -1,11 +1,11 @@
 ---
 title: Back up and restore worlds
-description: Set up Restic destinations, check what will be saved, and test recovery safely.
+description: Configure Restic backups and test a restore.
 ---
 
 Ownhost uses `restic` from the runtime's `PATH`. A world snapshot is not a full installation backup. Keep a separate copy of the data root, launch software, templates and external secrets.
 
-For off-site storage, follow [Set up S3 backups](../s3-backups/) for bucket permissions, credentials, optional subdirectories and a test restore.
+For off-site storage, see [S3 backups](../s3-backups/).
 
 ## Configure a local destination
 
@@ -23,9 +23,11 @@ backups:
   destinations: [local]
 ```
 
-Relative paths resolve from the Ownhost root. The first backup can initialize a missing repository; listing snapshots can't. Keep a copy on separate storage so a failed disk doesn't take both the original and its backup.
+Relative paths start at the Ownhost data root. The first backup can create the repository; listing snapshots can't. Keep a backup on a separate disk.
 
 ## Preview, run and verify
+
+In the dashboard, open a server’s **Backups** tab. Use **Preview selection** to check the paths, then **Take backup**. Once the job succeeds, refresh the list and use **Browse** to verify a snapshot contains your world. **Last successful backup** shows the newest regular snapshot found for the selected destination, excluding pre-restore safety snapshots. **Next scheduled backup** is only a plan.
 
 ```sh
 ownhost backups preview survival
@@ -41,6 +43,8 @@ For a live backup, Ownhost sends `save-off`, waits for `save-all flush` confirma
 Once you've verified your backups, set `backups.schedule` (cron in UTC, e.g. `'0 */6 * * *'`) and choose retention windows with `keepLast`, `keepDaily`, `keepWeekly`, and `keepMonthly` under `backups.retention`. Successful scheduled backups queue pruning; matching any retention window or being pinned protects a snapshot. Per-server `backups` overrides global fields; `schedule: null` disables that server's schedule. Pin important snapshots using `ownhost backups pin survival SNAPSHOT --destination local`, then refresh the list because pinning can change the snapshot ID.
 
 ## Restore to a test clone first
+
+In **Backups**, find the snapshot and select **Restore**. Keep **Restore as a new server**, enter a new ID such as `recovery`, and check the source and destination before selecting **Restore to new server**.
 
 ```sh
 ownhost backups restore survival SNAPSHOT --destination local --new-id recovery --yes

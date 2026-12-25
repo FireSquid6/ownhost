@@ -80,8 +80,7 @@ export function PropertiesPanel({ server }: { server: Instance }) {
     >
       <div className="panel-body stack">
         <p className="subtle">
-          These values are saved on disk. Restart Minecraft to load changes. Ownhost enforces the managed port
-          and bind address at startup.
+          Restart Minecraft to apply changes. Ownhost sets the port and bind address at startup.
         </p>
         <div className="toolbar">
           <input
@@ -242,8 +241,7 @@ export function PlayersPanel({ server }: { server: Instance }) {
     >
       <div className="panel-body">
         <p className="subtle">
-          Edits are saved to Minecraft’s list files. Running Minecraft may not have loaded them, and can write
-          its own changes. Restart to load the saved lists.
+          Restart Minecraft to load these changes. Minecraft can overwrite the files while running.
         </p>
       </div>
       <PlayerList key={list} id={server.id} list={list} />

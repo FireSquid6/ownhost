@@ -18,18 +18,9 @@
   letter-spacing: -0.035em;
 }
 
-[data-has-hero] {
-  background: radial-gradient(ellipse at 76% 12rem, #1c2b43, transparent 38rem),
-    var(--sl-color-bg);
-}
-
 [data-has-hero] .hero h1 {
   letter-spacing: -0.045em;
   text-wrap: balance;
-}
-
-[data-has-hero] .hero img {
-  filter: drop-shadow(0 1rem 2rem #080c1390);
 }
 
 [data-has-hero] .sl-markdown-content h2 {

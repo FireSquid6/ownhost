@@ -12,7 +12,7 @@ function ConsoleOutput({ id, client }: Props) {
   const [lines, setLines] = useState<TerminalLine[]>()
   const [error, setError] = useState('')
   const log = useRef<HTMLDivElement>(null)
-  const following = useRef(true)
+  const [following, setFollowing] = useState(true)
 
   useEffect(() => watchReplay(client, id, update => {
     if ('error' in update) setError(update.error)
@@ -22,18 +22,22 @@ function ConsoleOutput({ id, client }: Props) {
     }
   }), [client, id])
   useLayoutEffect(() => {
-    if (following.current && log.current) log.current.scrollTop = log.current.scrollHeight
-  }, [lines])
+    if (following && log.current) log.current.scrollTop = log.current.scrollHeight
+  }, [following, lines])
 
   let empty = 'Loading console…'
   if (lines) empty = 'No console output yet.'
   else if (error) empty = 'Console output unavailable.'
 
   return <>
+    <div className="toolbar oh-console-controls">
+      <span className="oh-console-muted">{following ? 'Following latest output' : 'Not following latest output'}</span>
+      <button type="button" onClick={() => setFollowing(true)}>Jump to latest</button>
+    </div>
     <div className="oh-console-output" aria-label={`Recent logs for ${id}`} tabIndex={0}
       role="region" ref={log} onScroll={({ currentTarget }) => {
         const { scrollTop, scrollHeight, clientHeight } = currentTarget
-        following.current = scrollHeight - clientHeight - scrollTop <= 8
+        setFollowing(scrollHeight - clientHeight - scrollTop <= 8)
       }}>
       {!lines?.length && <span className="oh-console-muted">{empty}</span>}
       {lines?.map((line, index) => <div key={index} className="oh-console-line" dir="auto">

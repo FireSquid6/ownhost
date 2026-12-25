@@ -1,0 +1,36 @@
+---
+title: Ownhost
+description: Run Minecraft Java servers at home with Ownhost.
+template: splash
+hero:
+  title: Self-host Minecraft Java servers
+  tagline: Install server software, manage worlds, and run backups from a private dashboard or the command line.
+  image:
+    file: ../../assets/home-server.svg
+    alt: ''
+  actions:
+    - text: Install Ownhost
+      link: ./install/
+      icon: right-arrow
+    - text: View on GitHub
+      link: https://github.com/FireSquid6/ownhost
+      icon: github
+      variant: minimal
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+Ownhost downloads Java as needed. You don't need Nix or an inbound port at home.
+
+## What do you want to do?
+
+<CardGrid>
+  <LinkCard title="Start your first server" href="./first-server/" description="Set up Vanilla and join from Minecraft Java on the same machine." />
+  <LinkCard title="Let friends join" href="./proxy/" description="Publish the game through a VPS relay without publishing the admin dashboard." />
+  <LinkCard title="Back up and restore a world" href="./backups/" description="Take a snapshot and test a restore into a separate server." />
+  <LinkCard title="Fix a problem" href="./troubleshooting/" description="Diagnose install, sign-in, startup, networking, and backup failures." />
+</CardGrid>
+
+:::caution[Prerelease]
+Use a disposable world until you’ve verified that you can restore a backup.
+:::

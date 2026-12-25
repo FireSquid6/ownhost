@@ -3,7 +3,7 @@ title: Troubleshoot Ownhost
 description: Diagnose installation, authentication, launch, relay and backup issues.
 ---
 
-Begin with `ownhost status`, `ownhost events list`, and the affected job in `ownhost jobs list` / `ownhost jobs get JOB_ID`. For launch problems, check `ownhost logs ID` or the dashboard console. Don't post credentials, API tokens, invite codes or private keys in a bug report.
+In the dashboard, start with **Overview → Needs attention**. Follow the job or console link, or open **Events** and filter by server and severity. From the CLI, use `ownhost status`, `ownhost events list`, and `ownhost jobs get JOB_ID`. For launch errors, use `ownhost logs ID` or the dashboard console. Remove credentials, tokens, invite codes and private keys before sharing logs.
 
 ## The installer or CLI does not run
 
@@ -15,7 +15,7 @@ Begin with `ownhost status`, `ownhost events list`, and the affected job in `own
 
 - Start `ownhost runtime` as the same user and with the same data root used by `init`. If initialization was refused, check for a nonempty directory or missing explicit EULA consent; don't delete an existing root to get past this.
 - A stale remote profile can point the CLI away from your socket. Unset `OWNHOST_URL` and `OWNHOST_TOKEN`, then run `ownhost --local users list`. Use `ownhost --local users reset ID` to set a new account password.
-- The browser's default dashboard URL is `http://127.0.0.1:8787` on the runtime host. On another machine, that address points at your own computer; use the [SSH tunnel](../install/#sign-in-privately). After changing the admin listener, restart the runtime and use the updated address and scheme.
+- Open `http://127.0.0.1:8787` on the machine running Ownhost. From another machine, use the [SSH tunnel](../install/#sign-in-privately). If you changed the admin listener, restart Ownhost and use the new URL.
 
 ## A server will not start
 

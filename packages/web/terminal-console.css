@@ -16,6 +16,7 @@
   overflow-wrap: anywhere;
 }
 
+.oh-console-controls { margin-bottom: .45rem; font-size: .85rem; }
 .oh-console-heading span, .oh-console-muted { color: var(--console-muted); }
 .oh-console-error { color: #fca5a5; overflow-wrap: anywhere; }
 .oh-console > p { margin: .5rem 0 0; font-size: .85rem; }

@@ -1,6 +1,6 @@
 ---
-title: Administer with the CLI
-description: Connect over a local socket or HTTPS, manage servers and jobs, and automate with JSON output.
+title: Command-line interface
+description: Connect to Ownhost, manage servers, and use JSON output for scripts.
 ---
 
 Run `ownhost <command> --help` for the available options. While the runtime runs, the CLI defaults to the owner-only `ownhost.sock` under `--data-dir`, `OWNHOST_DATA_DIR`, or `~/ownhost` (in that order), unless you've selected a remote profile or supplied explicit remote credentials.
@@ -26,7 +26,7 @@ ownhost profiles local
 
 `ownhost users invite` issues a one-time join code valid for 15 minutes. Share it privately. The recipient can register in the browser or use `login --code CODE`. Ownhost does not send an email. Only invite people you trust with the runtime user's shell access.
 
-## Everyday commands
+## Common commands
 
 | Command | Use |
 | --- | --- |
@@ -42,7 +42,7 @@ Use `ownhost config export > config.yaml` and `ownhost config apply -f config.ya
 
 ## Jobs, JSON and API tokens
 
-By default, commands that submit a job wait for it to finish. `--detach` returns once the job is accepted; inspect the result rather than treating acceptance as success. A disconnected client doesn't cancel the job.
+Job commands wait by default. With `--detach`, check the job result separately: a queued job can still fail. Disconnecting doesn't cancel it.
 
 ```sh
 ownhost servers start survival --detach --json

@@ -2,12 +2,13 @@
 
 Ownhost includes a web dashboard and CLI, managed Temurin Java, Minecraft server and Modrinth pack installation, console and file management, Restic backups and an optional reverse relay. No system Java or Nix installation is required.
 
-### New in 0.2.0
+### New in 0.3.0
 
-- Pair a Debian or Ubuntu VPS from **Config → Proxy** or `ownhost proxy prepare` and `ownhost proxy pair`. Neither private key leaves its machine. Pairing disables public admin forwarding.
-- Install a dedicated systemd service with optional UFW rules, unattended setup, explicit updates and uninstall. UDP 19132 is a firewall rule only, not Bedrock forwarding.
-- Check relay connectivity and version warnings in the dashboard. Existing manually configured relays can still connect; update their binary separately.
-- Issue wildcard TLS certificates at home with `ownhost --local proxy tls` and lego v5. Schedule the command for renewal. [VPS and TLS guide](https://firesquid6.github.io/ownhost/networking/)
+- The dashboard puts servers and actionable failures first. Server pages show a copyable local or public join address, the console can jump back to live output, and Events filters can be shared by URL.
+- Backup pages distinguish the latest successful snapshot from the next scheduled run. Restore reviews show the source and destination and default to a test clone.
+- Publish Minecraft from the server’s **Networking** tab without restarting it. Join addresses include the configured public Minecraft port when it isn’t the default.
+- S3 backup destinations can use a prefix within a bucket. Changing a prefix selects a different repository; it does not move existing snapshots.
+- The [first-server guide](https://firesquid6.github.io/ownhost/first-server/) now walks through a local join with separate Dashboard and CLI instructions. The [VPS proxy guide](https://firesquid6.github.io/ownhost/proxy/) covers public play separately.
 
 ### Install or update
 

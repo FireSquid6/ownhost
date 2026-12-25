@@ -172,7 +172,7 @@ export function FilesPanel({
       {selection?.operation === 'delete' && (
         <Confirm
           title={`Delete ${target}?`}
-          description="The selected file or folder and its contents will be permanently removed."
+          description="This permanently deletes the file or folder and its contents."
           label="Delete"
           onClose={close}
           action={async () => {
