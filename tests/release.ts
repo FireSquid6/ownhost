@@ -114,7 +114,7 @@ async function browserFlow(url: string) {
     await page.fill('input[name=id]', 'blank')
     await page.getByRole('button', { name: 'Create template' }).click()
     await page.getByRole('heading', { name: 'blank', exact: true }).waitFor()
-    await page.getByRole('link', { name: 'Servers', exact: true }).click()
+    await page.getByRole('link', { name: 'Overview', exact: true }).click()
     await page.getByRole('link', { name: 'New server' }).click()
     await page.fill('input[name=id]', 'creative')
     await page.getByRole('button', { name: 'Create server' }).click()
