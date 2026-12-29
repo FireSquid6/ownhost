@@ -19,6 +19,7 @@ import {
   useWorkspace,
 } from './ui.tsx'
 import { ProxySettings, proxyText } from './proxy.tsx'
+import { HostedRoutes, HostedSettings } from './hosted.tsx'
 
 type Resource = 'config' | 'servers' | 'templates'
 
@@ -264,6 +265,7 @@ function LaunchGuide() {
 }
 
 export function SettingsPage({ tab }: { tab?: 'proxy' | 'java' }) {
+  const { snapshot } = useWorkspace()
   return (
     <>
       <PageTitle title="Configuration" />
@@ -278,15 +280,27 @@ export function SettingsPage({ tab }: { tab?: 'proxy' | 'java' }) {
           Java and cache
         </Link>
       </nav>
-      {tab === 'proxy' ? <ProxySettings /> : tab === 'java' ? <JavaSettings /> : <ConfigEditor resource="config" />}
+      {tab === 'proxy' && <HostedSettings />}
+      {tab === 'proxy' && !snapshot.hosted && <ProxySettings />}
+      {tab === 'java' && <JavaSettings />}
+      {!tab && <ConfigEditor resource="config" />}
     </>
   )
 }
 
 export function NetworkPage() {
   const {
-    snapshot: { config, host, servers },
+    snapshot: { config, host, hosted, servers },
   } = useWorkspace()
+  if (hosted) {
+    return (
+      <>
+        <PageTitle title="Network" />
+        <HostedSettings />
+        <HostedRoutes />
+      </>
+    )
+  }
   const routes = servers.flatMap((server) => [
     ...(server.config.minecraft.hostname
       ? [

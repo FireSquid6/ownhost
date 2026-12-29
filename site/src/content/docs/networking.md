@@ -1,13 +1,17 @@
 ---
 title: Networking
-description: Use a VPS relay to publish Minecraft or HTTPS services without opening ports at home.
+description: Share a Minecraft server over a managed or self-hosted relay without opening ports at home.
 ---
 
 The dashboard defaults to `127.0.0.1:8787`. For private administration, use the local socket or the [SSH tunnel from the install guide](../install/#sign-in-privately). Leave `proxy.enabled` and `proxy.exposeAdmin` off. A LAN or Tailscale admin listener is a separate setting; prefer HTTPS or a trusted encrypted tunnel rather than plaintext HTTP.
 
-## Set up a VPS relay
+## Set up a relay
 
-Follow [Set up the VPS proxy](../proxy/) to install and pair the relay, configure DNS, and test a Minecraft connection.
+Use the [managed relay](../managed-relay/) for Minecraft Java without running a VPS or configuring DNS.
+
+### Set up a VPS relay
+
+For your own domain, HTTPS services, or accountless setup, [set up your own VPS proxy](../proxy/). The sections below apply to your own VPS proxy.
 
 ## Publish a Minecraft server
 
@@ -22,7 +26,7 @@ Copy the **Saved Java join address** to share with players. It includes a custom
 Run **on the VPS** to install the newest release, including prereleases, without rotating keys or changing ports. This briefly disconnects players.
 
 ```sh
-curl -fsSL https://firesquid6.github.io/ownhost/install-proxy.sh | sudo sh
+curl -fsSL https://ownhost.dev/docs/install-proxy.sh | sudo sh
 ```
 
 Check logs with `sudo journalctl -u ownhost-proxy.service -b`. The home dashboard compares the connected relay's reported version to the home version; older relays may not report a version. It does not poll GitHub for updates.

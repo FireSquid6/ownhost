@@ -8,7 +8,7 @@ import { ConfigEditor } from './config.tsx'
 import { FilesPanel } from './files.tsx'
 import { ConsoleJava } from './java.tsx'
 import { PropertiesPanel, PlayersPanel } from './minecraft.tsx'
-import { joinAddress } from './model.ts'
+import { publicJoinAddress } from './model.ts'
 import { NetworkingPanel } from './networking.tsx'
 import { SoftwarePanel } from './software.tsx'
 import { Lifecycle, StartupProgress } from './telemetry.tsx'
@@ -132,9 +132,11 @@ export function CreateDialog({
             <Field label="Allocated heap in MiB (optional)">
               <input name="memory" type="number" min={1} placeholder="Use template default" />
             </Field>
-            <Field label={`Minecraft hostname label (optional) · .${snapshot.config.domain}`}>
-              <input name="hostname" placeholder="Not published" />
-            </Field>
+            {!snapshot.hosted && (
+              <Field label={`Minecraft hostname label (optional) · .${snapshot.config.domain}`}>
+                <input name="hostname" placeholder="Not published" />
+              </Field>
+            )}
             <Field label="Local port (optional)">
               <input name="port" type="number" min={1} max={65535} placeholder="Assign automatically" />
             </Field>
@@ -156,8 +158,8 @@ export function ServerPage({ id, tab, path }: { id: string; tab?: string; path?:
   const server = snapshot.servers.find((server) => server.id === id)
   if (!server) return <PageTitle title="Server not found" />
   const current = tab ?? 'console'
-  const { bind, port, hostname } = server.config.minecraft
-  const publicAddress = joinAddress(snapshot.config, hostname)
+  const { bind, port } = server.config.minecraft
+  const publicAddress = publicJoinAddress(snapshot, server)
   const viaRelay = snapshot.host.proxy === 'connected' && Boolean(publicAddress)
   const address = (viaRelay && publicAddress) || `${bind}:${port}`
   return (
@@ -180,7 +182,7 @@ export function ServerPage({ id, tab, path }: { id: string; tab?: string; path?:
               {snapshot.host.proxy === 'disabled' ? 'relay disabled' : 'relay disconnected'}.
             </small>
           )}
-          {viaRelay && <small>Public join also requires working DNS.</small>}
+          {viaRelay && !snapshot.hosted && <small>Public join also requires working DNS.</small>}
           {server.status !== 'running' && (
             <small>Start the server and wait for it to be running before joining.</small>
           )}

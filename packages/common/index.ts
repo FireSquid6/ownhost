@@ -182,7 +182,13 @@ export interface EventRecord {
   message: string
   server?: string
 }
+export type HostedRoute = { serverId: string; hostname: string; kind: 'free' | 'paid' }
+export type HostedStatus =
+  | { status: 'waiting'; code: string; warning?: string }
+  | { status: 'linked'; plan?: 'free' | 'paid'; routes: HostedRoute[]; warning?: string }
+
 export interface Snapshot {
+  hosted?: HostedStatus
   config: Config
   servers: Instance[]
   templates: string[]
@@ -213,6 +219,13 @@ export const actions = [
   'software.install',
   'proxy.prepare',
   'proxy.pair',
+  'hosted.start',
+  'hosted.refresh',
+  'hosted.cancel',
+  'hosted.publish',
+  'hosted.unpublish',
+  'hosted.delete-free',
+  'hosted.unlink',
   'config.get',
   'config.apply',
   'servers.create',

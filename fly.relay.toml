@@ -1,0 +1,65 @@
+# Managed Minecraft relay. Run exactly ONE Machine: a home tunnel lives on a single
+# Machine, so players routed to a second one could not reach it.
+# Run from the repository root: fly deploy --config fly.relay.toml --ha=false
+app = "ownhost-relay"
+primary_region = "iad"
+
+[build]
+  dockerfile = "infra/relay.Dockerfile"
+
+[deploy]
+  strategy = "rolling"
+
+[env]
+  OWNHOST_CLOUD_URL = "https://ownhost.dev"
+  OWNHOST_RELAY_STATE = "/data/state.json"
+
+# Route cache and pending usage sample. The host key is a Fly secret, not stored here.
+[mounts]
+  source = "relay_state"
+  destination = "/data"
+  initial_size = "1gb"
+
+# No handlers: Fly Proxy passes raw TCP through. This requires a dedicated IPv4.
+[[services]]
+  internal_port = 25565
+  protocol = "tcp"
+  auto_stop_machines = "off"
+  auto_start_machines = false
+
+  [services.concurrency]
+    type = "connections"
+    soft_limit = 5000
+
+  [[services.ports]]
+    port = 25565
+
+  [[services.tcp_checks]]
+    interval = "15s"
+    timeout = "2s"
+    grace_period = "15s"
+
+[[services]]
+  internal_port = 2222
+  protocol = "tcp"
+  auto_stop_machines = "off"
+  auto_start_machines = false
+
+  [services.concurrency]
+    type = "connections"
+    soft_limit = 5000
+
+  [[services.ports]]
+    port = 2222
+
+  [[services.tcp_checks]]
+    interval = "15s"
+    timeout = "2s"
+    grace_period = "15s"
+
+[[restart]]
+  policy = "always"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

@@ -126,8 +126,10 @@ export function relayVersion(banner: string) {
   return { version: remote }
 }
 
-export function tunnel(options: { host: string; port: number; key: Buffer; fingerprint: string },
-    handle: (lane: Lane, stream: Duplex) => void, status: (connected: boolean, banner?: string) => void) {
+export function tunnel(options: {
+  host: string; port: number; key: Buffer; fingerprint: string; username?: string; onlyLane?: Lane
+}, handle: (lane: Lane, stream: Duplex) => void, status: (connected: boolean, banner?: string) => void) {
+  const requested = options.onlyLane === undefined ? lanePorts : [options.onlyLane]
   let client: Client | undefined
   let retry: ReturnType<typeof setTimeout> | undefined
   let stopped = false
@@ -155,7 +157,7 @@ export function tunnel(options: { host: string; port: number; key: Buffer; finge
       if (!stopped) retry = setTimeout(dial, 1_000)
     })
     peer.on('tcp connection', (info, accept, reject) => {
-      const lane = lanePorts.find(port => port === info.destPort)
+      const lane = requested.find(port => port === info.destPort)
       if (stopped || !connected || info.destIP !== loopback || lane === undefined || streams.size >= 1024) {
         return reject()
       }
@@ -167,7 +169,7 @@ export function tunnel(options: { host: string; port: number; key: Buffer; finge
     })
     peer.once('ready', async () => {
       try {
-        await Promise.all(lanePorts.map(lane => new Promise<void>((resolve, reject) => {
+        await Promise.all(requested.map(lane => new Promise<void>((resolve, reject) => {
           peer.forwardIn(loopback, lane, error => error ? reject(error) : resolve())
         })))
         if (!stopped && client === peer) setStatus(true, banner)
@@ -175,7 +177,7 @@ export function tunnel(options: { host: string; port: number; key: Buffer; finge
         peer.destroy()
       }
     })
-    peer.connect({ host: options.host, port: options.port, username, privateKey: options.key,
+    peer.connect({ host: options.host, port: options.port, username: options.username ?? username, privateKey: options.key,
       hostVerifier: (key: Buffer) => keyFingerprint(key) === options.fingerprint,
       readyTimeout: handshakeTimeout, keepaliveInterval: 5_000, keepaliveCountMax: 3 })
   }

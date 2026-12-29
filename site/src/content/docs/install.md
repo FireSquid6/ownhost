@@ -18,7 +18,7 @@ Run Ownhost as an unprivileged user. Every Ownhost administrator can run code as
 Run as the account that will operate Ownhost, without `sudo`. You can [inspect the installer](../install.sh) before running it. Release assets are listed on [GitHub Releases](https://github.com/FireSquid6/ownhost/releases).
 
 ```sh
-curl -fsSL https://firesquid6.github.io/ownhost/install.sh | sh
+curl -fsSL https://ownhost.dev/docs/install.sh | sh
 export PATH="$HOME/.local/bin:$PATH"
 ownhost --help
 ```

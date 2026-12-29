@@ -1,0 +1,53 @@
+name: Managed relay control plane
+on:
+  push:
+    branches: [main]
+    paths: ['cloud/**', 'site/**', 'infra/relay*', 'packages/**', 'package.json', 'bun.lock', 'scripts/install*.sh', '.dockerignore', 'fly*.toml', '.github/workflows/cloud.yml']
+  pull_request:
+    paths: ['cloud/**', 'site/**', 'infra/relay*', 'packages/**', 'package.json', 'bun.lock', 'scripts/install*.sh', '.dockerignore', 'fly*.toml', '.github/workflows/cloud.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: ownhost_fixture
+          POSTGRES_PASSWORD: ownhost_fixture
+          POSTGRES_DB: ownhost_fixture
+        ports: [5432/tcp]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 5
+    defaults:
+      run:
+        working-directory: cloud
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: cloud/package-lock.json
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+      - run: npm ci
+      - run: bun test lib tests
+        env:
+          OWNHOST_TEST_DATABASE_URL: postgresql://ownhost_fixture:ownhost_fixture@127.0.0.1:${{ job.services.postgres.ports[5432] }}/ownhost_fixture
+      - run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+  images:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build -f cloud/Dockerfile .
+      - run: docker build -f infra/relay.Dockerfile .

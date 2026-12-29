@@ -3,12 +3,13 @@ import { Link } from '@tanstack/react-router'
 import { Network, Save } from 'lucide-react'
 import { label, type Instance } from '../common/index.ts'
 import { joinAddress } from './model.ts'
+import { HostedMinecraft } from './hosted.tsx'
 import { proxyText } from './proxy.tsx'
 import { Badge, CopyValue, Failure, Field, Panel, useTask, useWorkspace } from './ui.tsx'
 
 export function NetworkingPanel({ server }: { server: Instance }) {
   const {
-    snapshot: { config, host },
+    snapshot: { config, host, hosted },
   } = useWorkspace()
   const { hostname, port } = server.config.minecraft
   const address = joinAddress(config, hostname)
@@ -30,18 +31,24 @@ export function NetworkingPanel({ server }: { server: Instance }) {
         <p className="subtle">
           Local Minecraft listener: <code>127.0.0.1:{port}</code>
         </p>
-        {address ? (
-          <div className="stack">
-            <p>Saved Java join address</p>
-            <CopyValue key={address} value={address} label="Saved Java join address" />
-            {host.proxy !== 'connected' && (
-              <p className="subtle">Public forwarding requires a connected proxy.</p>
-            )}
-          </div>
+        {hosted ? (
+          <HostedMinecraft key={server.id} server={server} hosted={hosted} />
         ) : (
-          <p className="subtle">Public Minecraft is disabled for this server.</p>
+          <>
+            {address ? (
+              <div className="stack">
+                <p>Saved Java join address</p>
+                <CopyValue key={address} value={address} label="Saved Java join address" />
+                {host.proxy !== 'connected' && (
+                  <p className="subtle">Public forwarding requires a connected proxy.</p>
+                )}
+              </div>
+            ) : (
+              <p className="subtle">Public Minecraft is disabled for this server.</p>
+            )}
+            <MinecraftRoute key={`${server.id}:${hostname ?? ''}`} id={server.id} savedHostname={hostname} />
+          </>
         )}
-        <MinecraftRoute key={`${server.id}:${hostname ?? ''}`} id={server.id} savedHostname={hostname} />
       </div>
     </Panel>
   )

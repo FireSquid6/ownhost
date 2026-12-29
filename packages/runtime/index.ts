@@ -20,6 +20,7 @@ import { recoverRestores } from './backup-restore'
 import { atomicYaml, catalog } from './config'
 import type { Hooks, Processes } from './contracts'
 import { files } from './files'
+import { hosted as hostedNetwork } from './hosted'
 import { jobs, historyStore } from './jobs'
 import { live, listeners } from './listeners'
 import { processes } from './processes'
@@ -154,6 +155,7 @@ async function serve(root: string, html: string, db: Database, close: () => void
   }
   let tunnel: Awaited<ReturnType<typeof connect>> | undefined
   const listenerConfig = config()
+  let hosted: ReturnType<typeof hostedNetwork>
   function transportKey(value: typeof listenerConfig) {
     const { domain, adminLabel, admin, tls, proxy } = value
     return JSON.stringify({ domain, adminLabel, admin, tls, proxy: { ...proxy, exposeAdmin: undefined } })
@@ -164,6 +166,7 @@ async function serve(root: string, html: string, db: Database, close: () => void
     const previous = config()
     try {
       const next = configSchema.parse(value)
+      if (next.proxy.enabled && hosted.status()) throw Error('Unlink hosted networking before enabling BYO proxy')
       const restart =
         JSON.stringify(next.admin) !== JSON.stringify(listenerConfig.admin) ||
         (listenerConfig.admin.tls && JSON.stringify(next.tls) !== JSON.stringify(listenerConfig.tls))
@@ -172,7 +175,7 @@ async function serve(root: string, html: string, db: Database, close: () => void
       registry.global(next)
       if (tunnel && transportKey(previous) === transportKey(next)) {
         if (!next.proxy.exposeAdmin) tunnel.revokeAdmin()
-      } else {
+      } else if (!hosted.status()) {
         tunnel?.stop()
         connected = false
         try {
@@ -250,14 +253,18 @@ async function serve(root: string, html: string, db: Database, close: () => void
     }
   }
   function overview(): Snapshot {
-    const proxy = connected ? 'connected' : 'disconnected'
+    const hostedStatus = hosted.status()
+    const relayConnected = hostedStatus ? hosted.connected() : connected
+    const proxy = relayConnected ? 'connected' : 'disconnected'
+    const settings = config()
     return {
-      config: config(),
+      hosted: hostedStatus,
+      config: settings,
       servers: hooks.servers(),
       templates: registry.templates(),
       events: store.events(),
       jobs: store.recent(),
-      host: { ...metrics.host(config().proxy.enabled ? proxy : 'disabled'), proxyVersion, proxyWarning },
+      host: { ...metrics.host(hostedStatus || settings.proxy.enabled ? proxy : 'disabled'), proxyVersion, proxyWarning },
       nextBackups: backup.next(),
     }
   }
@@ -345,9 +352,36 @@ async function serve(root: string, html: string, db: Database, close: () => void
         case 'proxy.prepare':
           return prepareProxy(root, args)
         case 'proxy.pair': {
+          if (hosted.status()) throw Error('Unlink hosted networking before pairing a BYO proxy')
           const { details, proxy } = pairProxy(root, args.pairing)
           await global({ ...config(), domain: details.domain, proxy })
           return details
+        }
+        case 'hosted.start': {
+          if (reservations.size) throw Error('Finish pending changes before linking hosted networking')
+          if (config().proxy.enabled) throw Error('Disable BYO proxy forwarding before linking hosted networking')
+          const release = reserve(':global')
+          try {
+            return await hosted.start(args.name)
+          } finally {
+            release()
+          }
+        }
+        case 'hosted.refresh':
+          return hosted.refresh()
+        case 'hosted.cancel':
+          return hosted.cancel()
+        case 'hosted.unlink':
+          return hosted.unlink()
+        case 'hosted.publish':
+        case 'hosted.unpublish':
+        case 'hosted.delete-free': {
+          const key = id.parse(args.id)
+          const operation = action === 'hosted.publish' ? 'publish' : action === 'hosted.unpublish' ? 'unpublish' : 'delete-free'
+          return scoped(args, () => {
+            registry.get(key)
+            return hosted.mutate(operation, key, args.world)
+          })
         }
         case 'config.get':
           return config()
@@ -409,6 +443,7 @@ async function serve(root: string, html: string, db: Database, close: () => void
             case 'templates.delete': {
               if (args.yes !== true) throw Error('Deletion requires confirmation')
               if (action === 'servers.delete') {
+                if (hosted.hasRoute(key)) throw Error('Unpublish hosted addresses before deleting this server')
                 checkIdle(key)
                 store.clearSchedule(key)
               }
@@ -441,7 +476,23 @@ async function serve(root: string, html: string, db: Database, close: () => void
     throw error
   }
   try {
-    tunnel = await connect(network)
+    hosted = hostedNetwork({
+      root,
+      adminPort: listenerConfig.admin.port,
+      runningMinecraft(key) {
+        if (registry.servers.has(key) && manager.state(key).status === 'running') {
+          return manager.runningConfig?.(key)?.minecraft
+        }
+      },
+      change: events.change,
+    })
+  } catch (error) {
+    backup.stop()
+    await endpoints.stop()
+    throw error
+  }
+  try {
+    if (!hosted.status()) tunnel = await connect(network)
   } catch (error) {
     queue.event('error', `Proxy unavailable: ${message(error)}`)
   }
@@ -460,6 +511,7 @@ async function serve(root: string, html: string, db: Database, close: () => void
       if (closing) return
       closing = true
       clearInterval(timer)
+      hosted.stop()
       tunnel?.stop()
       backup.stop()
       try {

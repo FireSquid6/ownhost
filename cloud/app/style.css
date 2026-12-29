@@ -1,0 +1,33 @@
+:root { color-scheme: dark; background: #101412; color: #edf3ef; font: 1rem/1.6 system-ui, sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+.wrap { width: min(100% - 2.5rem, 58rem); margin-inline: auto; }
+header, footer, nav, .links { display: flex; align-items: center; flex-wrap: wrap; gap: 1.1rem; }
+header { padding-block: 1.2rem; justify-content: space-between; border-bottom: 1px solid #324138; }
+footer { margin-top: 4rem; padding-block: 1.2rem; border-top: 1px solid #324138; }
+.brand { color: inherit; font-weight: 750; text-decoration: none; font-size: 1.3rem; }
+a { color: #a7e2b4; }
+a:hover { color: #cbf8d5; }
+h1, h2, h3 { line-height: 1.13; }
+h1 { font-size: clamp(2rem, 7vw, 4rem); max-width: 18ch; margin-block: .4em; }
+h2 { font-size: 1.35rem; }
+.hero { margin-block: 4rem 3rem; }
+.hero > p { max-width: 55ch; }
+.eyebrow, small { color: #bbcbc1; }
+.eyebrow { letter-spacing: .09em; text-transform: uppercase; font-size: .8rem; }
+.plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: 1rem; }
+article, .panel { padding: 1.35rem; background: #1a241e; border: 1px solid #324138; border-radius: .65rem; }
+.panel { margin-block: 1rem; }
+article > :first-child, .panel > :first-child { margin-top: 0; }
+.price { margin-block: .2rem; font-size: 2rem; font-weight: 700; }
+.price small { font-size: .9rem; }
+form { display: flex; gap: .65rem; align-items: flex-start; flex-direction: column; margin-block: 1rem; }
+input:not([type=checkbox]), select, button, .button { font: inherit; padding: .45rem .8rem; border-radius: .35rem; max-width: 100%; }
+input:not([type=checkbox]), select { border: 1px solid #75867a; background: #101412; color: inherit; }
+button, .button { display: inline-block; border: 1px solid transparent; background: #a7e2b4; color: #101412; font-weight: 700; text-decoration: none; cursor: pointer; }
+button:hover, .button:hover { color: #101412; background: #cbf8d5; }
+button:disabled { opacity: .65; cursor: not-allowed; }
+:focus-visible { outline: 2px solid #f4d896; outline-offset: 3px; }
+code { overflow-wrap: anywhere; }
+.notice { padding: .75rem; border-left: 3px solid #a7e2b4; background: #1a241e; }
+li + li { margin-top: .55rem; }

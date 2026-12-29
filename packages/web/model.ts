@@ -1,5 +1,5 @@
 import { parse, stringify } from 'yaml'
-import type { Snapshot } from '../common/index.ts'
+import type { Instance, Snapshot } from '../common/index.ts'
 
 export const sampledEvery = 5_000
 export const historyLength = 60 * 60_000
@@ -76,6 +76,17 @@ export function joinAddress(
   if (!hostname) return undefined
   const { minecraftPort } = proxy
   return `${hostname}.${domain}${minecraftPort === 25565 ? '' : `:${minecraftPort}`}`
+}
+
+export function publicJoinAddress({ hosted, config }: Pick<Snapshot, 'hosted' | 'config'>, server: Instance) {
+  if (!hosted) return joinAddress(config, server.config.minecraft.hostname)
+  if (hosted.status !== 'linked') return undefined
+  const routes = hosted.routes.filter((route) => route.serverId === server.id)
+  return (routes.find((route) => route.kind === 'paid') ?? routes[0])?.hostname
+}
+
+export function worldLabel(name: string) {
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-/, '').slice(0, 63).replace(/-$/, '')
 }
 
 export function attentionJobs({ jobs, servers }: Pick<Snapshot, 'jobs' | 'servers'>) {

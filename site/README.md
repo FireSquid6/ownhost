@@ -8,6 +8,6 @@ npm run build
 npm run preview
 ```
 
-Open `http://localhost:4321/ownhost/` for the preview. Edit guides under `src/content/docs/`. The site is built for the GitHub Pages project path `/ownhost/`; use directory-relative links within guides and Starlight slugs in the sidebar.
+Open `http://localhost:4321/docs/` for the preview. Edit guides under `src/content/docs/`. Use directory-relative links within guides and Starlight slugs in the sidebar.
 
-Astro writes `dist/`. The Pages workflow supplies `dist/install.sh` by copying `scripts/install.sh` after the build. The standalone preview does not include the installer unless that step has run.
+The Next build runs `cloud/scripts/build-docs.mjs` to build the docs for `https://ownhost.dev/docs/` into `cloud/public/docs/`. GitHub Pages still builds the same site for `https://firesquid6.github.io/ownhost/` with `OWNHOST_DOCS_TARGET=pages npm run build`. Set the same variable when previewing that build. Both builds include `install.sh` and `install-proxy.sh` at the docs root; the standalone build writes to `site/dist/`.

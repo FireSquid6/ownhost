@@ -170,6 +170,35 @@ async function action(name: Action, args: Args, signalChange: () => void) {
       state.host.proxy = 'disconnected'
       signalChange()
       return response(relay)
+    case 'hosted.start':
+      assert.equal(state.config.proxy.enabled, false)
+      state.hosted = { status: 'waiting', code: 'LOCAL-CODE' }
+      state.host.proxy = 'disconnected'
+      signalChange()
+      return response(null)
+    case 'hosted.refresh':
+      assert.equal(state.hosted?.status, 'waiting')
+      state.hosted = { status: 'linked', plan: 'free', routes: [] }
+      state.host.proxy = 'connected'
+      signalChange()
+      return response(null)
+    case 'hosted.publish':
+      assert(state.hosted?.status === 'linked')
+      assert.deepEqual(args, { id: 'survival', world: 'survival' })
+      state.hosted.routes = [{ serverId: 'survival', kind: 'free', hostname: 'green-hill.free.ownhost.dev' }]
+      signalChange()
+      return response(null)
+    case 'hosted.unpublish':
+      assert(state.hosted?.status === 'linked')
+      assert.deepEqual(args, { id: 'survival' })
+      state.hosted.routes = []
+      signalChange()
+      return response(null)
+    case 'hosted.unlink':
+      delete state.hosted
+      state.host.proxy = 'disabled'
+      signalChange()
+      return response(null)
     case 'servers.create': {
       const id = String(args.id)
       const source = templateConfig.get(String(args.template))
@@ -684,6 +713,33 @@ async function testProxy(page: Page) {
   assert.deepEqual(state.config.backups.destinations, ['vault'])
 }
 
+async function testHosted(page: Page) {
+  await page.getByRole('button', { name: 'Link to Ownhost' }).click()
+  await page.getByLabel('Link code').waitFor()
+  assert.equal(await page.getByLabel('Link code').inputValue(), 'LOCAL-CODE')
+  assert.equal(await page.getByRole('link', { name: /Ownhost account/ }).getAttribute('href'), 'https://ownhost.dev/account')
+  assert.equal(await page.getByLabel('VPS address').count(), 0)
+  await page.getByRole('button', { name: 'Check status' }).click()
+  await page.getByText('Free plan', { exact: true }).waitFor()
+  await page.goto(`${fixture.url.href}#/server/survival?tab=networking`)
+  await page.getByLabel('World label').waitFor()
+  assert.equal(await page.getByLabel('World label').inputValue(), 'survival')
+  assert.equal(await page.getByLabel('Saved Java join address').count(), 0)
+  await page.getByRole('button', { name: 'Publish', exact: true }).click()
+  await page.getByLabel('Free Java address').waitFor()
+  assert.equal(await page.getByLabel('Join address', { exact: true }).inputValue(), 'green-hill.free.ownhost.dev')
+  await page.getByRole('link', { name: 'Network', exact: true }).click()
+  await page.getByRole('link', { name: 'green-hill.free.ownhost.dev' }).click()
+  await page.getByRole('button', { name: 'Unpublish', exact: true }).click()
+  await page.getByText('Join address · Local only', { exact: true }).waitFor()
+  await page.getByRole('link', { name: 'Proxy settings', exact: true }).click()
+  await page.getByRole('button', { name: 'Unlink', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Unlink', exact: true }).click()
+  await page.getByLabel('VPS address').waitFor()
+  assert.equal(state.hosted, undefined)
+  assert.equal(state.config.proxy.keyFile, '/fixture/proxy-key')
+}
+
 async function testJava(page: Page) {
   await page.getByRole('link', { name: 'Manage Java and cache' }).click()
   await page.getByRole('heading', { name: 'Configuration', exact: true }).waitFor()
@@ -913,6 +969,7 @@ try {
     await testSoftware(page)
     await testJava(page)
     await testProxy(page)
+    await testHosted(page)
     await page.getByRole('link', { name: 'Config', exact: true }).click()
     const editor = page.getByRole('textbox', { name: 'config.yaml editor' })
     await editor.fill('eulaAccepted: true\ndomain: fixture.example.test\n')

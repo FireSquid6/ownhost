@@ -6,7 +6,7 @@ Manage Minecraft Java servers on your own machine. Ownhost downloads Java and se
 
 ## Install or update
 
-[Documentation](https://firesquid6.github.io/ownhost/) · [Releases](https://github.com/FireSquid6/ownhost/releases) · [MIT license](LICENSE)
+[Documentation](https://ownhost.dev/docs/) · [Legacy docs](https://firesquid6.github.io/ownhost/) · [Releases](https://github.com/FireSquid6/ownhost/releases) · [MIT license](LICENSE)
 
 **Alpha:** use a disposable world for your first test. Linux x86-64 and ARM64 (glibc) and Apple Silicon macOS are supported release targets. Windows is not yet supported.
 
@@ -46,6 +46,8 @@ Or create an empty server or template in the web app. Use **Software** for Vanil
 **Java** defaults to automatic selection, falling back to Java 25. Missing Temurin JDKs download on first use; updates require an explicit request. Manage them from the server console. See [software, Java and custom commands](docs/software.md) and [process supervision](packages/runtime/process-supervision.md). Existing flake launchers are not migrated; reconfigure them before starting.
 
 The runtime assigns a loopback port and enforces it and `server-ip` before launch. `ownhost servers get survival` shows the port. Without a relay, a local client can join `127.0.0.1:PORT`. For public players, open **Config → Proxy** and follow the [VPS proxy setup guide](https://firesquid6.github.io/ownhost/proxy/). The Debian/Ubuntu installer creates a systemd service on the VPS only. Pair it using its trusted output, point a DNS-only wildcard at the relay and publish game or HTTPS routes. Optional [automatic TLS](site/src/content/docs/networking.md#automatic-wildcard-tls-at-home) uses lego v5 on the home machine. Public admin access requires a separate opt-in and home TLS.
+
+For managed Minecraft Java publishing, see the [hosted relay guide](site/src/content/docs/managed-relay.md). The hosted service is separate from the open-source home runtime. Bring-your-own VPS remains accountless. Deployment instructions are in [`cloud/README.md`](cloud/README.md) and [`infra/README.md`](infra/README.md).
 
 ## Configuration and data
 

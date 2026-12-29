@@ -1,9 +1,12 @@
+import { copyFile } from 'node:fs/promises';
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 
+const legacyPages = process.env.OWNHOST_DOCS_TARGET === 'pages';
+
 export default defineConfig({
-  site: 'https://firesquid6.github.io',
-  base: '/ownhost',
+  site: legacyPages ? 'https://firesquid6.github.io' : 'https://ownhost.dev',
+  base: legacyPages ? '/ownhost' : '/docs',
   trailingSlash: 'always',
   integrations: [starlight({
     title: 'Ownhost',
@@ -19,8 +22,20 @@ export default defineConfig({
     sidebar: [
       { label: 'Get started', items: ['install', 'first-server'] },
       { label: 'Manage servers', items: ['software', 'templates', 'cli'] },
-      { label: 'Backups and networking', items: ['backups', 's3-backups', 'proxy', 'networking'] },
+      {
+        label: 'Backups and networking',
+        items: ['backups', 's3-backups', 'managed-relay', 'proxy', 'networking'],
+      },
       'troubleshooting',
     ],
-  })],
+  }), {
+    name: 'ownhost-installers',
+    hooks: {
+      'astro:build:done': async ({ dir }) => {
+        for (const script of ['install.sh', 'install-proxy.sh']) {
+          await copyFile(new URL(`../scripts/${script}`, import.meta.url), new URL(script, dir));
+        }
+      },
+    },
+  }],
 });

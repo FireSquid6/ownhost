@@ -1,0 +1,17 @@
+# Allowlist for both Fly images (cloud/Dockerfile and infra/relay.Dockerfile).
+*
+!package.json
+!bun.lock
+!packages
+!cloud
+!site
+!scripts
+!infra/relay-entrypoint.sh
+!infra/relay.Dockerfile
+**/node_modules
+**/dist
+**/.next
+**/.astro
+**/.env*
+**/*.tsbuildinfo
+cloud/public/docs

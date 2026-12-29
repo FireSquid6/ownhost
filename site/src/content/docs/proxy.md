@@ -3,7 +3,7 @@ title: Set up the VPS proxy
 description: Install and pair the Ownhost proxy, configure DNS, and test a Minecraft connection.
 ---
 
-The VPS runs the proxy. Ownhost and Minecraft stay on your home machine. The home machine opens an SSH tunnel to the VPS, so you don't need to open inbound ports at home. The dashboard stays private.
+The VPS runs the proxy. Ownhost and Minecraft stay on your home machine. The home machine opens an SSH tunnel to the VPS, so you don't need to open inbound ports at home. The dashboard stays private. Bringing your own relay is free and doesn't require an ownhost.dev account. For a hosted address and no VPS setup, use the [managed relay](../managed-relay/) instead.
 
 ## Before you start
 

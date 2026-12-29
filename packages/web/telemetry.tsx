@@ -28,7 +28,7 @@ import {
   finite,
   historySpan,
   isActiveJob,
-  joinAddress,
+  publicJoinAddress,
   lifecycle,
   memorySize,
   playerTotal,
@@ -347,9 +347,8 @@ export function Lifecycle({ server, labeled = false }: { server: Instance; label
 }
 
 function ServerTable() {
-  const {
-    snapshot: { servers, config, host, nextBackups },
-  } = useWorkspace()
+  const { snapshot } = useWorkspace()
+  const { servers, host, nextBackups } = snapshot
   if (!servers.length) return <Empty>No servers yet.</Empty>
   return (
     <table className="server-table">
@@ -376,7 +375,7 @@ function ServerTable() {
                     {server.config.name}
                   </Link>
                   <small>
-                    {(host.proxy === 'connected' && joinAddress(config, server.config.minecraft.hostname)) ||
+                    {(host.proxy === 'connected' && publicJoinAddress(snapshot, server)) ||
                       `Local · 127.0.0.1:${server.config.minecraft.port}`}
                   </small>
                   {!!nextBackups[server.id] && (

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { serverSchema } from '../common/index.ts'
+import { configSchema, label, serverSchema } from '../common/index.ts'
 import type { Job, Snapshot } from '../common/index.ts'
 import {
   addSample,
@@ -10,7 +10,9 @@ import {
   lifecycle,
   maintenanceBusy,
   parseObject,
+  publicJoinAddress,
   sampledEvery,
+  worldLabel,
 } from './model.ts'
 
 const host: Snapshot['host'] = {
@@ -81,6 +83,24 @@ test('attention follows the latest attempt and does not flag deliberately stoppe
   expect(
     attentionJobs({ jobs: [backup, { ...backup, state: 'succeeded', createdAt: 3 }], servers: [server] }),
   ).toEqual([])
+})
+
+test('hosted join addresses replace, not supplement, BYO hostnames', () => {
+  const config = configSchema.parse({ eulaAccepted: true, domain: 'byo.test', proxy: { minecraftPort: 25570 } })
+  const server = { id: 'local', status: 'running', config: serverSchema.parse({
+    name: 'My World', minecraft: { port: 25566, hostname: 'original' },
+  }) } as const
+  const hosted = { status: 'linked', plan: 'paid', routes: [
+    { hostname: 'other.ownhost.dev', kind: 'paid', serverId: 'other' },
+    { hostname: 'reserved.free.ownhost.dev', kind: 'free', serverId: 'local' },
+    { hostname: 'world.owner.ownhost.dev', kind: 'paid', serverId: 'local' },
+  ] } satisfies Snapshot['hosted']
+  expect(publicJoinAddress({ config }, server)).toBe('original.byo.test:25570')
+  expect(publicJoinAddress({ config, hosted: { status: 'waiting', code: 'xyz' } }, server)).toBeUndefined()
+  expect(publicJoinAddress({ config, hosted }, server)).toBe('world.owner.ownhost.dev')
+  expect(publicJoinAddress({ config, hosted: { ...hosted, routes: hosted.routes.slice(0, 1) } }, server)).toBeUndefined()
+  expect(worldLabel('  My World!  ')).toBe('my-world')
+  expect(label.safeParse(worldLabel('x'.repeat(62) + ' more')).success).toBe(true)
 })
 
 test('Java and cache maintenance waits for provisioning and lifecycle transitions, not backup jobs', () => {
