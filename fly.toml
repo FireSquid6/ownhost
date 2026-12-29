@@ -1,4 +1,5 @@
 # Website and control plane (ownhost.dev). The relay is a separate app: fly.relay.toml.
+# The database is on Neon (AWS us-east-1); DATABASE_URL is a Fly secret. See cloud/README.md.
 # Run from the repository root: fly deploy
 app = "ownhost-cloud"
 primary_region = "iad"
