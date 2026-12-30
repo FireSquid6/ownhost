@@ -144,6 +144,27 @@ test('managed API over real PostgreSQL: pairing, plans, aliases, isolation, down
   assert(!remaining.some(machine => machine.id === first.id))
   assert.equal((await submit()).status, 204)
 
+  const trial = (email: string, days: number, token: string = operatorToken) =>
+    operator(request('operator', { action: 'trial', email, days }, token)).then(response => response.status)
+  const readOther = async () => (await database.select().from(accounts).where(eq(accounts.id, other.id)))[0]
+  const otherPlan = () => runtimeRequest({ action: 'sync' }, unrelated.secret).then(response => response.json())
+  assert.equal(await trial(other.email, 30, 'wrong'), 401)
+  assert.equal(await trial(`missing-${identity}@example.org`, 30), 404)
+  assert.equal(await trial(owner.email, 30), 409)
+  assert.equal(await trial(other.email, 366), 400)
+  assert.equal(await trial(other.email, 0), 204)
+  assert.equal((await readOther()).paidUntil, null)
+  assert.equal(await trial(other.email.toUpperCase(), 30), 204)
+  assert.equal((await otherPlan()).plan, 'paid')
+  await database.update(accounts).set({ handle: 'tester' }).where(eq(accounts.id, other.id))
+  assert.equal((await publish(unrelated.secret, 'alpha')).status, 200)
+  const both = (await publish(unrelated.secret, 'beta').then(value => value.json())).routes as Route[]
+  assert.deepEqual(both.map(route => route.hostname).sort(), ['alpha.tester.ownhost.dev', 'beta.tester.ownhost.dev'])
+  assert.equal(await trial(other.email, 0), 204)
+  const ended = await otherPlan()
+  assert.equal(ended.plan, 'free')
+  assert.deepEqual((ended.routes as Route[]).map(route => [route.serverId, route.kind]), [['alpha', 'free']])
+
   await database.insert(loginLinks).values([
     { digest: 'expired', email: 'expired@example.org', expiresAt: new Date('2000-01-01') },
     { digest: 'current', email: 'current@example.org', expiresAt: new Date('2100-01-01') },

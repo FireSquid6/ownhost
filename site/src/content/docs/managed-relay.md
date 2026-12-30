@@ -7,7 +7,7 @@ The managed relay gives your Minecraft Java server a public join address. Ownhos
 
 ## Choose a plan
 
-| | Free | Paid |
+| | Free | Paid (coming soon) |
 | --- | --- | --- |
 | Availability | Worldwide | United States |
 | Price | Free | $5/month |

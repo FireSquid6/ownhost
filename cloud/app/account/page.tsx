@@ -2,6 +2,7 @@ import { and, asc, eq, isNull } from 'drizzle-orm'
 import { approveMachine, billing, keepOnFree, revokeMachine, saveHandle, signOut } from '../actions'
 import { requireAccount } from '../../lib/auth'
 import { db } from '../../lib/db'
+import { paidPlanOpen } from '../../lib/billing'
 import { paid } from '../../lib/policy'
 import { publishedBy } from '../../lib/publications'
 import { accounts, addresses, machines, publications } from '../../lib/schema'
@@ -45,7 +46,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
     <section className="panel">
       <h2>Relay plan</h2>
       {isPaid ? <>
-        <p>Publish as many Minecraft Java servers as you want. Your paid period runs through {account.paidThrough?.toISOString().slice(0, 10)} (UTC).</p>
+        <p>Publish as many Minecraft Java servers as you want. Your Paid access runs through {account.paidThrough?.toISOString().slice(0, 10)} (UTC).</p>
         {account.handle ? <p>Handle: <code>{account.handle}</code></p> : <form action={saveHandle}>
           <label htmlFor="handle">Permanent handle for your public addresses</label>
           <input id="handle" name="handle" maxLength={32} autoCapitalize="none" required />
@@ -63,10 +64,10 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         </form>}
       </> : <>
         <p>Publish one Minecraft Java server across all your machines. You can switch servers once every seven days.</p>
-        <form action={billing}>
+        {paidPlanOpen() ? <form action={billing}>
           <label><input name="usBilling" value="yes" type="checkbox" required /> I have a US billing address</label>
           <button disabled={Boolean(account.suspendedAt)}>Subscribe for $5 USD/month + applicable tax</button>
-        </form>
+        </form> : <p>A Paid plan with unlimited servers and custom addresses is coming soon.</p>}
       </>}
       {account.stripeCustomer && <form action={billing}>
         <button name="action" value="manage">Manage billing in Stripe</button>

@@ -6,12 +6,17 @@ import { accounts } from './schema'
 import { entitlementEnd, paid } from './policy'
 import { lockAccount, PublicError } from './publications'
 
+// The webhook secret counts too: without it, customers would be charged but never get Paid access.
+export const paidPlanOpen = () =>
+  Boolean(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_PRICE_ID && process.env.STRIPE_WEBHOOK_SECRET)
+
 export const stripeClient = () => new Stripe(required('STRIPE_SECRET_KEY'), { timeout: 8_000, maxNetworkRetries: 1 })
 const idOf = (value: string | { id: string } | null | undefined) =>
   typeof value === 'string' ? value : value?.id
 const canManage = (status: Stripe.Subscription.Status) => status !== 'canceled' && status !== 'incomplete_expired'
 
 export async function checkout(accountId: string) {
+  if (!paidPlanOpen()) throw new PublicError('The Paid plan is not available yet.', 503)
   const stripe = stripeClient()
   return db().transaction(async tx => {
     const account = await lockAccount(tx, accountId)
