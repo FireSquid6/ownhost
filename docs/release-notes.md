@@ -2,14 +2,11 @@
 
 Ownhost includes a web dashboard and CLI, managed Temurin Java, Minecraft server and Modrinth pack installation, console and file management, Restic backups and an optional reverse relay. No system Java or Nix installation is required.
 
-### New in 0.4.0
+### New in 0.5.0
 
-- Link to the managed relay at [ownhost.dev](https://ownhost.dev) from **Config → Proxy** to give a Minecraft Java server a public address without a VPS or open home ports. Free accounts publish one server at a random `free.ownhost.dev` address. The Paid plan is coming soon.
-- Publish and unpublish through the managed relay from the server's **Networking** tab. The dashboard shows the public join address once the relay is connected.
-- The managed relay and your own VPS proxy can't be used at the same time. Existing VPS proxies keep working without an account; disable yours before linking.
-- Unpublish a server's managed addresses before deleting it.
-
-See the [managed relay guide](https://ownhost.dev/docs/managed-relay/). The managed relay carries Minecraft Java only, not the dashboard, HTTPS services or Bedrock.
+- The dashboard, console and file editor now use a warm green theme. Switch between light and dark with the sun or moon button, even before signing in. Your browser remembers your choice.
+- The redesigned website and documentation explain how friends can join without port forwarding, compare relay plans and help you pick the right download for your computer.
+- Contributors can run `./dev.sh` to start a separate local Ownhost installation with live reload for the dashboard, website and docs.
 
 ### Install or update
 

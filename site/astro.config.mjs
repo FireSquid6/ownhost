@@ -8,16 +8,15 @@ export default defineConfig({
   site: legacyPages ? 'https://firesquid6.github.io' : 'https://ownhost.dev',
   base: legacyPages ? '/ownhost' : '/docs',
   trailingSlash: 'always',
+  vite: { server: { strictPort: true } },
   integrations: [starlight({
     title: 'Ownhost',
     description: 'Run Minecraft Java servers on your own machine.',
     logo: { src: './src/assets/ownhost.svg', alt: '' },
     favicon: '/ownhost.svg',
     customCss: ['./src/styles/ownhost.css'],
-    components: {
-      ThemeProvider: './src/components/DarkTheme.astro',
-      ThemeSelect: './src/components/NoThemeSelect.astro',
-    },
+    components: { ThemeSelect: './src/components/ThemeToggle.astro' },
+    expressiveCode: { themes: ['gruvbox-dark-medium', 'gruvbox-light-medium'] },
     social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/FireSquid6/ownhost' }],
     sidebar: [
       { label: 'Get started', items: ['install', 'first-server'] },

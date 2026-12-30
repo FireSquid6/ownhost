@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { KeyRound, LockKeyhole, Plus, ShieldCheck, UserPlus, Users } from 'lucide-react'
 import { message } from '../common/index.ts'
 import type { Client } from '../common/index.ts'
+import { ThemeToggle } from './ThemeToggle.tsx'
 import { timestamp } from './model.ts'
 import {
   Confirm,
@@ -29,8 +30,9 @@ export function Login({ client, onLogin, notice }: { client: Client; onLogin: ()
   return (
     <main className="auth-page">
       <div className="auth-card panel">
-        <div className="auth-mark">
-          <ShieldCheck />
+        <div className="auth-controls">
+          <div className="auth-mark"><ShieldCheck /></div>
+          <ThemeToggle />
         </div>
         <h1>{join ? 'Create an account' : 'Sign in to Ownhost'}</h1>
         {notice && (

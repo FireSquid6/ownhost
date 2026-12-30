@@ -3,6 +3,7 @@ import type { FormEvent, ReactNode } from 'react'
 import { AlertCircle, Check, Copy, LoaderCircle, X } from 'lucide-react'
 import { EditorView, basicSetup } from 'codemirror'
 import { yaml } from '@codemirror/lang-yaml'
+import { Compartment } from '@codemirror/state'
 import { oneDark } from '@codemirror/theme-one-dark'
 import { message } from '../common/index.ts'
 import type { Action, Args, Client, Result, Snapshot } from '../common/index.ts'
@@ -246,12 +247,14 @@ export function Editor({
   const original = useRef(initial)
   change.current = onChange
   useEffect(() => {
+    const theme = new Compartment()
+    const editorTheme = () => document.documentElement.style.colorScheme === 'dark' ? oneDark : []
     const view = new EditorView({
       parent: container.current!,
       doc: original.current,
       extensions: [
         basicSetup,
-        oneDark,
+        theme.of(editorTheme()),
         ...(mode === 'yaml' ? [yaml()] : []),
         EditorView.contentAttributes.of({ 'aria-label': label, spellcheck: 'false' }),
         EditorView.lineWrapping,
@@ -260,7 +263,12 @@ export function Editor({
         }),
       ],
     })
-    return () => view.destroy()
+    const updateTheme = () => view.dispatch({ effects: theme.reconfigure(editorTheme()) })
+    window.addEventListener('ownhost-theme', updateTheme)
+    return () => {
+      window.removeEventListener('ownhost-theme', updateTheme)
+      view.destroy()
+    }
   }, [label, mode])
   return <div ref={container} className="editor" />
 }

@@ -6,8 +6,12 @@ export type TerminalRun = Pick<WireCellObject, 'a' | 'f' | 'b' | 'u'> & { t: str
 export type TerminalLine = string | TerminalRun[]
 
 const ANSI = [
-  '#333b48', '#f87171', '#86efac', '#fbbf24', '#93c5fd', '#e9a2ff', '#67e8f9', '#e2e8f0',
-  '#9aa9be', '#fca5a5', '#bbf7d0', '#fde68a', '#bfdbfe', '#f5d0fe', '#a5f3fc', '#ffffff',
+  'light-dark(#282828, #928374)', 'var(--red)', 'var(--green)', 'var(--amber)',
+  'light-dark(#24536b, #83a598)', 'light-dark(#8f3f71, #d3869b)',
+  'light-dark(#336657, #8ec07c)', 'var(--ink)',
+  'var(--muted)', 'light-dark(#af2000, #ffa090)', 'light-dark(#405500, #c9d84f)',
+  'light-dark(#773800, #ffda75)', 'light-dark(#16465c, #aed6eb)',
+  'light-dark(#77285d, #f5b0cf)', 'light-dark(#234d40, #b8dfa9)', 'var(--heading)',
 ]
 const UNDERLINES = ['solid', 'solid', 'double', 'wavy', 'dotted', 'dashed'] as const
 

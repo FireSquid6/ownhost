@@ -30,6 +30,7 @@ import type { Point } from './model.ts'
 import { CreateDialog, ServerPage, TemplatePage, TemplatesPage } from './servers.tsx'
 import { EventsPage, JobPage, JobsPage, Overview } from './telemetry.tsx'
 import { proxyText } from './proxy.tsx'
+import { ThemeToggle } from './ThemeToggle.tsx'
 import { Badge, Failure, Loading, useTask, useWorkspace, Workspace } from './ui.tsx'
 import './style.css'
 
@@ -77,6 +78,7 @@ function Shell() {
             ))}
           </nav>
           <div className="header-controls">
+            <ThemeToggle />
             <Link to="/network" className="proxy-link">
               <Badge state={snapshot.host.proxy}>{proxyText[snapshot.host.proxy]}</Badge>
             </Link>
@@ -294,6 +296,7 @@ function App() {
     return (
       <main className="auth-page">
         <div className="auth-card panel">
+          <ThemeToggle />
           <h1>Ownhost</h1>
           {error ? (
             <>
