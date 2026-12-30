@@ -2,13 +2,14 @@
 
 Ownhost includes a web dashboard and CLI, managed Temurin Java, Minecraft server and Modrinth pack installation, console and file management, Restic backups and an optional reverse relay. No system Java or Nix installation is required.
 
-### New in 0.3.0
+### New in 0.4.0
 
-- The dashboard puts servers and actionable failures first. Server pages show a copyable local or public join address, the console can jump back to live output, and Events filters can be shared by URL.
-- Backup pages distinguish the latest successful snapshot from the next scheduled run. Restore reviews show the source and destination and default to a test clone.
-- Publish Minecraft from the server’s **Networking** tab without restarting it. Join addresses include the configured public Minecraft port when it isn’t the default.
-- S3 backup destinations can use a prefix within a bucket. Changing a prefix selects a different repository; it does not move existing snapshots.
-- The [first-server guide](https://firesquid6.github.io/ownhost/first-server/) now walks through a local join with separate Dashboard and CLI instructions. The [VPS proxy guide](https://firesquid6.github.io/ownhost/proxy/) covers public play separately.
+- Link to the managed relay at [ownhost.dev](https://ownhost.dev) from **Config → Proxy** to give a Minecraft Java server a public address without a VPS or open home ports. Free accounts publish one server at a random `free.ownhost.dev` address. The Paid plan is coming soon.
+- Publish and unpublish through the managed relay from the server's **Networking** tab. The dashboard shows the public join address once the relay is connected.
+- The managed relay and your own VPS proxy can't be used at the same time. Existing VPS proxies keep working without an account; disable yours before linking.
+- Unpublish a server's managed addresses before deleting it.
+
+See the [managed relay guide](https://ownhost.dev/docs/managed-relay/). The managed relay carries Minecraft Java only, not the dashboard, HTTPS services or Bedrock.
 
 ### Install or update
 

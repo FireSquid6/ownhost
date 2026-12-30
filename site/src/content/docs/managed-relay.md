@@ -18,7 +18,7 @@ Players can join from anywhere and don't need an Ownhost account. You can switch
 
 ## Share a server
 
-1. [Install Ownhost](../install/) and [test a local Minecraft Java join](../first-server/).
+1. [Install Ownhost](../install/) v0.4.0 or later and [test a local Minecraft Java join](../first-server/).
 2. In the local dashboard, open **Config → Proxy** and select **Link to Ownhost**. If you're already using your own VPS relay, disable it before linking.
 3. Sign in to your [Ownhost account](https://ownhost.dev/account) with your email address and enter the link code shown in your local dashboard. Back in **Config → Proxy**, wait for **Relay connected**.
 4. If you're on Paid, choose a handle in your Ownhost account. In the server's **Networking** tab, set the world label and select **Publish**. Start the server and test its public Java address from outside your home network. Share that address with players, not the private dashboard URL.
