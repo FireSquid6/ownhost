@@ -112,3 +112,44 @@ jobs:
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "$title" "${flags[@]}" --generate-notes --notes-file ../docs/release-notes.md \
             ownhost-* SHA256SUMS install.sh install-proxy.sh LICENSE
+
+  cloud:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-')
+    uses: ./.github/workflows/cloud.yml
+
+  deploy-cloud:
+    needs: [publish, cloud]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: fly-cloud
+      url: https://ownhost.dev
+    concurrency: fly-cloud
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # v1.6
+        with:
+          version: 0.5.44
+      - run: flyctl deploy --remote-only
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+
+  # Separate environment because a relay deploy disconnects players, so it waits for approval.
+  deploy-relay:
+    needs: deploy-cloud
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: fly-relay
+    concurrency: fly-relay
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # v1.6
+        with:
+          version: 0.5.44
+      - run: flyctl deploy --remote-only --config fly.relay.toml --ha=false
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}

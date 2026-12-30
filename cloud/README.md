@@ -38,6 +38,12 @@ Run every command from the **repository root**; it is the Docker build context. 
    Point the apex A and AAAA records at the listed addresses and wait for `fly certs check ownhost.dev -a ownhost-cloud` to pass. Then deploy the relay using `infra/README.md`, and release the updated home runtime with the managed-setup dashboard.
 6. Before opening signup, do a staging rollout: confirm email sign-in, link and revoke a real runtime, join a real Minecraft Java server using each hostname type, test a website outage and relay restart, block a non-US Stripe checkout, and verify payment, cancellation, and a failed renewal using Stripe test mode. Confirm the marketing page, `/docs/`, and `/docs/install.sh` on the production domain.
 
+## Automatic deploys
+
+Pushing a `vX.Y.Z` tag runs `.github/workflows/release.yml`. After the binaries are published and the website tests pass, it deploys the website, then the relay. Tags with a suffix, such as `v1.0.0-rc.1`, publish binaries but do not deploy.
+
+Each app has a GitHub environment (`fly-cloud`, `fly-relay`) holding its own app-scoped `FLY_API_TOKEN`. `fly-relay` must have a required reviewer, because a relay deploy disconnects players: approve it at a quiet time, or reject it if the relay has not changed.
+
 ## Operations
 
 - Free is worldwide; Paid requires US billing. There is no traffic quota or enrollment cap. Check the Fly and Neon bills regularly, since nothing here caps spending. Review all-in costs at $50/month, and revisit capacity around 50 accounts. Include Machines, Neon, the relay's dedicated IPv4, egress and Stripe fees in the cost review. There is no first-release SLA or cross-region failover.

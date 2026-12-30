@@ -5,6 +5,7 @@ on:
     paths: ['cloud/**', 'site/**', 'infra/relay*', 'packages/**', 'package.json', 'bun.lock', 'scripts/install*.sh', '.dockerignore', 'fly*.toml', '.github/workflows/cloud.yml']
   pull_request:
     paths: ['cloud/**', 'site/**', 'infra/relay*', 'packages/**', 'package.json', 'bun.lock', 'scripts/install*.sh', '.dockerignore', 'fly*.toml', '.github/workflows/cloud.yml']
+  workflow_call:
 
 permissions:
   contents: read
