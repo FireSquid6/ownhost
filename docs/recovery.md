@@ -29,7 +29,7 @@ backups:
     keepMonthly: 6
 ```
 
-For [step-by-step S3 setup and a test restore](../site/src/content/docs/s3-backups.md), see the S3 guide. Optional `prefix: minecraft/home` under `spaces` stores the repository in that bucket subdirectory. Omit it for the bucket root. Changing the prefix does not migrate existing snapshots.
+For [step-by-step S3 setup and a test restore](../cloud/docs/src/content/docs/s3-backups.md), see the S3 guide. Optional `prefix: minecraft/home` under `spaces` stores the repository in that bucket subdirectory. Omit it for the bucket root. Changing the prefix does not migrate existing snapshots.
 
 Omit unused destinations. S3 uses an AWS shared credentials file with `[default]`, `aws_access_key_id`, `aws_secret_access_key` and optional `aws_session_token`. Restrict permissions to the runtime user. Verify backups before enabling automatic pruning.
 

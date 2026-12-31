@@ -4,6 +4,4 @@ ownhostd-experimentation
 /playground/
 /dist/
 /packages/web/dist/
-/site/dist/
-/site/.astro/
 /tests/__pycache__/

@@ -4,7 +4,6 @@
 !bun.lock
 !packages
 !cloud
-!site
 !scripts
 !infra/relay-entrypoint.sh
 !infra/relay.Dockerfile

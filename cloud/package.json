@@ -6,8 +6,10 @@
     "node": "24.x"
   },
   "scripts": {
-    "dev": "next dev",
-    "build": "node scripts/build-docs.mjs && next build",
+    "dev": "npm run docs:build && next dev",
+    "build": "npm run docs:build && next build",
+    "docs:build": "astro build --root docs",
+    "docs:dev": "astro dev --root docs",
     "check": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate"
@@ -25,11 +27,15 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@astrojs/markdown-remark": "7.4.0",
+    "@astrojs/starlight": "0.43.4",
     "@types/node": "24.19.5",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@types/semver": "7.8.0",
+    "astro": "7.5.2",
     "drizzle-kit": "0.31.11",
+    "sharp": "0.35.6",
     "typescript": "5.9.3"
   }
 }

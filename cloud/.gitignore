@@ -4,3 +4,5 @@
 /.env*
 !/.env.example
 /public/docs/
+/docs/.astro/
+/docs/dist/

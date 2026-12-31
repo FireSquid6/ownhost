@@ -1,11 +1,10 @@
-# Build context is the repository root: the docs build reads site/ and scripts/.
+# Build context is the repository root: the docs build copies the installers from scripts/.
 FROM node:24-bookworm-slim AS build
-ENV NEXT_TELEMETRY_DISABLED=1
+ENV NEXT_TELEMETRY_DISABLED=1 ASTRO_TELEMETRY_DISABLED=1
 WORKDIR /src/cloud
 COPY cloud/package.json cloud/package-lock.json ./
 RUN npm ci --no-audit --no-fund
-COPY scripts /src/scripts
-COPY site /src/site
+COPY scripts/install.sh scripts/install-proxy.sh /src/scripts/
 COPY cloud ./
 RUN npm run build && rm -rf .next/cache && npm prune --omit=dev --no-audit --no-fund
 

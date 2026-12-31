@@ -2,9 +2,9 @@ name: Managed relay control plane
 on:
   push:
     branches: [main]
-    paths: ['cloud/**', 'site/**', 'infra/relay*', 'packages/**', 'package.json', 'bun.lock', 'scripts/install*.sh', '.dockerignore', 'fly*.toml', '.github/workflows/cloud.yml']
+    paths: ['cloud/**', 'infra/relay*', 'packages/**', 'package.json', 'bun.lock', 'scripts/install*.sh', '.dockerignore', 'fly*.toml', '.github/workflows/cloud.yml']
   pull_request:
-    paths: ['cloud/**', 'site/**', 'infra/relay*', 'packages/**', 'package.json', 'bun.lock', 'scripts/install*.sh', '.dockerignore', 'fly*.toml', '.github/workflows/cloud.yml']
+    paths: ['cloud/**', 'infra/relay*', 'packages/**', 'package.json', 'bun.lock', 'scripts/install*.sh', '.dockerignore', 'fly*.toml', '.github/workflows/cloud.yml']
   workflow_call:
 
 permissions:
@@ -44,6 +44,7 @@ jobs:
       - run: npm run build
         env:
           NEXT_TELEMETRY_DISABLED: '1'
+          ASTRO_TELEMETRY_DISABLED: '1'
   images:
     runs-on: ubuntu-24.04
     steps:

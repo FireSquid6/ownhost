@@ -7,11 +7,11 @@ if [[ -z ${IN_NIX_SHELL:-} ]]; then
 fi
 
 export OWNHOST_DATA_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/ownhost-dev"
-export NEXT_TELEMETRY_DISABLED=1 ASTRO_TELEMETRY_DISABLED=1 OWNHOST_DEV_DOCS=1
+export NEXT_TELEMETRY_DISABLED=1 ASTRO_TELEMETRY_DISABLED=1
 
 [[ -x packages/web/node_modules/.bin/vite || -x node_modules/.bin/vite ]] || bun install --frozen-lockfile --linker hoisted --ignore-scripts
-[[ -x cloud/node_modules/.bin/next && -d cloud/node_modules/@fontsource/jersey-10 ]] || npm --prefix cloud ci
-[[ -x site/node_modules/.bin/astro ]] || npm --prefix site ci
+[[ -x cloud/node_modules/.bin/next && -x cloud/node_modules/.bin/astro ]] || npm --prefix cloud ci
+npm --prefix cloud run docs:build
 
 if [[ ! -f $OWNHOST_DATA_DIR/ownhost.sqlite ]]; then
   echo "Setting up the local dashboard in $OWNHOST_DATA_DIR"
@@ -35,10 +35,8 @@ children+=("$!")
   exec vite --port 5173
 ) &
 children+=("$!")
-(cd site && exec node_modules/.bin/astro dev --ignore-lock --host 127.0.0.1 --port 4321) &
-children+=("$!")
 (cd cloud && exec node_modules/.bin/next dev --hostname 127.0.0.1 --port 3000) &
 children+=("$!")
 
-printf '\nDashboard: http://127.0.0.1:5173\nPublic site: http://127.0.0.1:3000\nDocs: http://127.0.0.1:4321/docs/\nCtrl+C stops both servers.\n\n'
+printf '\nDashboard: http://127.0.0.1:5173\nPublic site: http://127.0.0.1:3000\nDocs: http://127.0.0.1:3000/docs/\nCtrl+C stops the dev servers.\n\n'
 wait -n

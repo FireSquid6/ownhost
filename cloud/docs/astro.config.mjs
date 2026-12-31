@@ -7,6 +7,7 @@ const legacyPages = process.env.OWNHOST_DOCS_TARGET === 'pages';
 export default defineConfig({
   site: legacyPages ? 'https://firesquid6.github.io' : 'https://ownhost.dev',
   base: legacyPages ? '/ownhost' : '/docs',
+  outDir: legacyPages ? './dist' : '../public/docs',
   trailingSlash: 'always',
   vite: { server: { strictPort: true } },
   integrations: [starlight({
@@ -32,7 +33,7 @@ export default defineConfig({
     hooks: {
       'astro:build:done': async ({ dir }) => {
         for (const script of ['install.sh', 'install-proxy.sh']) {
-          await copyFile(new URL(`../scripts/${script}`, import.meta.url), new URL(script, dir));
+          await copyFile(new URL(`../../scripts/${script}`, import.meta.url), new URL(script, dir));
         }
       },
     },

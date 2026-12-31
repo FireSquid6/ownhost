@@ -2,9 +2,9 @@ name: Documentation
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'scripts/install*.sh', 'cloud/scripts/build-docs.mjs', '.github/workflows/docs.yml']
+    paths: ['cloud/docs/**', 'cloud/package*.json', 'scripts/install*.sh', '.github/workflows/docs.yml']
   pull_request:
-    paths: ['site/**', 'scripts/install*.sh', 'cloud/scripts/build-docs.mjs', '.github/workflows/docs.yml']
+    paths: ['cloud/docs/**', 'cloud/package*.json', 'scripts/install*.sh', '.github/workflows/docs.yml']
   workflow_dispatch:
 
 permissions:
@@ -13,6 +13,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    env:
+      ASTRO_TELEMETRY_DISABLED: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -21,23 +23,26 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: site/package-lock.json
-      - run: node cloud/scripts/build-docs.mjs
-      - run: npm run build
-        working-directory: site
+          cache-dependency-path: cloud/package-lock.json
+      - run: npm --prefix cloud ci
+      - run: npm --prefix cloud run docs:build
+      - run: npm --prefix cloud run docs:build
         env:
           OWNHOST_DOCS_TARGET: pages
-          ASTRO_TELEMETRY_DISABLED: '1'
       - run: |
           sh -n scripts/install.sh
           sh -n scripts/install-proxy.sh
           python3 tests/proxy-installer.py
-          test -s site/dist/index.html
-          cmp scripts/install.sh site/dist/install.sh
-          cmp scripts/install-proxy.sh site/dist/install-proxy.sh
+          for output in cloud/public/docs cloud/docs/dist; do
+            test -s "$output/index.html"
+            for script in install.sh install-proxy.sh; do
+              test -s "$output/$script"
+              cmp "scripts/$script" "$output/$script"
+            done
+          done
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
-          path: site/dist
+          path: cloud/docs/dist
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: build

@@ -1,6 +1,6 @@
 # Ownhost managed relay
 
-A Next.js app on Fly.io (Ashburn, `iad`) serves `https://ownhost.dev`, including the existing Astro docs at `/docs/`. Its PostgreSQL database is on Neon. The home runtime links from **Config → Proxy**; local administrators, worlds and bring-your-own VPS operation remain independent of hosted accounts.
+The `cloud/` project serves `https://ownhost.dev` from one Next.js app on Fly.io (Ashburn, `iad`). Astro Starlight builds its static documentation at `/docs/`. Its PostgreSQL database is on Neon. The home runtime links from **Config → Proxy**; local administrators, worlds and bring-your-own VPS operation remain independent of hosted accounts.
 
 The website and the relay are separate Fly apps, so deploying the website does not disconnect players:
 
@@ -25,7 +25,7 @@ Run every command from the **repository root**; it is the Docker build context. 
    In Neon's **Connect** dialog, turn **Connection pooling** off and copy the string (its host has no `-pooler`). Change `sslmode=require` to `sslmode=verify-full` so the driver checks Neon's certificate, and keep `channel_binding=require`. This is `DATABASE_URL`, for both the website and its migrations. The website holds at most five connections per Machine, so it does not need Neon's pooler, and Neon advises against running migrations through it.
 2. Set `DATABASE_URL` and the remaining variables from `.env.example` as Fly secrets, using distinct random values for the relay, rate limits and operator. `OWNHOST_CLOUD_URL` and `OWNHOST_EMAIL_FROM` are already in `fly.toml`. Put the values in an owner-only file outside the repository, run `fly secrets import --stage -a ownhost-cloud < FILE`, then delete the file. Create the relay host key first (step 1 in `infra/README.md`) to get `OWNHOST_RELAY_FINGERPRINT`.
 3. Verify `ownhost.dev` in Resend, configure the sender, disable click tracking for sign-in links, and provision `abuse@ownhost.dev` as a monitored inbox. The email link intentionally keeps its token in the URL fragment and requires a confirmation click.
-4. Optional for a Free-only launch: the site shows Paid as "coming soon" until `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID` and `STRIPE_WEBHOOK_SECRET` are all set. Setting them opens Checkout, so finish this step first, and remove "(coming soon)" from `site/src/content/docs/managed-relay.md`. In Stripe, create one $5 USD monthly recurring price, configure Stripe Tax for Texas and any other required registrations, and configure the customer portal for payment management and end-of-period cancellation (no plan changes or trials). Configure Smart Retries and US-only payments: **before enabling live Checkout**, enable the Stripe Radar billing-address country block for non-US addresses and test that a foreign billing address cannot be charged. Checkout requires an address; the signed webhook independently grants entitlements only from paid US invoices. Route exceptions to billing support to investigate/refund, not to manual entitlement grants. Subscribe `/api/stripe` to `invoice.paid`, `invoice.payment_failed`, `customer.subscription.updated`, and `customer.subscription.deleted` with the Stripe SDK's API version. Successful browser redirects do not grant Paid access.
+4. Optional for a Free-only launch: the site shows Paid as "coming soon" until `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID` and `STRIPE_WEBHOOK_SECRET` are all set. Setting them opens Checkout, so finish this step first, and remove "(coming soon)" from `cloud/docs/src/content/docs/managed-relay.md`. In Stripe, create one $5 USD monthly recurring price, configure Stripe Tax for Texas and any other required registrations, and configure the customer portal for payment management and end-of-period cancellation (no plan changes or trials). Configure Smart Retries and US-only payments: **before enabling live Checkout**, enable the Stripe Radar billing-address country block for non-US addresses and test that a foreign billing address cannot be charged. Checkout requires an address; the signed webhook independently grants entitlements only from paid US invoices. Route exceptions to billing support to investigate/refund, not to manual entitlement grants. Subscribe `/api/stripe` to `invoice.paid`, `invoice.payment_failed`, `customer.subscription.updated`, and `customer.subscription.deleted` with the Stripe SDK's API version. Successful browser redirects do not grant Paid access.
 5. Deploy, and confirm there are two Machines. The release command applies committed migrations first, and a failed migration stops the deploy:
 
    ```sh
@@ -57,10 +57,13 @@ Each app has a GitHub environment (`fly-cloud`, `fly-relay`) holding its own app
 
 ## Local checks
 
-Use Node 24 for the Next build and the repo's Bun for tests. From `cloud/`:
+Use Node 24 for the website and the repo's Bun for tests. From `cloud/`, run `npm ci` and `npm run dev`. The homepage and `/docs/` are both served on port 3000.
+
+Edit guides under `docs/src/content/docs/`. Run `npm run docs:build` to refresh `/docs/` after editing, or use `npm run docs:dev` for a live Starlight preview. Keep links between guides directory-relative. GitHub Pages builds the same guides with `OWNHOST_DOCS_TARGET=pages npm run docs:build`, which writes to `docs/dist/`. Both versions include `install.sh` and `install-proxy.sh` at the docs root.
+
+To check the project:
 
 ```sh
-npm ci
 npm run check
 npm run build
 bun test lib
